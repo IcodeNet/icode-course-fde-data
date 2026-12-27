@@ -1,0 +1,6 @@
+consignment_ref,weight,weight_unit,pallets,length_cm,width_cm,height_cm
+ACM-104401,820,kg,1,120,80,100
+ACM-104402,0.42,t,1,120,100,150
+ACM-104403,1.5355,t,1,120,100,120
+ACM-104404,640,kg,2,120,100,110
+ACM-104405,240,kg,1,100,80,95

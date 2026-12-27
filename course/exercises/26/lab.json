@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The rate card as data",
+  "description": "Acme Haulage's rate card as a file both sides agree: weight tiers with exact bounds, a fuel surcharge that changes each Monday, and the agreed extra fees. Check that the tiers leave no gap and do not overlap, find the tier for a weight and the surcharge for a delivery date.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement tier_problems, tier_for and fuel_percent in main.py, then run the tests."
+}

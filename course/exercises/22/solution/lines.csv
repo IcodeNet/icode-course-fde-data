@@ -1,0 +1,8 @@
+carrier,invoice_no,line_no,invoice_date,charge,amount,currency
+Acme Euro Transport,AET-3301,1,2026-10-29,delivery,640.00,EUR
+Acme Euro Transport,AET-3301,2,2026-10-29,fuel surcharge,57.60,EUR
+Acme Euro Transport,AET-3302,1,2026-10-31,delivery,815.00,EUR
+Acme Euro Transport,AET-3303,1,2026-11-01,delivery,420.50,EUR
+Acme Euro Transport,AET-3304,1,2026-11-02,delivery,1215.00,EUR
+Acme Euro Transport,AET-3305,1,2026-12-28,delivery,330.00,EUR
+Acme Euro Transport,AET-3306,1,2026-11-20,delivery,275.00,EUR

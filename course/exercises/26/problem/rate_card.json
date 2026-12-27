@@ -1,0 +1,24 @@
+{
+  "_about": "Invented: Acme Haulage's rate card for acme-logistics, as both sides agreed it. A tier covers chargeable weights over its lower bound and up to and including its upper bound; the last tier has no upper bound. The fuel surcharge changes each Monday, and applies to deliveries from that Monday until the next change. No real company or price.",
+  "carrier": "Acme Haulage",
+  "version": "2026-10",
+  "currency": "GBP",
+  "tiers": [
+    {"over_kg": 0, "up_to_kg": 250, "price": "68.00"},
+    {"over_kg": 250, "up_to_kg": 500, "price": "95.00"},
+    {"over_kg": 500, "up_to_kg": 1000, "price": "142.50"},
+    {"over_kg": 1000, "up_to_kg": 2000, "price": "238.00"},
+    {"over_kg": 2000, "up_to_kg": null, "price": "395.00"}
+  ],
+  "fuel": [
+    {"from_day": "2026-10-05", "percent": "12.0"},
+    {"from_day": "2026-10-12", "percent": "12.5"},
+    {"from_day": "2026-10-26", "percent": "13.0"},
+    {"from_day": "2026-11-02", "percent": "12.5"}
+  ],
+  "fees": {
+    "tail lift": "45.00",
+    "two-person delivery": "35.00",
+    "detention per hour": "60.00"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Weights and chargeable weight",
+  "description": "Weights arrive in kilograms and tonnes, and pallets take space. Turn every weight into exact kilograms, work out each consignment's volumetric weight from its pallets' size and the carrier's divisor, and take the larger of the two, rounded up, as the chargeable weight.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement to_kg, volumetric_kg and chargeable_kg in main.py, then run the tests."
+}

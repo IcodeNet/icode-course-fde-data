@@ -1,0 +1,66 @@
+{
+  "_about": "Invented exchange rates, not real market rates: how many pounds (GBP) one euro (EUR) bought at the end of each working day, as acme-logistics' bank might publish them. No rate is published at weekends or on the bank holidays of 25 and 28 December 2026. No real bank or rate.",
+  "published_by": "acme-logistics treasury (invented)",
+  "rates": [
+    {
+      "day": "2026-10-26",
+      "gbp_per_eur": "0.8712"
+    },
+    {
+      "day": "2026-10-27",
+      "gbp_per_eur": "0.8705"
+    },
+    {
+      "day": "2026-10-28",
+      "gbp_per_eur": "0.8731"
+    },
+    {
+      "day": "2026-10-29",
+      "gbp_per_eur": "0.8728"
+    },
+    {
+      "day": "2026-10-30",
+      "gbp_per_eur": "0.8694"
+    },
+    {
+      "day": "2026-11-02",
+      "gbp_per_eur": "0.8740"
+    },
+    {
+      "day": "2026-11-03",
+      "gbp_per_eur": "0.8752"
+    },
+    {
+      "day": "2026-11-04",
+      "gbp_per_eur": "0.8749"
+    },
+    {
+      "day": "2026-11-05",
+      "gbp_per_eur": "0.8761"
+    },
+    {
+      "day": "2026-11-06",
+      "gbp_per_eur": "0.8770"
+    },
+    {
+      "day": "2026-12-21",
+      "gbp_per_eur": "0.8655"
+    },
+    {
+      "day": "2026-12-22",
+      "gbp_per_eur": "0.8662"
+    },
+    {
+      "day": "2026-12-23",
+      "gbp_per_eur": "0.8648"
+    },
+    {
+      "day": "2026-12-24",
+      "gbp_per_eur": "0.8651"
+    },
+    {
+      "day": "2026-12-29",
+      "gbp_per_eur": "0.8673"
+    }
+  ]
+}

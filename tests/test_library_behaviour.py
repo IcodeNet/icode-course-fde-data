@@ -7,7 +7,7 @@ packages and fail when a claim stops being true.
 
 import hashlib
 import io
-from decimal import Decimal
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -73,3 +73,22 @@ def test_polars_renames_a_repeated_column_name():
         "amount",
         "amount_duplicated_0",
     ]
+
+
+def test_a_float_loses_a_penny_and_decimal_does_not():
+    # Step 2.1's example.
+    assert float("4.35") * 100 == 434.99999999999994
+    assert int(float("4.35") * 100) == 434
+    assert Decimal("4.35") * 100 == 435
+
+
+def test_pythons_round_sends_a_half_to_the_even_neighbour():
+    assert (round(2.5), round(3.5), round(-2.5)) == (2, 4, -2)
+
+
+@pytest.mark.parametrize(("exact", "half_up", "half_even"), [("2.5", 3, 2), ("3.5", 4, 4), ("-2.5", -3, -2)])
+def test_decimal_half_up_goes_away_from_zero_and_half_even_to_the_even_neighbour(
+    exact: str, half_up: int, half_even: int
+):
+    assert int(Decimal(exact).quantize(Decimal(1), rounding=ROUND_HALF_UP)) == half_up
+    assert int(Decimal(exact).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)) == half_even

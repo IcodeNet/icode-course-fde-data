@@ -87,6 +87,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-02-money-and-units",
+      "title": "Module 2 · Money and units",
+      "exercises": [
+        {
+          "id": "money-minor-units",
+          "title": "Money in minor units, with its currency",
+          "steps": [
+            "20"
+          ]
+        },
+        {
+          "id": "exchange-rates",
+          "title": "Exchange rates on the right date",
+          "steps": [
+            "22"
+          ]
+        },
+        {
+          "id": "chargeable-weight",
+          "title": "Weights and chargeable weight",
+          "steps": [
+            "24"
+          ]
+        },
+        {
+          "id": "rate-card-as-data",
+          "title": "The rate card as data",
+          "steps": [
+            "26"
+          ]
+        },
+        {
+          "id": "agreed-price",
+          "title": "The agreed price of a line",
+          "steps": [
+            "28"
+          ]
+        },
+        {
+          "id": "module-02-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "29"
+          ]
+        }
+      ]
     }
   ]
 }
