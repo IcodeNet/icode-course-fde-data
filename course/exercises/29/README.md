@@ -92,7 +92,7 @@ explanation: >-
 
 - [Python: the decimal module](https://docs.python.org/3/library/decimal.html), including `ROUND_HALF_UP`, `ROUND_HALF_EVEN` and `quantize`
 - [Python: floating-point arithmetic, its issues and limitations](https://docs.python.org/3/tutorial/floatingpoint.html), why `float` loses pennies
-- [ISO 4217 currency codes](https://www.iso.org/iso-4217-currency-codes.html), the standard that records each currency's minor unit
+- [ISO 4217 currency codes and minor units](https://www.six-group.com/en/products-services/financial-information/data-standards.html), from SIX, the standard's maintenance agency
 - [HMRC VAT Notice 700](https://www.gov.uk/guidance/vat-guide-notice-700), paragraph 17.5 on how VAT may be rounded
 - [European Central Bank: euro reference exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), an example of published daily rates
 - [Course 1, step 3.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/30/README.md), one test run over many cases, as step 2.1 checks every amount from £0.01 to £10.00

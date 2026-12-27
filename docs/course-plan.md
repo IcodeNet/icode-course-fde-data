@@ -252,7 +252,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 - That dbt runs with no network: its anonymous usage statistics switched off (`DO_NOT_TRACK` or the project setting) and no package download (step 4.3).
 - That PySpark's local mode runs in Codespaces at no cost: it needs a Java runtime, which a dev container feature can add. CI runs it on GitHub's Ubuntu runners, which have Java. If Codespaces cannot run it at no cost, step 4.5 is a reading step with a recorded run, and the lesson says so plainly (step 4.5).
 - Which Kafka client to use (`confluent-kafka` or `aiokafka`), that its wheels install on Windows, macOS and Linux with no compiler, and how the fake consumer matches its interface (step 5.1).
-- Redpanda's single-container command for the optional local broker, from [its documentation](https://docs.redpanda.com/) (step 5.1).
+- Redpanda's single-container command for the optional local broker, from [its documentation](https://docs.redpanda.com/home/) (step 5.1).
 - That the exchange rates in step 2.2 are clearly invented and dated, and no lesson implies they are real.
 
 ## Departures from plans/fde-track.md
