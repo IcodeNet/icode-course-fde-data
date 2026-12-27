@@ -71,6 +71,8 @@ Folder IDs follow the track's rule: Module M owns `M0`–`M9`, recap at `M9`; le
 
 ### Module 1 · Ingestion, schemas and contracts (written)
 
+Written: [step 1.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/10/README.md), [step 1.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/12/README.md), [step 1.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/14/README.md), [step 1.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/16/README.md) and [the recap, step 1.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/19/README.md).
+
 Step 0.1 writes the contracts down; step 0.2 shows a file landed twice and rows read without checking them. This module lands every file once and reads it against its contract.
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
