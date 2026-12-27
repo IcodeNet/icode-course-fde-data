@@ -1,0 +1,8 @@
+{"event_id": "EV-001", "consignment_ref": "ACM-104231", "kind": "arrived", "event_time": "2026-10-06T09:12:00Z", "received_time": "2026-10-06T09:12:05Z"}
+{"event_id": "EV-002", "consignment_ref": "ACM-104231", "kind": "signed", "event_time": "2026-10-06T09:40:00Z", "received_time": "2026-10-06T09:40:02Z"}
+{"event_id": "EV-003", "consignment_ref": "ACM-104233", "kind": "arrived", "event_time": "2026-10-14T10:02:00Z", "received_time": "2026-10-14T10:02:03Z"}
+{"event_id": "EV-004", "consignment_ref": "ACM-104233", "kind": "departed", "event_time": "2026-10-14T13:05:00Z", "received_time": "2026-11-02T07:31:00Z"}
+{"event_id": "EV-005", "consignment_ref": "ACM-104235", "kind": "arrived", "event_time": "2026-10-31T22:10:00Z", "received_time": "2026-11-01T00:00:00Z"}
+{"event_id": "EV-006", "consignment_ref": "ACM-104235", "kind": "signed", "event_time": "2026-10-31T23:58:00Z", "received_time": "2026-11-01T00:03:00Z"}
+{"event_id": "EV-007", "consignment_ref": "ACM-104237", "kind": "arrived", "event_time": "2026-11-01T00:00:00Z", "received_time": "2026-11-01T00:00:04Z"}
+{"event_id": "EV-008", "consignment_ref": "ACM-104236", "kind": "signed", "event_time": "2026-10-30T15:20:00Z", "received_time": "2026-10-30T15:21:00Z"}

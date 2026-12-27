@@ -1,21 +1,29 @@
-This is the course home page, the first thing a learner sees. Say in one or two sentences which problem the course solves. Keep the page short, so that the outline below stays in view. Step 01 explains everything in full.
+A customer's AI is only as right as the data under it. This course teaches the work that happens before any AI step, in Python, for acme-logistics, an invented freight company, with every test offline and at no cost.
 
-**The goal.** Say in one sentence what the learner can do at the end.
+**The goal.** Build the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor): it checks every carrier invoice line against the agreed rate card and the delivery records, and gives finance the exact overcharge with its evidence, because nobody can check thousands of lines by hand. On the way: files landed once and read against data contracts, exact money and units, copies removed and messy keys joined, SQL, dbt and PySpark, a stream of late and out-of-order events, lineage, quality checks, reconciliation, and personal data kept out of the model. Afterwards you can show an employer or a customer a working pipeline whose numbers a finance team trusts.
 
 **The main terms.**
 
 | Term | The question it answers |
 |---|---|
-| First term | Replace with a plain question |
-| Second term | Replace with a plain question |
+| Batch and stream | Does the data come as files, or as a flow of events? |
+| Data contract | What does a source promise about its data, and who answers for it? |
+| Key and deduplication | Which fields identify one row, and how do we keep one copy? |
+| Join on messy keys | How do we match two sources that write the same reference differently? |
+| Money and units | How do we keep amounts and weights exact, never mixing currencies or units? |
+| Event time, late events and watermarks | When did it happen, when did it reach us, and how long do we wait for late events before we report? |
+| Lineage and quality checks | Where did this number come from, and is this load fit to use? |
+| Reconciliation and personal data | Do the totals agree, and what may the AI step see about people? |
 
-**Where this course fits.** Show the path to becoming an AI engineer, with this course on it.
+**Tools you will meet:** Polars and pandas (Python libraries for tables of data), DuckDB (a SQL database inside your program), dbt (SQL built into tested tables in order), PySpark (Python for Apache Spark, for data spread over many machines), Kafka (a system that carries streams of events) and, optionally, Redpanda (a Kafka-compatible broker on your own computer). Step 0.1 explains each.
 
-1. The course before, with a link: what it gives the learner.
-2. **This course:** what it adds.
-3. The course after, with a link: what it builds on top.
+**Where this course fits.** It is course 6 of the forward deployed AI engineer track, after [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python), whose conventions it uses, and [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals), whose quality gate scores the capstone. Course 7, [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship), comes next and runs the pipeline where the customer runs things.
 
-**Before you start:** say what the learner needs to know and install, with a link for each program and the command that checks it.
+**What is ready:** Module 0, the opening and an invoice check that is not evidence yet. Modules 1 to 8, with the capstone, are coming soon; `docs/course-plan.md` in [the course's repository](https://github.com/IcodeNet/icode-course-fde-data) describes them.
+
+**Before you start:** you need course 1, or the same skills, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key, broker or warehouse is needed. Step 0.1, **Start here**, explains everything in full.
+
+**Optional, free: a real model on your computer.** [Ollama](https://ollama.com/download) runs open models locally, for a learner who wants to try the capstone's one model step on a real model. No test needs it. `npm run local-model` checks it, starts it, and downloads the course's model, llama3.2; if Ollama is missing, it says how to install it.
 
 **Not sure what is set up?** Run `npm run help` in the `course` folder. It shows what is done, explains each step and gives the next command. It changes nothing.
 

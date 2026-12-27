@@ -1,0 +1,15 @@
+source_file,carrier,invoice_no,line_no,consignment_ref,charge,amount,currency
+acme-haulage-2026-10.csv,Acme Haulage,INV-7001,1,ACM-104231,delivery,412.50,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7001,2,ACM-104231,fuel surcharge,37.13,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7001,3,acm 104232,delivery,388.00,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7002,1,ACM-104233,delivery,"1,204.50",GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7002,2,ACM-104233,detention,90.00,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7002,3,104234,delivery,295.00,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7003,1,ACM-104235,delivery,640.00,EUR
+acme-haulage-2026-10.csv,Acme Haulage,INV-7003,2,ACM-104235,fuel surcharge,57.60,EUR
+acme-haulage-2026-10.csv,Acme Haulage,INV-7003,3,ACM-104299,delivery,515.00,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7004,1,ACM-1O4236,delivery,330.00,GBP
+acme-haulage-2026-10.csv,Acme Haulage,INV-7004,2,ACM-104236,tail lift,45.00,GBP
+acme-haulage-2026-10-resent.csv,Acme Haulage,INV-7002,1,ACM-104233,delivery,1204.50,GBP
+acme-haulage-2026-10-resent.csv,Acme Haulage,INV-7002,2,ACM-104233,detention,90.00,GBP
+acme-haulage-2026-10-resent.csv,Acme Haulage,INV-7005,1,ACM-104237,delivery,455.00,GBP
