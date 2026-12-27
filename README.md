@@ -1,5 +1,11 @@
 # iCode Academy course template
 
+**This repository will hold course 6 of the forward deployed AI engineer track, Data pipelines for AI.** Until its first module is written, it holds the course template below.
+
+- **Goal:** move and prepare a customer's data for AI, the way production teams do: reading it from the customer's systems, checking it, and loading it so that AI systems can trust it.
+- **What we build:** the freight invoice and rate-card auditor, the first version of [Logistics 6, icode-logistics-invoice-auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor).
+- **Why:** a freight company pays invoices that do not match its rate cards because nobody can check them all by hand. At the end you can show an employer or a customer a pipeline that finds those errors, gated by [course 5, Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals).
+
 The starting point for every iCode Academy course. A course made from this template runs in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop): each step teaches a concept, checks understanding with explained questions, then proves it hands-on with a failing starter, tests and a reference solution.
 
 The template holds:
