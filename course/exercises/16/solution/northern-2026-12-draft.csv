@@ -1,0 +1,2 @@
+invoice_no,line_no,shipment_ref,weight_kg,net_amount,co2_kg
+0007203,1,104262,300,120.00,18.0

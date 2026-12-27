@@ -1,0 +1,5 @@
+carrier,invoice_no,line_no,consignment_ref,charge,amount,currency
+Acme Haulage,INV-7001,1,ACM-104231,delivery,412.50,GBP
+Acme Haulage,INV-7001,2,ACM-104231,fuel surcharge,37.13,GBP
+Acme Haulage,INV-7002,1,ACM-104233,delivery,"1,104.50",GBP
+Acme Haulage,INV-7002,2,ACM-104233,detention,90.00,GBP

@@ -1,0 +1,29 @@
+{
+  "_about": "Invented arrivals of Acme Haulage's October invoice file at acme-logistics, in the order they reached the landing area. Each names the file as the carrier sent it, the contract it falls under, the given file that holds its bytes, and when it arrived. No real company, invoice or person.",
+  "arrivals": [
+    {
+      "name": "acme-haulage-2026-10.csv",
+      "source": "haulage-invoices",
+      "bytes_in": "sent-1.csv",
+      "arrived_at": "2026-11-02T08:14:00Z"
+    },
+    {
+      "name": "acme-haulage-2026-10-resent.csv",
+      "source": "haulage-invoices",
+      "bytes_in": "sent-1.csv",
+      "arrived_at": "2026-11-03T09:02:00Z"
+    },
+    {
+      "name": "acme-haulage-2026-10.csv",
+      "source": "haulage-invoices",
+      "bytes_in": "sent-2.csv",
+      "arrived_at": "2026-11-05T16:40:00Z"
+    },
+    {
+      "name": "acme-haulage-2026-10.csv",
+      "source": "haulage-invoices",
+      "bytes_in": "sent-1.csv",
+      "arrived_at": "2026-11-06T07:55:00Z"
+    }
+  ]
+}

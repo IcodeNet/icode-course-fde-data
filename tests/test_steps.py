@@ -24,6 +24,10 @@ KEY_PATTERN = re.compile(
 LEARNER_FUNCTIONS = {
     "01": {"contract_problems", "key_problems"},
     "02": {"repeated_lines", "unmatched_lines", "late_events"},
+    "10": {"fingerprint", "land", "files_to_read"},
+    "12": {"read_text_polars", "read_text_pandas", "cast_by_contract"},
+    "14": {"row_problems", "load"},
+    "16": {"drift", "version_for", "apply_version"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.

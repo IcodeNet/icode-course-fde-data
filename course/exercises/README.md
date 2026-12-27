@@ -19,7 +19,7 @@ A customer's AI is only as right as the data under it. This course teaches the w
 
 **Where this course fits.** It is course 6 of the forward deployed AI engineer track, after [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python), whose conventions it uses, and [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals), whose quality gate scores the capstone. Course 7, [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship), comes next and runs the pipeline where the customer runs things.
 
-**What is ready:** Module 0, the opening and an invoice check that is not evidence yet. Modules 1 to 8, with the capstone, are coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md) describes them.
+**What is ready:** Module 0, the opening and an invoice check that is not evidence yet, and Module 1, ingestion, schemas and contracts: each file landed once, read without guessing, checked against its contract with a quarantine, and refused when its layout changes. Modules 2 to 8, with the capstone, are coming soon; [the course plan](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md) describes them.
 
 **Before you start:** you need course 1, or the same skills, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key, broker or warehouse is needed. Step 0.1, **Start here**, explains everything in full.
 

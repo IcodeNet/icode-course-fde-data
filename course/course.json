@@ -46,6 +46,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-01-ingestion",
+      "title": "Module 1 · Ingestion, schemas and contracts",
+      "exercises": [
+        {
+          "id": "land-once",
+          "title": "Land each file once",
+          "steps": [
+            "10"
+          ]
+        },
+        {
+          "id": "explicit-schema",
+          "title": "Read with an explicit schema",
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "id": "contract-as-code",
+          "title": "The contract as code",
+          "steps": [
+            "14"
+          ]
+        },
+        {
+          "id": "schema-drift",
+          "title": "Schema drift",
+          "steps": [
+            "16"
+          ]
+        },
+        {
+          "id": "module-01-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "19"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The contract as code",
+  "description": "Turn Acme Northern Freight's contract into checks on every row: required fields, kinds, agreed codes and the key. Rows that break a rule go to a quarantine table with the rule, the column, the value and the file, and the load reports rows read, accepted and quarantined, which always add up.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement row_problems and load in main.py, then run the tests."
+}

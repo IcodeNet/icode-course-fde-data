@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Schema drift",
+  "description": "In December, Acme Northern Freight renames a column and adds one. Find new, missing and renamed columns from the header before the load, read each file with the version of the contract in force when it landed, and refuse a layout that no version describes.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement drift, version_for and apply_version in main.py, then run the tests."
+}
