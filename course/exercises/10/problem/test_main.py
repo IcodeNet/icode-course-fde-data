@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import main
 from main import HERE, MANIFEST, files_to_read, fingerprint, land, load_arrivals, read_manifest
 
 FIRST = (HERE / "sent-1.csv").read_bytes()
@@ -128,6 +129,40 @@ def test_the_manifest_survives_a_restart(tmp_path: Path):
     land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
     again = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, THURSDAY)
     assert again.outcome == "copy"
+
+
+def test_the_same_bytes_from_another_source_are_a_copy(tmp_path: Path):
+    first = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
+    again = land(tmp_path, "october.csv", "northern-invoices", FIRST, TUESDAY)
+    assert (again.outcome, again.entry) == ("copy", first.entry)
+
+
+def test_a_crash_while_the_manifest_is_written_leaves_the_old_manifest(tmp_path: Path):
+    first = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
+    # Half a line, as a crash in the middle of writing the next manifest leaves it.
+    (tmp_path / (MANIFEST + ".tmp")).write_text('{"name": "acme-haul', encoding="utf-8")
+    assert read_manifest(tmp_path) == [first.entry]
+    corrected = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", CORRECTED, THURSDAY)
+    assert read_manifest(tmp_path) == [first.entry, corrected.entry]
+
+
+def test_a_crash_before_the_manifest_is_replaced_is_repaired_by_landing_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    first = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
+
+    def crash(source: object, target: object) -> None:
+        raise OSError("the power went off")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(main.os, "replace", crash)
+        with pytest.raises(OSError):
+            land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", CORRECTED, THURSDAY)
+    # The bytes are stored, the manifest is the old one, and landing the file again adds its entry.
+    assert read_manifest(tmp_path) == [first.entry]
+    again = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", CORRECTED, THURSDAY)
+    assert (again.outcome, again.entry.version) == ("new version", 2)
+    assert read_manifest(tmp_path) == [first.entry, again.entry]
 
 
 # files_to_read: the highest version of each source and name.

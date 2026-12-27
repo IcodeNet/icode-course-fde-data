@@ -52,3 +52,24 @@ def test_polars_decimal_cast_rounds_and_reads_an_exponent_without_a_word():
 def test_sha256_of_abc_is_the_published_example():
     expected = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     assert hashlib.sha256(b"abc").hexdigest() == expected
+
+
+def test_polars_reads_a_quoted_empty_field_as_empty_text_unless_told_it_is_missing():
+    text = 'a,b\n"",\n'
+    assert pl.read_csv(io.StringIO(text), infer_schema=False).row(0) == ("", None)
+    assert pl.read_csv(io.StringIO(text), infer_schema=False, null_values=[""]).row(0) == (None, None)
+
+
+def test_pandas_skips_a_blank_line_unless_told_not_to_and_polars_keeps_it():
+    text = "a,b\n1,2\n\n3,4\n"
+    assert len(pd.read_csv(io.StringIO(text), dtype=str)) == 2
+    assert len(pd.read_csv(io.StringIO(text), dtype=str, skip_blank_lines=False)) == 3
+    assert pl.read_csv(io.StringIO(text), infer_schema=False).row(1) == (None, None)
+
+
+def test_polars_renames_a_repeated_column_name():
+    assert pl.read_csv(io.StringIO("a,amount,amount\n1,2,3\n"), infer_schema=False).columns == [
+        "a",
+        "amount",
+        "amount_duplicated_0",
+    ]

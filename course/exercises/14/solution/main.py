@@ -108,9 +108,16 @@ NORTHERN = Contract(
 COUNT = re.compile(r"[0-9]+")
 # An amount: an optional minus, then digits with commas between thousands or none, a point and exactly two digits.
 MONEY = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}")
-# A weight: digits, and up to three decimal places. No exponent: "1.5e3" is not how a carrier writes 1,500 kg.
+# A weight: digits, and up to three decimal places. No exponent: "1.5e3" (scientific notation for 1.5 × 1,000) is not
+# how a carrier writes 1,500 kg.
 WEIGHT = re.compile(r"[0-9]+(?:\.[0-9]{1,3})?")
 ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The largest values the typed columns hold. A count is a 64-bit whole number (Polars' Int64). Money is Decimal(12, 2):
+# 12 digits in all, 2 of them after the point, so 10 before it. A weight is Decimal(12, 3): 3 after the point, so 9
+# before it. A larger value is a failure with its reason, as in step 1.2.
+MAX_COUNT = 2**63 - 1
+MONEY_DIGITS = 10
+WEIGHT_DIGITS = 9
 
 
 def parse(kind: FieldKind, text: str) -> Value:
@@ -124,14 +131,20 @@ def parse(kind: FieldKind, text: str) -> Value:
     if kind == "count":
         if not COUNT.fullmatch(text):
             raise ValueError("not a whole number")
+        if int(text) > MAX_COUNT:
+            raise ValueError("too large for a whole number")
         return int(text)
     if kind == "money":
         if not MONEY.fullmatch(text):
             raise ValueError("not an amount with two decimal places")
+        if len(text.lstrip("-").split(".")[0].replace(",", "")) > MONEY_DIGITS:
+            raise ValueError("too large for an amount")
         return Decimal(text.replace(",", ""))
     if kind == "weight":
         if not WEIGHT.fullmatch(text):
             raise ValueError("not a weight written in digits")
+        if len(text.split(".")[0]) > WEIGHT_DIGITS:
+            raise ValueError("too large for a weight")
         return Decimal(text)
     if not ISO_DATE.fullmatch(text):
         raise ValueError("not a date written YYYY-MM-DD")
@@ -142,13 +155,27 @@ def parse(kind: FieldKind, text: str) -> Value:
 
 
 def read_text(path: Path) -> pl.DataFrame:
-    """Every column as text, as step 1.2 reads it. Given."""
-    return pl.read_csv(path, infer_schema=False)
+    """Every column as text, as step 1.2 reads it: an empty field and a quoted empty field ("") are missing. Given."""
+    return pl.read_csv(path, infer_schema=False, null_values=[""])
 
 
 def cast_value(field: Field, text: str | None) -> Value:
     """One value of a row that keeps every rule, cast to its kind; None where it is empty. Given."""
     return None if text is None else parse(field.kind, text)
+
+
+def key_value(field: Field, text: str | None) -> str:
+    """One field's value in a key, the way a person reads it. Given.
+
+    The spaces at each end are removed, so " 0007101" is invoice 0007101, as step 0.1 compares keys. A value that
+    `parse` reads is compared as what it means: line_no "01" is line 1. Leading zeros of a text field stay, because
+    0007101 and 7101 are different invoice numbers.
+    """
+    stripped = (text or "").strip()
+    try:
+        return str(parse(field.kind, stripped))
+    except ValueError:
+        return stripped
 
 
 def row_problems(file: str, number: int, row: dict[str, str | None], contract: Contract) -> list[Problem]:
@@ -191,9 +218,10 @@ def load(file: str, frame: pl.DataFrame, contract: Contract) -> Load:
     """Check every row of `frame`, a table read as text from `file`, and split the rows into accepted and quarantined.
 
     - Each row's problems are `row_problems`, then the key rule: when every key field has a value, and an earlier row
-      has the same values as written, the row breaks the key rule. The column is the key's fields joined with ", ",
-      the value their values joined with ", ", and the message "the key is already on row <the earlier row>". The
-      first row with a key keeps it, whatever other rules it breaks.
+      has the same key, the row breaks the key rule. Keys are compared the way a person reads them, as in step 0.1:
+      `key_value` gives each field's value. The column is the key's fields joined with ", ", the value the key's
+      values as `key_value` gives them, joined with ", ", and the message "the key is already on row <the earlier
+      row>". The first row with a key keeps it, whatever other rules it breaks.
     - A row with no problem is accepted, cast to its kinds with `parse` (None where it is empty).
     - A row with one problem or more is quarantined, with every problem. It counts once, however many rules it breaks,
       so rows_read is always rows_accepted plus rows_quarantined.
@@ -202,11 +230,12 @@ def load(file: str, frame: pl.DataFrame, contract: Contract) -> Load:
     quarantine: list[Problem] = []
     quarantined = 0
     first_row_of: dict[tuple[str, ...], int] = {}
+    key_fields = [field for name in contract.key for field in contract.fields if field.name == name]
     for number, row in enumerate(frame.iter_rows(named=True), start=1):
         problems = row_problems(file, number, row, contract)
         values = [row[name] for name in contract.key]
         if all(value is not None for value in values):
-            key = tuple(str(value) for value in values)
+            key = tuple(key_value(field, row[field.name]) for field in key_fields)
             if key in first_row_of:
                 problems.append(
                     Problem(

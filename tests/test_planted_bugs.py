@@ -183,20 +183,20 @@ PLANTED = [
     (
         "12",
         "type inference is left on in Polars, so leading zeros vanish",
-        "return pl.read_csv(path, infer_schema=False)",
-        "return pl.read_csv(path)",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        'return pl.read_csv(path, null_values=[""])',
     ),
     (
         "12",
         "type inference is left on in pandas, so leading zeros vanish",
-        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])',
-        'return pd.read_csv(path, keep_default_na=False, na_values=[""])',
+        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
+        'return pd.read_csv(path, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
     ),
     (
         "12",
         "pandas reads the service code NA as missing",
-        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])',
-        "return pd.read_csv(path, dtype=str)",
+        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
+        'return pd.read_csv(path, dtype=str, na_values=[""], skip_blank_lines=False)',
     ),
     (
         "12",
@@ -309,6 +309,52 @@ PLANTED = [
         "column names are compared without their case",
         "    added = [name for name in header if name not in version.columns]\n",
         "    added = [name for name in header if name.lower() not in version.columns]\n",
+    ),
+    (
+        "10",
+        "the manifest is appended to in place, so a crash can leave half a line",
+        '    with temporary.open("w", encoding="utf-8") as file:\n'
+        '        file.write(old + entry.model_dump_json() + "\\n")\n'
+        "        file.flush()\n"
+        "        os.fsync(file.fileno())\n"
+        "    os.replace(temporary, path)\n",
+        '    with path.open("a", encoding="utf-8") as file:\n        file.write(entry.model_dump_json() + "\\n")\n',
+    ),
+    (
+        "12",
+        "a quoted empty field is read as text in Polars",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        "return pl.read_csv(path, infer_schema=False)",
+    ),
+    (
+        "12",
+        "pandas skips a blank line, so its rows are numbered differently",
+        'na_values=[""], skip_blank_lines=False)',
+        'na_values=[""])',
+    ),
+    (
+        "12",
+        "an amount too large for its column is accepted",
+        '        if len(text.lstrip("-").split(".")[0].replace(",", "")) > MONEY_DIGITS:\n',
+        "        if False:\n",
+    ),
+    (
+        "14",
+        "a quoted empty field is read as text, so the required rule misses it",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        "return pl.read_csv(path, infer_schema=False)",
+    ),
+    (
+        "14",
+        "keys are compared as written, so a key with a space is a new key",
+        "            key = tuple(key_value(field, row[field.name]) for field in key_fields)\n",
+        '            key = tuple(row[field.name] or "" for field in key_fields)\n',
+    ),
+    (
+        "16",
+        "a landing time with an offset is labelled UTC without converting it",
+        'when = f"{landed_at.astimezone(UTC):%d %B %Y %H:%M} UTC"',
+        'when = f"{landed_at:%d %B %Y %H:%M} UTC"',
     ),
 ]
 

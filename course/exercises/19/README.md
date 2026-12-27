@@ -9,26 +9,26 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 1.1 · Land each file once
 
 - **The problem.** Carriers send the same file under another name, and a corrected file under the same name. File names cannot tell a copy from a correction, so a pipeline that knows files by name either counts a copy twice or ignores a correction.
-- **Our approach.** Know a file by the SHA-256 hash of its bytes, taken before any parsing. Store the bytes once, under their hash, and record each landed file in a manifest on disk: name, source, hash, size, arrival time and version. The same bytes again are a copy; new bytes under a known name are the next version; the file to read is the highest version of each name.
+- **Our approach.** Know a file by the SHA-256 hash of its bytes, taken before any parsing. Store the bytes once, under their hash, and record each landed file in a manifest on disk, replaced in one step so a crash never leaves half a line: name, source, hash, size, arrival time and version. The same bytes again are a copy; new bytes under a known name are the next version; the file to read is the highest version of each name.
 - **In production?** Yes. The landing area is usually object storage, such as a cloud bucket, with the manifest in a table, and nothing may write to the landing area except the landing job. Files are kept for as long as the customer's retention rules say (Module 7), because a dispute needs the original.
 
 ### 1.2 · Read with an explicit schema
 
 - **The problem.** Polars and pandas guess each column's type. They turn invoice number 0007012 into 7012 and accept 1.5e3 as a weight, and pandas reads the service code NA as a missing value, all without a warning.
-- **Our approach.** Read every column as text (`infer_schema=False` in Polars; `dtype=str`, `keep_default_na=False` and `na_values=[""]` in pandas), then cast each value by the contract's kind with a strict parser. A value that does not fit becomes empty in the row and a failure with its row, column, value and reason; an empty value stays missing and is not a failure.
+- **Our approach.** Read every column as text (`infer_schema=False` and `null_values=[""]` in Polars; `dtype=str`, `keep_default_na=False`, `na_values=[""]` and `skip_blank_lines=False` in pandas), so that an empty field, quoted or not, is missing in both and both count the same rows. Then cast each value by the contract's kind with a strict parser. A value that does not fit, or is too large for its column, becomes empty in the row and a failure with its row, column, value and reason; an empty value stays missing and is not a failure.
 - **In production?** Yes, and the casting rules live with the contract. Teams also write the cast as a typed schema for the whole table in their tool of choice (Polars, a dbt model contract in Module 4, or a warehouse table), and still keep the failures.
 
 ### 1.3 · The contract as code
 
 - **The problem.** The contract says which fields are required, which codes are agreed and which fields form the key, and nothing checks it. A pipeline either drops a bad row with no record or loads it.
-- **Our approach.** Turn each promise into a rule: required, kind, allowed and key. Check every row, report each field's first broken rule, and send every row that breaks a rule to a quarantine table with the file, row, rule, column, value and message. Count rows, not problems, so that rows read is always rows accepted plus rows quarantined.
+- **Our approach.** Turn each promise into a rule: required, kind, allowed and key. Check every row, report each field's first broken rule, compare keys the way a person reads them (spaces at each end removed, line 01 as line 1), and send every row that breaks a rule to a quarantine table with the file, row, rule, column, value and message. Count rows, not problems, so that rows read is always rows accepted plus rows quarantined.
 - **In production?** Yes. The quarantine goes back to the source's owner with the messages, a corrected file is landed as a new version, and the load runs again. Module 6 adds severities, owners and a gate that stops a load when too much of it is quarantined.
 
 ### 1.4 · Schema drift
 
 - **The problem.** A carrier renames a column and adds another. A strict reader stops with a confusing error; a lenient one reads the renamed column as empty, and every line matches nothing.
 - **Our approach.** Compare the header with each version of the contract before reading a row: columns added, columns missing, and a rename as one of each, for the owner to confirm. Agree a new version that maps the new layout to the same fields, with the dates it is in force, and read each file with the version in force when it landed whose columns match exactly. Refuse any other file, saying what changed.
-- **In production?** Yes. The versions live in a file or a schema registry that both sides can read, a change to it is reviewed like code, and the refusal opens a ticket for the source's owner. Every loaded row carries its contract version, for lineage in Module 6.
+- **In production?** Yes. The versions live in a file or a schema registry (a shared service that stores each version of a data layout) that both sides can read, a change to it is reviewed like code, and the refusal opens a ticket for the source's owner. Every loaded row carries its contract version, for lineage in Module 6.
 
 ## Check questions
 

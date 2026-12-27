@@ -82,6 +82,32 @@ def test_pandas_and_polars_read_the_same_values():
     assert records == read_text_polars(FILE).to_dicts()
 
 
+def test_a_quoted_empty_field_is_missing_in_both_readers(tmp_path: Path):
+    path = write(tmp_path, 'account_no,weight_kg,amount\n"",820,""\n000731,,1.00\n')
+    assert read_text_polars(path).to_dicts() == [
+        {"account_no": None, "weight_kg": "820", "amount": None},
+        {"account_no": "000731", "weight_kg": None, "amount": "1.00"},
+    ]
+    assert read_text_pandas(path).isna().values.tolist() == [[True, False, True], [False, True, False]]
+
+
+def test_a_field_of_spaces_keeps_its_spaces_in_both_readers(tmp_path: Path):
+    path = write(tmp_path, 'note,amount\n" ",1.00\n')
+    assert read_text_polars(path)["note"].to_list() == [" "]
+    assert read_text_pandas(path)["note"].tolist() == [" "]
+
+
+def test_a_blank_line_is_a_row_of_missing_values_in_both_readers(tmp_path: Path):
+    path = write(tmp_path, "line_no,amount\n1,1.00\n\n2,2.00\n")
+    assert read_text_polars(path).to_dicts() == [
+        {"line_no": "1", "amount": "1.00"},
+        {"line_no": None, "amount": None},
+        {"line_no": "2", "amount": "2.00"},
+    ]
+    assert len(read_text_pandas(path)) == 3
+    assert read_text_pandas(path).iloc[1].isna().all()
+
+
 # cast_by_contract: every value by its kind, and every failure kept with its reason.
 
 
@@ -172,3 +198,34 @@ def test_the_typed_table_has_each_kinds_type():
     assert frame.schema["amount"] == pl.Decimal(12, 2)
     assert frame.schema["delivered_on"] == pl.Date()
     assert frame["invoice_no"].to_list()[0] == "0007012"
+
+
+def test_a_quoted_empty_value_is_missing_and_not_a_failure(tmp_path: Path):
+    frame = read_text_polars(write(tmp_path, 'line_no,amount,delivered_on\n"","",""\n'))
+    fields = [
+        Field(name="line_no", kind="count"),
+        Field(name="amount", kind="money"),
+        Field(name="delivered_on", kind="date"),
+    ]
+    cast = cast_by_contract(frame, fields)
+    assert cast.failures == []
+    assert cast.rows == [{"line_no": None, "amount": None, "delivered_on": None}]
+
+
+@pytest.mark.parametrize(
+    ("kind", "largest", "too_large", "reason"),
+    [
+        ("count", "9223372036854775807", "9223372036854775808", "too large for a whole number"),
+        ("money", "9,999,999,999.99", "12,345,678,901.00", "too large for an amount"),
+        ("money", "-9999999999.99", "-10000000000.00", "too large for an amount"),
+        ("weight", "999999999.999", "1000000000", "too large for a weight"),
+    ],
+)
+def test_a_value_too_large_for_its_column_is_a_failure_and_the_largest_fits(
+    tmp_path: Path, kind: str, largest: str, too_large: str, reason: str
+):
+    fields = [Field(name="value", kind=kind)]
+    cast = cast_by_contract(read_text_polars(write(tmp_path, f'value\n"{largest}"\n"{too_large}"\n')), fields)
+    assert [(failure.row, failure.value, failure.reason) for failure in cast.failures] == [(2, too_large, reason)]
+    # The largest value fits the typed table, and the one too large is missing in it.
+    assert typed_frame(cast, fields)["value"].null_count() == 1

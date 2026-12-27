@@ -1,6 +1,7 @@
 """Tests for step 1.4. They read the invented files beside main.py and small versions written in code."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -99,6 +100,12 @@ def test_when_two_versions_fit_the_later_one_wins():
     assert version_for(V2_HEADER, JANUARY, [V1, V2, v3]) == v3
 
 
+def test_when_two_versions_fit_the_one_that_started_later_wins_even_if_the_other_ends():
+    later = V1.model_copy(update={"version": "v1b", "valid_from": at(2026, 12, 2), "valid_to": None})
+    assert version_for(V1_HEADER, OVERLAP, [V1, later]) == later
+    assert version_for(V1_HEADER, OVERLAP, [later, V1]) == later
+
+
 def test_no_versions_means_no_version():
     assert version_for(V1_HEADER, NOVEMBER, []) is None
 
@@ -171,3 +178,25 @@ def test_a_file_that_fits_is_ready_to_check():
 def test_the_versions_are_the_ones_agreed():
     assert [version.version for version in CONTRACT.versions] == ["v1", "v2"]
     assert isinstance(V1, Version)
+
+
+def test_the_refusal_gives_the_landing_time_in_utc():
+    # 09:00 in British Summer Time (UTC+01:00) is 08:00 UTC.
+    summer = datetime(2026, 11, 20, 9, 0, tzinfo=timezone(timedelta(hours=1)))
+    result = prepare("northern-2026-12.csv", read_text(HERE / "northern-2026-12.csv"), summer, CONTRACT)
+    assert isinstance(result, Refused)
+    assert "landed 20 November 2026 08:00 UTC" in result.reason
+
+
+def test_a_quoted_empty_field_is_read_as_missing(tmp_path: Path):
+    path = tmp_path / "f.csv"
+    path.write_text('invoice_no,line_no,consignment_ref,weight_kg,amount\n0007101,1,"",820,412.50\n', encoding="utf-8")
+    assert apply_version(read_text(path), V1)["consignment_ref"].to_list() == [None]
+
+
+def test_a_header_that_names_a_column_twice_is_refused(tmp_path: Path):
+    path = tmp_path / "f.csv"
+    path.write_text("invoice_no,line_no,consignment_ref,weight_kg,amount,amount\n0007101,1,104250,820,412.50,412.50\n")
+    header = read_text(path).columns
+    assert drift(header, V1) == Drift(added=["amount_duplicated_0"], missing=[])
+    assert version_for(header, NOVEMBER, CONTRACT.versions) is None

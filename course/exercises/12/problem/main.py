@@ -73,16 +73,25 @@ NORTHERN = [
 COUNT = re.compile(r"[0-9]+")
 # An amount: an optional minus, then digits with commas between thousands or none, a point and exactly two digits.
 MONEY = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}")
-# A weight: digits, and up to three decimal places. No exponent: "1.5e3" is not how a carrier writes 1,500 kg.
+# A weight: digits, and up to three decimal places. No exponent: "1.5e3" (scientific notation for 1.5 × 1,000) is not
+# how a carrier writes 1,500 kg.
 WEIGHT = re.compile(r"[0-9]+(?:\.[0-9]{1,3})?")
 ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+# The largest values the typed columns hold. A count is a 64-bit whole number (Polars' Int64). Money is Decimal(12, 2):
+# 12 digits in all, 2 of them after the point, so 10 before it. A weight is Decimal(12, 3): 3 after the point, so 9
+# before it. A larger value is a failure with its reason, never a crash when the table is built.
+MAX_COUNT = 2**63 - 1
+MONEY_DIGITS = 10
+WEIGHT_DIGITS = 9
 
 # The type of each kind's column in a Polars table, for `typed_frame`.
 DTYPES: dict[str, pl.DataType] = {
     "text": pl.String(),
     "ref": pl.String(),
     "count": pl.Int64(),
+    # 12 digits in all, 2 after the point.
     "money": pl.Decimal(12, 2),
+    # 12 digits in all, 3 after the point.
     "weight": pl.Decimal(12, 3),
     "date": pl.Date(),
 }
@@ -99,14 +108,20 @@ def parse(kind: FieldKind, text: str) -> Value:
     if kind == "count":
         if not COUNT.fullmatch(text):
             raise ValueError("not a whole number")
+        if int(text) > MAX_COUNT:
+            raise ValueError("too large for a whole number")
         return int(text)
     if kind == "money":
         if not MONEY.fullmatch(text):
             raise ValueError("not an amount with two decimal places")
+        if len(text.lstrip("-").split(".")[0].replace(",", "")) > MONEY_DIGITS:
+            raise ValueError("too large for an amount")
         return Decimal(text.replace(",", ""))
     if kind == "weight":
         if not WEIGHT.fullmatch(text):
             raise ValueError("not a weight written in digits")
+        if len(text.split(".")[0]) > WEIGHT_DIGITS:
+            raise ValueError("too large for a weight")
         return Decimal(text)
     if not ISO_DATE.fullmatch(text):
         raise ValueError("not a date written YYYY-MM-DD")
@@ -119,8 +134,9 @@ def parse(kind: FieldKind, text: str) -> Value:
 def read_text_polars(path: Path) -> pl.DataFrame:
     """Every column of the CSV file at `path` as text (Polars' String), each value exactly as written.
 
-    Switch type inference off, so Polars guesses nothing: 0007012 stays "0007012". An empty field is missing (null),
-    and "NA" is the text "NA".
+    Switch type inference off, so Polars guesses nothing: 0007012 stays "0007012". Make an empty field and a quoted
+    empty field ("") missing (null) with `null_values=[""]`: without it, Polars reads "" as the empty text. "NA" is the
+    text "NA", and a field of spaces keeps its spaces.
     """
     raise NotImplementedError("Not implemented: read_text_polars")
 
@@ -129,7 +145,9 @@ def read_text_pandas(path: Path) -> pd.DataFrame:
     """The same file in pandas, every column as text, each value exactly as written.
 
     Read every column as `str`, so 000731 stays "000731", and switch off pandas' list of words that mean missing
-    (`keep_default_na=False`), so the service code "NA" stays "NA". Only an empty field is missing: `na_values=[""]`.
+    (`keep_default_na=False`), so the service code "NA" stays "NA". Only an empty field, quoted or not, is missing:
+    `na_values=[""]`. Keep a blank line as a row of missing values (`skip_blank_lines=False`), as Polars does, so the
+    two readers count the same rows.
     """
     raise NotImplementedError("Not implemented: read_text_pandas")
 

@@ -14,7 +14,7 @@ A change to a source's layout that nobody announced is **schema drift**. This st
 - **Missing:** a column of the version that the file does not have.
 - **Renamed:** shows as one missing and one added: `consignment_ref` missing, `shipment_ref` added. A program cannot know that it is a rename: the new column might hold something else. Only the source's owner can say.
 
-Names are compared exactly as written, because `Amount` and `amount` are different headers to every reader. The order of the columns is not drift: every column is read by its name.
+Names are compared exactly as written, because `Amount` and `amount` are different headers to every reader. The order of the columns is not drift: every column is read by its name. A header that names one column twice is drift too: Polars renames the second `amount` to `amount_duplicated_0`, so the refusal names a column the carrier never wrote, and that name is the sign to look for.
 
 **A new version, agreed with the owner.** Drift is not fixed by changing the reader. It is fixed by agreeing a new **version** of the contract with the source's owner, here the carrier's accounts lead, and writing it down in `contract.json`:
 

@@ -35,13 +35,13 @@ Two of the four arrivals are copies, and one is a correction with the same name 
 | `version` | 1 for the first file with this source and name, 2 for the next one with new bytes, and so on |
 | `stored_as` | Where the bytes are kept: `files/` and the 64 digits of the hash |
 
-The bytes are stored under their hash, so the same bytes can only ever be stored once. The manifest lives on disk, not in memory: a pipeline that crashes and starts again reads the manifest it wrote, and still knows every file.
+The bytes are stored under their hash, so the same bytes can only ever be stored once. The manifest lives on disk, not in memory: a pipeline that crashes and starts again reads the manifest it wrote, and still knows every file. The given `append_entry` replaces the manifest in one step: it writes the whole new manifest to a temporary file, makes sure it is on the disk, and renames it onto the old one, so a crash leaves the old manifest or the new one, never half a line. The bytes are stored before their entry is added, so a crash between the two leaves stored bytes with no entry, and landing the file again repairs it.
 
 **Three outcomes for an arrival.**
 
 - **New:** bytes never seen, under a name never seen. Store them, add an entry with version 1.
 - **New version:** bytes never seen, under a name already landed for this source. Store them, add an entry with the next version. The correction of 5 November is version 2.
-- **Copy:** bytes already landed, whatever the name. Store nothing and add no entry; return the entry that already holds them. The resent file and the old draft are both copies of version 1.
+- **Copy:** bytes already landed, whatever the name or the source. Store nothing and add no entry; return the entry that already holds them. The resent file and the old draft are both copies of version 1.
 
 **Which file to read.** For each source and name, read the entry with the highest version. The old draft that arrived last is a copy, so it never becomes the file to read: "the last file to arrive wins" would have read it, and lost the correction.
 

@@ -11,7 +11,7 @@ Now let a library read it with its defaults:
 | `invoice_no` | `0007012` | `7012` | `7012` |
 | `account_no` | `000731` | `731` | `731` |
 | `service` | `NA` | `NA` | missing (`NaN`) |
-| `weight_kg` | `1.5e3` | `1500.0` | `1500.0` |
+| `weight_kg` | `1.5e3` (scientific notation: 1.5 × 1,000) | `1500.0` | `1500.0` |
 | `weight_kg` | (empty) | missing (`null`) | missing (`NaN`) |
 
 (`null` and `NaN` are how Polars and pandas mark a missing value.) No error, no warning. Invoice 0007012 is now 7012, and will never match the carrier's own records; every next-day-morning delivery has lost its service code in pandas; and a weight written `1.5e3`, which no carrier's system writes on purpose, is accepted as 1,500 kg. This step reads every column as text, so nothing is guessed, and then turns each value into its kind by the contract, keeping every value that does not fit with the reason.
@@ -22,8 +22,8 @@ Now let a library read it with its defaults:
 
 **Read everything as text first.** Both libraries can be told not to guess:
 
-- Polars: `pl.read_csv(path, infer_schema=False)` reads every column as `String` ([`read_csv`](https://docs.pola.rs/api/python/stable/reference/api/polars.read_csv.html)). An empty field is missing (`null`); `NA` is the text `NA`.
-- pandas: `pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""])` reads every column as `str`, switches off the list of missing words, and keeps only an empty field as missing.
+- Polars: `pl.read_csv(path, infer_schema=False, null_values=[""])` reads every column as `String` ([`read_csv`](https://docs.pola.rs/api/python/stable/reference/api/polars.read_csv.html)). `null_values=[""]` makes an empty field and a quoted empty field (`""`, which many exporters write for every empty value) missing (`null`): a quoted `""` is still text to Polars unless you say it is missing. `NA` is the text `NA`, and a field of spaces keeps its spaces.
+- pandas: `pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)` reads every column as `str`, switches off the list of missing words, and keeps only an empty field, quoted or not, as missing. pandas skips a blank line by default, and Polars reads it as a row of missing values; `skip_blank_lines=False` keeps it in pandas too, so both readers count the same rows and a row number points at the same line.
 
 Every value is then exactly what the file says. The table in the Concept is checked by this repository's own tests, against the pinned versions of both libraries, so a new version that guesses differently shows.
 
@@ -31,12 +31,12 @@ Every value is then exactly what the file says. The table in the Concept is chec
 
 | Kind | Fits | Does not fit, and why |
 |---|---|---|
-| count | `1`, `12` | `1a`, ` 1` (a space), `-1`: not a whole number |
-| money | `412.50`, `1,204.50`, `-3.10` | `12O.00` (a letter O), `41.255` (three decimal places): not an amount with two decimal places |
-| weight | `820`, `1.5` | `1.5e3`: not a weight written in digits |
+| count | `1`, `12` | `1a`, ` 1` (a space), `-1`: not a whole number; more than 9,223,372,036,854,775,807, the largest whole number a 64-bit column holds: too large for a whole number |
+| money | `412.50`, `1,204.50`, `-3.10` | `12O.00` (a letter O), `41.255` (three decimal places): not an amount with two decimal places; more than 10 digits before the point: too large for an amount |
+| weight | `820`, `1.5` | `1.5e3`: not a weight written in digits; more than 9 digits before the point: too large for a weight |
 | date | `2026-10-31` | `31/10/2026`: not a date written YYYY-MM-DD; `2026-09-31`: not a real date |
 
-The given `parse` does this for one value. It is strict on purpose: the whole text must fit, and nothing is rounded or guessed. Polars' own cast to a decimal type is not strict in this way: it rounds `41.255` to `41.26` and reads `1e3` as `1000.00` without a word (also checked by this repository's tests). Module 2 reads money properly, in whole pence with its currency.
+The given `parse` does this for one value. It is strict on purpose: the whole text must fit, and nothing is rounded or guessed. The size limits come from the typed table that `typed_frame` builds: money is `Decimal(12, 2)`, 12 digits in all with 2 after the point, and a weight `Decimal(12, 3)`, with 3 after it. A value too large for its column is a failure with its reason, never a crash when the table is built. Polars' own cast to a decimal type is not strict in this way: it rounds `41.255` to `41.26` and reads `1e3` as `1000.00` without a word (also checked by this repository's tests). Module 2 reads money properly, in whole pence with its currency.
 
 **A failure is not a missing value.** An empty field is missing, and whether a field may be empty is a rule of the contract, which step 1.3 checks. A value that is there and does not fit is a failure of its kind. If a failed cast simply became empty, `12O.00` would look like a line with no amount, and nobody would ever ask the carrier about it. So a failed value becomes `None` in the row **and** a failure with its reason.
 

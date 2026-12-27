@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -181,9 +182,26 @@ def test_a_row_with_an_empty_key_field_is_not_checked_for_its_key():
     assert [problem.rule for problem in result.quarantine] == ["required", "required"]
 
 
-def test_keys_are_compared_as_written():
+def test_the_leading_zeros_of_a_text_key_are_kept():
     # 0007101 and 7101 are different invoice numbers.
     result = load("f.csv", frame(("0007101", "1", "ND", None), ("7101", "1", "ND", None)), SMALL)
+    assert result.rows_accepted == 2
+
+
+def test_spaces_at_each_end_of_a_key_value_do_not_make_a_new_key():
+    # As in step 0.1: " 0007101" is invoice 0007101 to a person.
+    result = load("f.csv", frame(("0007101", "1", "ND", None), (" 0007101 ", "1", "ND", None)), SMALL)
+    assert [(problem.row, problem.rule, problem.value) for problem in result.quarantine] == [(2, "key", "0007101, 1")]
+
+
+def test_a_count_in_a_key_is_compared_as_the_number_it_means():
+    # line_no 01 is line 1.
+    result = load("f.csv", frame(("0007101", "1", "ND", None), ("0007101", "01", "ND", None)), SMALL)
+    assert [(problem.row, problem.rule, problem.value) for problem in result.quarantine] == [(2, "key", "0007101, 1")]
+
+
+def test_a_key_is_compared_with_its_case():
+    result = load("f.csv", frame(("INV-A", "1", "ND", None), ("inv-a", "1", "ND", None)), SMALL)
     assert result.rows_accepted == 2
 
 
@@ -208,3 +226,21 @@ def test_the_quarantine_table_has_one_row_per_problem():
     table = quarantine_table(load(NAME, read_text(FILE), NORTHERN))
     assert table.height == 7
     assert table.columns == ["file", "row", "rule", "column", "value", "message"]
+
+
+def test_a_quoted_empty_required_field_is_quarantined(tmp_path: Path):
+    path = tmp_path / "f.csv"
+    path.write_text('invoice_no,line_no,service,note\n"",1,ND,""\nA,1,"",ok\n', encoding="utf-8")
+    result = load("f.csv", read_text(path), SMALL)
+    assert [(problem.row, problem.rule, problem.column) for problem in result.quarantine] == [
+        (1, "required", "invoice_no"),
+        (2, "required", "service"),
+    ]
+    assert result.rows_accepted == 0
+
+
+def test_an_amount_too_large_for_its_column_breaks_the_kind_rule():
+    contract = SMALL.model_copy(update={"fields": [Field(name="amount", kind="money")], "key": []})
+    table = pl.DataFrame({"amount": ["12,345,678,901.00"]})
+    [problem] = load("f.csv", table, contract).quarantine
+    assert (problem.rule, problem.message) == ("kind", "too large for an amount")

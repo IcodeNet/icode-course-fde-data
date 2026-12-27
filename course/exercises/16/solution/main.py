@@ -71,8 +71,8 @@ def load_contract(path: Path = HERE / "contract.json") -> Contract:
 
 
 def read_text(path: Path) -> pl.DataFrame:
-    """Every column as text, as step 1.2 reads it. Given."""
-    return pl.read_csv(path, infer_schema=False)
+    """Every column as text, as step 1.2 reads it: an empty field and a quoted empty field ("") are missing. Given."""
+    return pl.read_csv(path, infer_schema=False, null_values=[""])
 
 
 def in_force(version: Version, landed_at: AwareDatetime) -> bool:
@@ -133,7 +133,7 @@ def prepare(file: str, frame: pl.DataFrame, landed_at: AwareDatetime, contract: 
         return apply_version(frame, version)
     against = [v for v in contract.versions if in_force(v, landed_at)]
     changes = "; ".join(f"against {v.version}: {describe(drift(frame.columns, v))}" for v in against)
-    when = f"{landed_at:%d %B %Y %H:%M} UTC"
+    when = f"{landed_at.astimezone(UTC):%d %B %Y %H:%M} UTC"
     found = changes or "no version in force"
     return Refused(
         file=file,
