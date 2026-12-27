@@ -57,12 +57,12 @@ How they differ:
 
 | Tool | What it is, in plain words | Where |
 |---|---|---|
-| [Polars](https://docs.pola.rs/) and [pandas](https://pandas.pydata.org/docs/) | Python libraries for tables of data: read a file, filter, join and add up columns. pandas is the older and more common; Polars is newer and faster | Modules 1 to 3 |
+| [Polars](https://docs.polars.io/) and [pandas](https://pandas.pydata.org/docs/) | Python libraries for tables of data: read a file, filter, join and add up columns. pandas is the older and more common; Polars is newer and faster | Modules 1 to 3 |
 | [DuckDB](https://duckdb.org/docs/) | A SQL database that runs inside your Python program, with no server, and reads CSV and Parquet files directly. Parquet is a file format that stores each column together, so it is smaller and faster to scan than CSV | Module 4 |
 | [dbt](https://docs.getdbt.com/) | A tool that turns a folder of SQL queries into tables built in the right order, with tests on each, the way many customers' data teams work | Module 4 |
 | [PySpark](https://spark.apache.org/docs/latest/api/python/) | Python for Apache Spark, which spreads the same table work over many machines when the data is too big for one | Module 4 |
 | [Kafka](https://kafka.apache.org/documentation/) | A system that carries streams of events between programs and keeps them in order, so a program can read them and pick up where it stopped | Module 5 |
-| [Redpanda](https://docs.redpanda.com/) | A Kafka-compatible system that runs as one program on your computer, for trying a real stream. Optional: the tests play Kafka with a fake | Module 5 |
+| [Redpanda](https://docs.redpanda.com/home/) | A Kafka-compatible system that runs as one program on your computer, for trying a real stream. Optional: the tests play Kafka with a fake | Module 5 |
 
 **Where this course fits.** It is course 6 of the **forward deployed AI engineer** track: engineers who build AI systems inside a customer's organisation and stay until the customer's team runs them.
 

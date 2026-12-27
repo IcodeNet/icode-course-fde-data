@@ -22,7 +22,7 @@ Now let a library read it with its defaults:
 
 **Read everything as text first.** Both libraries can be told not to guess:
 
-- Polars: `pl.read_csv(path, infer_schema=False, null_values=[""])` reads every column as `String` ([`read_csv`](https://docs.pola.rs/api/python/stable/reference/api/polars.read_csv.html)). `null_values=[""]` makes an empty field and a quoted empty field (`""`, which many exporters write for every empty value) missing (`null`): a quoted `""` is still text to Polars unless you say it is missing. `NA` is the text `NA`, and a field of spaces keeps its spaces.
+- Polars: `pl.read_csv(path, infer_schema=False, null_values=[""])` reads every column as `String` ([`read_csv`](https://docs.polars.io/api/python/stable/reference/api/polars.read_csv.html)). `null_values=[""]` makes an empty field and a quoted empty field (`""`, which many exporters write for every empty value) missing (`null`): a quoted `""` is still text to Polars unless you say it is missing. `NA` is the text `NA`, and a field of spaces keeps its spaces.
 - pandas: `pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)` reads every column as `str`, switches off the list of missing words, and keeps only an empty field, quoted or not, as missing. pandas skips a blank line by default, and Polars reads it as a row of missing values; `skip_blank_lines=False` keeps it in pandas too, so both readers count the same rows and a row number points at the same line.
 
 Every value is then exactly what the file says. The table in the Concept is checked by this repository's own tests, against the pinned versions of both libraries, so a new version that guesses differently shows.
