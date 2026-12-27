@@ -83,6 +83,8 @@ Step 0.1 writes the contracts down; step 0.2 shows a file landed twice and rows 
 
 ### Module 2 · Money and units (written)
 
+Written: [step 2.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/20/README.md), [step 2.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/22/README.md), [step 2.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/24/README.md), [step 2.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/26/README.md), [step 2.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/28/README.md) and [the recap, step 2.6](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/29/README.md).
+
 Module 1 gives typed rows; step 0.2 shows euros added to pounds. This module makes every amount and weight exact, and turns the rate card into data.
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
