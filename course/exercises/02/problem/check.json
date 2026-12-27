@@ -1,0 +1,10 @@
+{
+  "_about": "Invented: the finance team's October check of Acme Haulage's invoices, as a spreadsheet reported it.",
+  "carrier": "Acme Haulage",
+  "month": "2026-10",
+  "ran_at": "2026-11-01T00:00:00Z",
+  "lines": 14,
+  "total": "5,764.23",
+  "currency": "GBP",
+  "result": "Every line is within the rate card."
+}

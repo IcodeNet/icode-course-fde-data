@@ -1,0 +1,259 @@
+# Course plan: Data pipelines for AI
+
+Course 6 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md). Module 0 is written; Modules 1 to 8 are coming soon, one PR each.
+
+**What we set out to build, and why.** The capstone builds the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio. Shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand against rate cards and delivery records. The auditor checks every line, works out the exact overcharge, and gives a person the evidence to approve or dispute it. A learner who finishes the course can show an employer or a customer a working pipeline that joins messy batch files and a stream of events into numbers a finance team trusts, with every number traced to its source.
+
+Every example follows acme-logistics, an invented freight company with depots in the English Midlands, its invented carriers (Acme Haulage, Acme Northern Freight, Acme Euro Transport) and its invented customers. Every company, invoice, consignment, price, rate, person and postcode is made up.
+
+## Problem
+
+A customer wants AI on its data: "read our carrier invoices and tell us which charges are wrong". The data is not ready for that, and nobody says so. Each carrier sends invoices in its own file layout; one sends a file twice; references to the same shipment are typed three ways; some amounts are in euros and some weights in tonnes; the delivery events that prove a driver waited arrive days late from handsets with no signal; and drivers' names and phone numbers sit in free-text notes. A model put on top of that reads the wrong rows, joins the wrong shipments and adds pounds to euros, and its answers look as confident as when the data is right. The work that decides whether the AI is right happens before any AI step.
+
+## Goal
+
+Move a customer's data from its sources into an AI system the way production teams do, in Python: land each file once and read it with an explicit schema; hold every source to a data contract; keep money exact with its currency and weights with their units; remove copies and join on keys that are written in many ways without multiplying money; do the same work in SQL, dbt and PySpark when the customer's platform asks for it; consume a stream of events that arrive late and out of order; record where every number came from; stop the load when a quality check fails; reconcile the totals and report every difference to finance; and keep personal data out of the AI step. Every test runs offline on invented files and recorded events, at no cost. The capstone is the first version of the freight invoice and rate-card auditor.
+
+## Main terms
+
+| Term | The question it answers |
+|---|---|
+| Batch and stream | Does the data come as files at intervals, or as a flow of events that never ends? |
+| Data contract | What does a source promise: its fields and their kinds, its key, its units, how late it may be, and who answers for it? |
+| Schema and schema drift | What shape does the data have, and what happens when a source changes it without saying so? |
+| Key and deduplication | Which fields identify one row, and how do we keep one copy when a row arrives twice? |
+| Join on messy keys | How do we match rows from two sources when each writes the shared reference its own way? |
+| Money and units | How do we add and compare amounts and weights exactly, without mixing currencies or units? |
+| Event time and processing time | When did it happen, and when did it reach us? |
+| Late and out-of-order events | What do we do with an event that arrives after we have reported on its period, or before an earlier one? |
+| Lineage | Which file, row, contract version and rule produced this number? |
+| Data quality check | Which rule, run on every load, tells us the data is complete, valid and fresh, and what happens when it fails? |
+| Reconciliation | Do the totals agree at every stage, and where exactly do two sources disagree? |
+| Personal data (PII) | Which fields name or identify a person, and what may the pipeline keep, show or send to a model? |
+
+How they differ: a contract is the promise, a schema is its shape, a quality check is the test of the promise on each load; deduplication works within one source, a join across two; event time belongs to the world, processing time to the pipeline, and a late event is one whose two times are too far apart; lineage says where a number came from, reconciliation says whether the numbers agree; personal data is a kind of field that every other step must treat with care.
+
+## Before
+
+Courses 1 and 5 of the track, or the same skills; course 2 for the capstone's one model step. This course links them step by step instead of teaching them again:
+
+| From | Used here for |
+|---|---|
+| Course 1, [2.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/20/README.md) and [2.2](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/22/README.md): Pydantic models and safe errors | Every contract, row and finding is a Pydantic model; rejected rows carry safe reasons |
+| Course 1, [3.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/30/README.md) and [3.3](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/34/README.md): parametrised and property-based tests | Rounding and normalisation rules tested over many cases |
+| Course 1, [4.5](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/48/README.md): safe to repeat with an idempotency key | Landing a file once, and a consumer that processes an event once |
+| Course 1, [6.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/60/README.md) and [6.7](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/66/README.md): SQLAlchemy 2 and a day in the hotel's time zone | Module 4's tables; Module 5's periods in UK time |
+| Course 2, Module 2: structured output | The capstone reads invoices that arrive as text, with a model played by recorded replies |
+| Course 4, [Retrieval in the enterprise](https://github.com/IcodeNet/icode-course-fde-retrieval/blob/main/docs/course-plan.md), Module 4: content hashes and freshness per source | The same ideas for documents; linked from steps 1.1 and 6.3 |
+| Course 5, [1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md) and [1.4](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/16/README.md): redaction with consistent placeholders, a canonical content hash | Step 7.3's personal data; step 1.1's file hash |
+| Course 5, the AI quality gate | The capstone's overcharge findings are gated with course 5's harness |
+
+## How it runs: £0, offline by default
+
+- **Every test reads invented files.** Invoices as CSV, rate cards and checks as JSON, events as JSON Lines, all beside `main.py`. No test reads the network.
+- **Polars, DuckDB, dbt and PySpark run in the process or on the learner's computer.** No warehouse account is needed. DuckDB is an in-process SQL engine; dbt runs on it through `dbt-duckdb`.
+- **Kafka is played in tests.** A consumer is written against a small interface, and tests give it an in-memory fake that delivers records, offsets and crashes on cue. Running the same consumer against Redpanda (a Kafka-compatible broker that runs in one container) on the learner's own computer is optional, and no test needs it.
+- **The capstone's model step is played by recorded replies,** through `httpx2.MockTransport`, as course 2 teaches. A real model is optional: free with Ollama (`npm run local-model`, llama3.2), or with a paid key in a step marked `paid-optional`.
+- **CI never calls a provider, a broker or a warehouse.**
+
+## Lessons
+
+Folder IDs follow the track's rule: Module M owns `M0`–`M9`, recap at `M9`; learners see M.N. Every step has a failing starter (`Not implemented: <name>`), the same `test_main.py` in `problem/` and `solution/`, and planted bugs in `tests/test_planted_bugs.py`. The libraries named are the ones a module adds; versions are pinned when the module is written.
+
+### Module 0 · Start here (written)
+
+| Step | ID | Title | The learner builds | Planted bugs the tests catch |
+|---|---|---|---|---|
+| 0.1 | `01` | Start here: the goal, the terms and the path | The three opening paragraphs, the main terms and the track; `contract_problems`, which says what stops each source's contract from being a promise a test can check, and `key_problems`, which checks the promised key on a sample of rows | An owner of only spaces accepted; a key field that is not a field missed; any weight unit accepted, "tonnes" included; a lateness limit of 0 accepted; key values compared with their spaces; a row with a missing key field counted as a copy; only two of three rows that share a key reported |
+| 0.2 | `02` | An invoice check that is not evidence yet | The problem in one exercise: a spreadsheet's "every line is within the rate card" checked against its files. `repeated_lines` (lines sent again in a second file), `unmatched_lines` (references that match no shipment, after normalising both sides) and `late_events` (events from the period that reached us after the check ran); a given `audit` adds amounts in euros added to pounds | Copies found by the whole row, so a re-sent line written differently is missed; carriers left out of the key; the first line counted as a copy; references compared without normalising on either side; late events found by the time received alone; an event received exactly at the cutoff counted as on time; an event that happened exactly at the cutoff counted in the period |
+| 0.3 | `09` | Recap: what we learned | | |
+
+### Module 1 · Ingestion, schemas and contracts
+
+Step 0.1 writes the contracts down; step 0.2 shows a file landed twice and rows read without checking them. This module lands every file once and reads it against its contract.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 1.1 | `10` | Land each file once | A landing area with a manifest: each file's SHA-256 content hash, size, source and arrival time; the same bytes landed twice are one file, the same name with new bytes is a new version | (none: `hashlib`) | A file known by its name, so a corrected file is ignored; the hash taken after the CSV is parsed |
+| 1.2 | `12` | Read with an explicit schema | Every column read as text, then cast by the contract with every failure kept; why type inference in pandas and Polars turns `000123` into `123` and a postcode column into numbers | polars, pandas | Inference left on, so leading zeros vanish; a failed cast becomes a null with no reason |
+| 1.3 | `14` | The contract as code | Step 0.1's contract turned into checks on each row; rows that fail go to a quarantine table with the rule, the value and the file, and the load reports both counts | polars, pydantic | A rejected row dropped with no record; the counts not adding up to the file's rows |
+| 1.4 | `16` | Schema drift | A new, missing or renamed column found before the load; a contract version that maps the new layout, agreed with the source's owner; the load refused for a layout no version describes | polars | A renamed column read as a new, empty one; a new version applied to files landed before it |
+| 1.5 | `19` | Recap: what we learned | | | |
+
+### Module 2 · Money and units
+
+Module 1 gives typed rows; step 0.2 shows euros added to pounds. This module makes every amount and weight exact, and turns the rate card into data.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 2.1 | `20` | Money in minor units, with its currency | Amounts as whole pence or cents with their currency, read with `Decimal`; where rounding happens (per line or per invoice) and which rule (half up, or half to even); VAT on a line | (none: `decimal`) | Floats summed; a total rounded per line when the rate card rounds per invoice |
+| 2.2 | `22` | Exchange rates on the right date | An invented table of daily rates; each line converted at the rate of its invoice date, never today's, with the rate's date kept beside the result | (none) | Today's rate used; a weekend date with no rate filled from the next day instead of the last |
+| 2.3 | `24` | Weights and chargeable weight | Kilograms and tonnes to one unit; volumetric weight from a pallet's dimensions and the carrier's divisor; the chargeable weight as the larger of the two | (none) | Tonnes read as kilograms; the divisor applied to centimetres as if they were metres |
+| 2.4 | `26` | The rate card as data | A versioned rate card: weight tiers with clear bounds, a fuel surcharge that changes by date, and the list of agreed extra fees; a check that the tiers leave no gap and do not overlap | pydantic | A weight exactly on a tier's bound priced in the wrong tier; a surcharge taken from the wrong week |
+| 2.5 | `28` | The agreed price of a line | The price the rate card gives for one line, explained step by step, and the difference from what the carrier billed | (none) | A fee that is not on the card priced at what was billed instead of at zero |
+| 2.6 | `29` | Recap: what we learned | | | |
+
+### Module 3 · Deduplication and joins on messy keys
+
+Module 2 prices a line once it is matched. Step 0.2's first two findings are still open: lines sent twice, and references that match nothing.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 3.1 | `30` | Copies and corrections | Copies removed by key; a corrected line that replaces an earlier one by a written rule; credit notes kept as their own lines, never as deletions | polars | The latest file wins over a correction; a credit note dropped as a copy |
+| 3.2 | `32` | Keys written many ways | Normalising consignment references, postcodes and carrier names with rules tested on every variant seen; a normalised key kept beside the original, never instead of it | (none: `re`) | A rule that also changes a reference with a typing mistake into a real one |
+| 3.3 | `34` | Joins that do not multiply money | Checking how many rows can match on each side before a join (one to one, many to one); an anti-join that keeps unmatched lines; totals compared before and after | polars | A many-to-many join that counts a charge twice; unmatched lines dropped by an inner join |
+| 3.4 | `36` | Near matches, with a person to decide | Similarity scores for references that nearly match (a letter O for a zero); a threshold; matches above a money limit always sent to a person; the review queue as a table | rapidfuzz | A near match accepted automatically on a large charge; two candidates with the same score settled by order |
+| 3.5 | `39` | Recap: what we learned | | | |
+
+### Module 4 · SQL, dbt and PySpark
+
+Modules 1 to 3 work in Python with Polars. A customer's data team often works in SQL, with dbt, or on Spark. This module does the same work there, and says when each is the right tool.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 4.1 | `40` | SQL over the files with DuckDB | The landed files queried in SQL in the process, with the same answers as Polars, checked by tests | duckdb | `NULL` compared with `=`, so unmatched lines vanish |
+| 4.2 | `42` | Window functions: one row per key | `ROW_NUMBER` over a key, ordered by a written rule, to keep the right version of each line | duckdb | An order with ties, so the kept row changes from run to run |
+| 4.3 | `44` | Models in dbt: staging, then marts | A dbt project on DuckDB: staging models per source, then the invoice lines priced and matched; `ref` builds the order | dbt-core, dbt-duckdb | A mart that reads a source directly, so a staging fix does not reach it |
+| 4.4 | `46` | Tests and contracts in dbt | `unique`, `not_null`, `relationships` and `accepted_values` tests, and a model contract that refuses a column of the wrong type | dbt-core, dbt-duckdb | A relationship test on the wrong column, so unmatched lines pass |
+| 4.5 | `48` | The same job in PySpark, and when you need it | The pricing job in PySpark in local mode, with the same answers; what changes with data spread over many machines, and why this customer does not need it yet | pyspark | A join that relies on row order, which Spark does not keep |
+| 4.6 | `49` | Recap: what we learned | | | |
+
+### Module 5 · Streams: late and out-of-order events
+
+The batch files are trusted now. Step 0.2's last finding is still open: delivery events that reached us after the check ran. Detention charges (a fee for a driver kept waiting) can only be checked against those events.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 5.1 | `50` | A consumer you can restart | A Kafka consumer of delivery events: offsets committed after an event is stored, so a crash repeats events rather than losing them, and a store that keeps each event id once; tested with an in-memory fake; Redpanda locally, optional | confluent-kafka (to check) | Offsets committed before the store, so a crash loses events; a repeated event stored twice |
+| 5.2 | `52` | Event time and processing time | Each event placed in its period by when it happened, in UK time, not by when it arrived | (none: `zoneinfo`) | Events grouped by the time received; a period ending at midnight UTC in British Summer Time |
+| 5.3 | `54` | Out of order: watermarks | A watermark from the contract's lateness limit: a period is reported only when no more of its events are expected; events in any order give the same result | (none) | A period closed on the newest event's time, before the lateness limit has passed |
+| 5.4 | `56` | Late events: corrections, not silence | An event later than the watermark reopens its period with a correction record, and the report says what changed and why | pydantic | A late event dropped; a correction that changes a reported total without a record |
+| 5.5 | `58` | Detention from events, joined to invoices | Waiting time from "arrived" to "departed", the free time in the rate card, and each detention line backed, not backed, or waiting for evidence | polars | A departure matched to the wrong visit to the same address; "waiting for evidence" reported as "not backed" |
+| 5.6 | `59` | Recap: what we learned | | | |
+
+### Module 6 · Lineage and data quality
+
+Modules 1 to 5 produce priced, matched and backed lines. Finance asks "where did this number come from?", and nothing yet stops a bad load from reaching them.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 6.1 | `60` | Lineage on every number | Each output value carries its source file, row, contract version and rule version, and any value can be traced back in one call | polars | Lineage lost in a join; the rule version of the first run kept after the rule changes |
+| 6.2 | `62` | Quality checks as code | Completeness, validity, uniqueness and range checks with a severity (warn or stop) and an owner, run on every load and tested on recorded loads | pydantic | A check that passes on an empty table; a "stop" check reported as a warning |
+| 6.3 | `64` | Freshness and volume per source | The expected rows and arrival time per source, from its contract, and an alert when a source is late or thin | (none) | A source that sends nothing raises no alert |
+| 6.4 | `66` | A quality gate before any AI step | The load stops on a failed "stop" check, and the AI step reads only loads that passed, named by version | pydantic | The AI step reads the newest load instead of the newest passed load |
+| 6.5 | `69` | Recap: what we learned | | | |
+
+### Module 7 · Reconciliation and personal data
+
+The data is traced and checked. Finance needs one report it can act on, and the AI step must never see more about people than it needs.
+
+| Step | ID | Title | Goal | Libraries | Planted bugs |
+|---|---|---|---|---|---|
+| 7.1 | `70` | Control totals | The total of the lines, the invoice header and the remittance compared at every stage, with each difference explained to the penny | (none) | A difference hidden by netting an overcharge against an undercharge |
+| 7.2 | `72` | The reconciliation report for finance | Per carrier and month: agreed, overcharged (with the exact amount), undercharged, unmatched and waiting for evidence, every line explained from its lineage | pydantic | A line in two groups; a group total that does not tie to the control total |
+| 7.3 | `74` | Personal data in a freight pipeline | Drivers' and recipients' names and phone numbers in notes: which fields are personal data, minimisation, pseudonymous ids with a keyed hash, and redaction before any AI step, following the UK GDPR's data protection principles as the Information Commissioner's Office (ICO, the UK regulator) explains them | (none: `hmac`) | An unkeyed hash, which anyone can reverse by hashing known names; a name left in a note |
+| 7.4 | `76` | Keeping and deleting | How long each table keeps what, by a written schedule, and a deletion that removes a person's data and keeps the totals | (none) | Deletion that changes a reported total |
+| 7.5 | `79` | Recap: what we learned | | | |
+
+### Module 8 · Capstone (advanced): the freight invoice and rate-card auditor
+
+The first version of **Logistics 6, the freight invoice and rate-card auditor**, from iCode's logistics portfolio, in [icode-logistics-invoice-auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor): a deterministic reconciliation pipeline with one AI step, for acme-logistics and three carriers.
+
+| Step | ID | Title | Goal | Planted bugs |
+|---|---|---|---|---|
+| 8.1 | `80` | The brief, the contracts and the success criteria | The customer's brief, a contract per source, and success criteria written as evals in course 5's form: zero approved out-of-contract fees, every overcharge found to the penny | A criterion with no owner accepted |
+| 8.2 | `81` | Three carriers and the event stream | Landing, contracts, drift and quarantine for three carriers' layouts, and the events consumer (Modules 1 and 5) | A carrier's new layout loaded under the old contract |
+| 8.3 | `82` | Invoices that arrive as text | One carrier sends invoices as text: a model extracts the lines as structured output, played by recorded replies (course 2), and every extracted line passes the same contract as a CSV line | An extracted line trusted without the contract's checks |
+| 8.4 | `83` | Prices and matches | The rate card, money, units, copies and joins (Modules 2 and 3), run as one job, in Polars and as dbt models | A join that multiplies a detention charge |
+| 8.5 | `84` | Every difference, to the penny | Overcharges with their evidence, split weights, rounding at the card's rule, detention backed by events, and no out-of-contract fee ever approved | An unagreed fee approved because it matches last month's bill |
+| 8.6 | `85` | Lineage, the quality gate and the report | Lineage, checks and the reconciliation report (Modules 6 and 7) | A report built from a load that failed its gate |
+| 8.7 | `86` | A dispute for a person to approve | A dispute email drafted by a model from the findings, played by recorded replies, with personal data redacted, sent only after a person approves it | A draft that names a driver |
+| 8.8 | `87` | Gated, and handed over | The auditor's findings scored on every change by course 5's quality gate, on a golden set of invoices with hidden overcharges, and a handover note | A golden case whose expected overcharge is computed by the code under test |
+| 8.9 | `89` | Recap: what we learned | | |
+
+## What's new here
+
+Every lesson, with the existing lesson it builds on, or "new". Each "builds on" lesson is linked from the step and not taught again.
+
+| Step | Builds on | What is new here |
+|---|---|---|
+| 0.1 Start here | Course 1 and 5 step 0.1 (shape of the opening) | New: the data contract and its parts; a key checked on rows |
+| 0.2 An invoice check that is not evidence yet | Course 5 step 0.2 (a number that is not evidence) | New: copies, messy references, mixed currencies and late events in one audit |
+| 1.1 Land each file once | Course 1 4.5 (idempotency keys); course 5 1.4 (content hash); course 4 Module 4 (content hashes for documents) | New: a landing manifest for files |
+| 1.2 Read with an explicit schema | Course 1 2.1 (Pydantic types) | New: type inference in pandas and Polars, and how to switch it off |
+| 1.3 The contract as code | Step 0.1; course 1 2.2 (safe errors) | New: a quarantine table with reasons |
+| 1.4 Schema drift | Step 1.3 | New |
+| 2.1 Money in minor units | Course 5 0.1 (exact arithmetic with `Fraction`) | New: `Decimal`, rounding rules and where rounding happens |
+| 2.2 Exchange rates on the right date | | New |
+| 2.3 Weights and chargeable weight | | New |
+| 2.4 The rate card as data | Course 1 2.1 (Pydantic models) | New: tiers checked for gaps and overlaps |
+| 2.5 The agreed price of a line | Steps 2.1 to 2.4 | New |
+| 3.1 Copies and corrections | Step 0.2; course 5 1.3 (a duplicate key) | New: corrections and credit notes |
+| 3.2 Keys written many ways | Course 5 1.1 (normalising a postcode) | New: references and carrier names, original kept |
+| 3.3 Joins that do not multiply money | | New |
+| 3.4 Near matches, with a person to decide | | New |
+| 4.1 SQL over the files with DuckDB | Course 1 6.1 (SQL through SQLAlchemy) | New: DuckDB on files |
+| 4.2 Window functions | | New |
+| 4.3 Models in dbt | | New |
+| 4.4 Tests and contracts in dbt | Step 1.3 | New: the same contract in dbt |
+| 4.5 The same job in PySpark | | New |
+| 5.1 A consumer you can restart | Course 1 4.5 (safe to repeat); course 4 Module 4 (a queue in PostgreSQL) | New: Kafka offsets and at-least-once delivery |
+| 5.2 Event time and processing time | Course 1 6.7 (a day in the hotel's time zone) | New: periods by event time |
+| 5.3 Out of order: watermarks | Step 0.1 (the lateness limit) | New |
+| 5.4 Late events: corrections | | New |
+| 5.5 Detention from events | Steps 2.4 and 3.3 | New |
+| 6.1 Lineage on every number | | New |
+| 6.2 Quality checks as code | Step 1.3 | New: severities, owners and recorded loads |
+| 6.3 Freshness and volume per source | Course 4 Module 4 (freshness per source) | New: volume as well as lateness |
+| 6.4 A quality gate before any AI step | Course 5 Module 3 (a gate in CI) | New: a gate on data, before the model |
+| 7.1 Control totals | | New |
+| 7.2 The reconciliation report | Step 6.1 | New |
+| 7.3 Personal data in a freight pipeline | Course 5 1.3 (redaction with placeholders) | New: keyed pseudonyms and minimisation |
+| 7.4 Keeping and deleting | | New |
+| 8.1 The brief, the contracts and the success criteria | Course 5 Module 7 (the eval spec) | New: applied to the capstone |
+| 8.2 Three carriers and the event stream | Modules 1 and 5 | New: applied to the capstone |
+| 8.3 Invoices that arrive as text | Course 2 Module 2 (structured output) | New: extracted lines held to the same contract |
+| 8.4 Prices and matches | Modules 2 to 4 | New: applied to the capstone |
+| 8.5 Every difference, to the penny | Module 2 | New: no false approvals, tested on hidden overcharges |
+| 8.6 Lineage, the quality gate and the report | Modules 6 and 7 | New: applied to the capstone |
+| 8.7 A dispute for a person to approve | Course 2 (recorded replies); course 3 (human approval) | New: a draft with personal data redacted |
+| 8.8 Gated, and handed over | Course 5 Module 8 (the AI quality gate); course 1 6.8 (a handover note) | New: the auditor gated by course 5's harness |
+
+## Ends with
+
+The freight invoice and rate-card auditor, first version: three carriers' files and an event stream landed once and held to versioned contracts; money, currencies and weights exact; copies removed and messy references joined without multiplying money, in Polars and in dbt; detention charges backed by events that arrive late and out of order; lineage on every number; a quality gate before the one AI step; a reconciliation report finance can act on; personal data kept out of the model; and a golden set of invoices with hidden overcharges, gated by course 5's harness. The reviewed solution becomes the start of [icode-logistics-invoice-auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor).
+
+## Next
+
+- **Course 7, [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship),** runs the pipeline where the customer runs things: containers, scheduled jobs, secrets for the broker and the warehouse, and data kept in the UK.
+- **Course 8, [The field engagement](https://github.com/IcodeNet/icode-course-fde-capstone),** starts every engagement with the data: its discovery step profiles the customer's data the way Module 1 reads a source.
+- **The Forward Deployed newsletter** can link Module 3 (joins on messy keys) and Module 6 (lineage and quality) once each is live and reviewed.
+
+## Libraries
+
+Pinned exactly in `pyproject.toml` when the module that uses them is written; each version is checked against PyPI then.
+
+| Module | Adds |
+|---|---|
+| 0 | pydantic 2.14.4, packaging 26.4, pytest 9.2.0, uv 0.14.0, ruff 0.17.8, mypy 2.5.0 (course 5's pins) |
+| 1 | polars, pandas |
+| 2 | none |
+| 3 | rapidfuzz |
+| 4 | duckdb, dbt-core, dbt-duckdb, pyspark |
+| 5 | a Kafka client (to check) |
+| 6 and 7 | none |
+| 8 | anthropic and httpx2, at course 2's pins |
+
+## To check before the module that needs it is written
+
+- That dbt runs with no network: its anonymous usage statistics switched off (`DO_NOT_TRACK` or the project setting) and no package download (step 4.3).
+- That PySpark's local mode runs in CI and in Codespaces: it needs a Java runtime, which may need a dev container feature and a CI step. If it cannot run there at no cost, step 4.5 is a reading step with a recorded run, and the decision is recorded here (step 4.5).
+- Which Kafka client to use (`confluent-kafka` or `aiokafka`), that its wheels install on Windows, macOS and Linux with no compiler, and how the fake consumer matches its interface (step 5.1).
+- Redpanda's single-container command for the optional local broker, from [its documentation](https://docs.redpanda.com/) (step 5.1).
+- That the exchange rates in step 2.2 are clearly invented and dated, and no lesson implies they are real.
+
+## Departures from plans/fde-track.md
+
+- **The AI step is small on purpose.** The Logistics 6 portfolio entry names a RAG extractor on Azure. Here the one extraction step reads text invoices with structured output on recorded replies (course 2), because the course's subject is what happens before any AI step. Azure is course 7's.
+- **TypeScript and Vitest.** The portfolio names deterministic TypeScript rules and Vitest. The track is Python, so the rules are Python and the tests pytest.
+- **No React front end.** The capstone produces the reconciliation report and the dispute drafts as files; a front end is out of scope for a Python course.
