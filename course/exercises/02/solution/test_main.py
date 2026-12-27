@@ -69,6 +69,14 @@ def test_the_spreadsheet_adds_every_line_whatever_its_file_or_currency():
 # repeated_lines
 
 
+def test_money_puts_the_sign_before_the_symbol_and_shows_the_amount_without_it():
+    assert money(129450, "GBP") == "£1,294.50"
+    assert money(-1, "GBP") == "-£0.01"
+    assert money(-199, "EUR") == "-€1.99"
+    assert money(-129450, "GBP") == "-£1,294.50"
+    assert money(0, "GBP") == "£0.00"
+
+
 def test_a_line_sent_again_in_another_file_is_a_copy_even_when_written_differently():
     first = line(amount="1,204.50", file="october.csv")
     again = line(amount="1204.50", file="october-resent.csv")
