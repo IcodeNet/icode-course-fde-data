@@ -1,10 +1,10 @@
 carrier,invoice_no,line_no,consignment_ref,charge,quantity,chargeable_kg,delivered_on,billed,currency
-Acme Haulage,INV-7201,1,ACM-104501,delivery,1,820,2026-10-27,142.50,GBP
-Acme Haulage,INV-7201,2,ACM-104501,fuel surcharge,1,820,2026-10-27,18.53,GBP
-Acme Haulage,INV-7201,3,ACM-104502,delivery,1,500,2026-10-23,142.50,GBP
-Acme Haulage,INV-7201,4,ACM-104502,fuel surcharge,1,500,2026-10-23,18.53,GBP
-Acme Haulage,INV-7201,5,ACM-104503,delivery,1,1600,2026-10-28,238.00,GBP
+Acme Haulage,INV-7201,1,ACM-104501,delivery,1,820,2026-10-23,412.50,GBP
+Acme Haulage,INV-7201,2,ACM-104501,fuel surcharge,1,820,2026-10-23,39.19,GBP
+Acme Haulage,INV-7201,3,ACM-104502,delivery,1,500,2026-10-23,295.00,GBP
+Acme Haulage,INV-7201,4,ACM-104502,fuel surcharge,1,500,2026-10-23,29.50,GBP
+Acme Haulage,INV-7201,5,ACM-104503,delivery,1,1600,2026-10-28,820.00,GBP
 Acme Haulage,INV-7201,6,ACM-104503,tail lift,1,,2026-10-28,45.00,GBP
 Acme Haulage,INV-7201,7,ACM-104503,pallet wrap,1,,2026-10-28,12.00,GBP
 Acme Haulage,INV-7201,8,ACM-104504,detention per hour,2,,2026-11-02,150.00,GBP
-Acme Haulage,INV-7201,9,ACM-104504,delivery,1,240,2026-11-02,68.00,GBP
+Acme Haulage,INV-7201,9,ACM-104504,delivery,1,240,2026-11-02,140.00,GBP

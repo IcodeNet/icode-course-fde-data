@@ -1,0 +1,74 @@
+"""The course's data tells one story: Acme Haulage's October rate card (steps 2.4 and 2.5) prices the October invoice
+lines of Modules 0 and 1, and the only differences are the ones the lessons name.
+
+Step 0.2 says the finance team's check is not evidence yet, and why: copies, references that match nothing, euro
+lines and late events. This test removes what step 0.2 finds, prices every line that is left with step 2.5's
+`agreed_price`, and expects one difference only: INV-7002 line 1, which the carrier corrects in step 1.1's second file.
+"""
+
+import csv
+import importlib.util
+import sys
+from pathlib import Path
+from types import ModuleType
+
+EXERCISES = Path(__file__).resolve().parents[1] / "course" / "exercises"
+
+
+def step(folder: str) -> ModuleType:
+    """A step's solution as its own module, so that two steps' main.py can be loaded side by side."""
+    name = f"step_{folder}_main"
+    spec = importlib.util.spec_from_file_location(name, EXERCISES / folder / "solution" / "main.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def differences_in_step_0_2() -> list[tuple[str, int, int]]:
+    audit, pricing = step("02"), step("28")
+    lines, shipments = audit.load_lines(), audit.load_shipments()
+    copies = audit.repeated_lines(lines)
+    kept = [line for line in lines if all(line is not copy for copy in copies)]
+    unmatched = audit.unmatched_lines(kept, shipments)
+    by_ref = {audit.normalise_ref(shipment.consignment_ref): shipment for shipment in shipments}
+    card = pricing.load_card()
+    found = []
+    for line in kept:
+        if any(line is other for other in unmatched):
+            continue  # step 0.2's second finding: Module 3 joins these
+        if line.currency != card.currency:
+            continue  # step 0.2's third finding: converted first, as step 2.2 does
+        if line.charge == "detention":
+            continue  # proved or not by the delivery events of Module 5
+        shipment = by_ref[audit.normalise_ref(line.consignment_ref)]
+        priced = pricing.agreed_price(
+            pricing.Line(
+                carrier=line.carrier,
+                invoice_no=line.invoice_no,
+                line_no=line.line_no,
+                consignment_ref=line.consignment_ref,
+                charge=line.charge,
+                quantity=1,
+                chargeable_kg=shipment.weight_kg if line.charge in ("delivery", "fuel surcharge") else None,
+                delivered_on=shipment.delivered_on,
+                billed=line.amount,
+                currency=line.currency,
+            ),
+            card,
+        )
+        if priced.difference.minor:
+            found.append((line.invoice_no, line.line_no, priced.difference.minor))
+    return found
+
+
+def test_the_card_prices_step_0_2s_lines_with_one_difference_the_carrier_corrects():
+    assert differences_in_step_0_2() == [("INV-7002", 1, 10000)]
+
+
+def test_step_1_1s_corrected_file_bills_that_line_at_the_cards_price():
+    with (EXERCISES / "10" / "solution" / "sent-2.csv").open(encoding="utf-8", newline="") as file:
+        [row] = [row for row in csv.DictReader(file) if (row["invoice_no"], row["line_no"]) == ("INV-7002", "1")]
+    assert row["amount"] == "1,104.50"
+    assert step("28").tier_for(step("28").load_card(), 2400).price == "1104.50"

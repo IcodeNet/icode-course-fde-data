@@ -8,7 +8,7 @@ There is a second, quieter problem. A pallet of foam weighs little and fills a w
 
 ## Theory
 
-**One unit, exactly.** Every weight becomes exact kilograms with `Decimal`: `0.42 t` is 420 kg, `1.5355 t` is 1,535.5 kg. Units are compared exactly, as step 0.1 says: `kg` and `t` are known, and `KG`, `tonnes` or `lb` are refused with a reason, because a guess about a unit is wrong by a factor of 1,000 or 2.2.
+**One unit, exactly.** Every weight becomes exact kilograms with `Decimal`: `0.42 t` is 420 kg, `1.5355 t` is 1,535.5 kg. Units are compared exactly, as step 0.1 says: `kg` and `t` are known, and `KG`, `tonnes` or `lb` are refused with a reason, because a guess about a unit is wrong by a factor of 1,000 or 2.2. A weight that is not a number above zero (`0`, `-820`, `heavy`) is refused too: nothing that is shipped weighs nothing.
 
 **Volumetric weight.** The carrier's rate card gives a **divisor**: how many cubic centimetres count as one kilogram. Acme Haulage's is 3,000 cm³ per kg (an invented figure, of the size road carriers use), so a full cubic metre, 1,000,000 cm³, counts as 333.33 kg:
 
@@ -76,9 +76,10 @@ explanation: >-
 id: why-round-up-last
 prompt: In your own words, why is the chargeable weight rounded up once, at the end, rather than each weight being rounded on its own first?
 answer: >-
-  Because rounding each weight first can change which one is larger, and rounds twice. The card says the chargeable
-  weight is the larger weight rounded up, so the code compares the exact weights and rounds the result once, the same
-  way step 2.1 rounds money where the rate card says.
+  Because the card defines the calculation as the larger weight, rounded up, and the code follows the card exactly.
+  Here rounding first would give the same whole kilogram, but both exact measurements are kept as evidence for a
+  dispute, so the only rounded number is the one the card names. With money in step 2.1, rounding first really does
+  change the total, so the habit of rounding once, where the agreement says, matters.
 explanation: >-
   Exact until the last step, then the agreed rule, once.
 ```
@@ -87,7 +88,7 @@ explanation: >-
 
 `main.py` holds the `Consignment` model, `load_consignments`, `KG_IN` (kilograms in each unit) and `DIVISOR_CM3_PER_KG`. Write three functions, and read `test_main.py` first:
 
-- `to_kg(weight, unit)` turns a weight written as text in its unit into exact kilograms, and refuses an unknown unit.
+- `to_kg(weight, unit)` turns a weight written as text in its unit into exact kilograms, and refuses an unknown unit or a weight that is not above zero.
 - `volumetric_kg(consignment, divisor)` gives the volumetric weight in exact kilograms, not rounded.
 - `chargeable_kg(actual_kg, volumetric)` gives the larger of the two, rounded up to a whole kilogram.
 

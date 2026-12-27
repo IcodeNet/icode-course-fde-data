@@ -119,10 +119,16 @@ def test_every_given_line_but_one_converts():
             converted.append(convert(to_money(line.amount, line.currency), line.invoice_date, RATES).gbp.minor)
         except ValueError:
             refused.append(line.invoice_no)
-    assert converted == [55859, 5027, 70856, 36558, 106191, 28548]
+    assert converted == [62842, 6284, 70856, 36558, 106191, 28548]
     assert refused == ["AET-3306"]
 
 
 def test_the_given_rates_are_invented_and_dated():
     assert all(rate.day.weekday() < 5 for rate in RATES)
     assert date(2026, 12, 25) not in {rate.day for rate in RATES}
+
+
+@pytest.mark.parametrize("text", ["1.230", "1e2", " 12.00", "abc"])
+def test_the_given_to_money_is_as_strict_as_step_2_1s(text: str):
+    with pytest.raises(ValueError):
+        to_money(text, "EUR")

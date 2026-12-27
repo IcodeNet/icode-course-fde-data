@@ -1,5 +1,5 @@
 {
-  "_about": "Invented: one invoice from Acme Haulage to acme-logistics, with each line's net amount as the carrier wrote it and the fuel surcharge as an exact share of the delivery price. The rate card says the invoice is rounded once, on its total, half up. No real company, invoice or price.",
+  "_about": "Invented: one invoice from Acme Haulage to acme-logistics for deliveries in the week of 12 October 2026, with each line's net amount as the carrier wrote it (the prices of its rate card in step 2.4) and the fuel surcharge as an exact share of the delivery price. The rate card says the invoice is rounded once, on its total, half up. No real company, invoice or price.",
   "carrier": "Acme Haulage",
   "invoice_no": "INV-7101",
   "currency": "GBP",
@@ -8,9 +8,9 @@
   "vat_percent": "20",
   "deliveries": [
     {"consignment_ref": "ACM-104301", "amount": "412.50"},
-    {"consignment_ref": "ACM-104302", "amount": "388.10"},
-    {"consignment_ref": "ACM-104303", "amount": "1,204.50"},
-    {"consignment_ref": "ACM-104304", "amount": "295.30"}
+    {"consignment_ref": "ACM-104302", "amount": "388.00"},
+    {"consignment_ref": "ACM-104303", "amount": "1,104.50"},
+    {"consignment_ref": "ACM-104304", "amount": "295.00"}
   ],
-  "fuel_surcharge_percent": "12.5"
+  "fuel_surcharge_percent": "9.5"
 }

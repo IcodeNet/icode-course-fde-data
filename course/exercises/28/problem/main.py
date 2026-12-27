@@ -8,13 +8,20 @@ agreed, so its agreed price is nothing. Every line and price is invented. Run it
 
 import csv
 import json
+import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
+
+Currency = Literal["GBP", "EUR"]
+# An amount as a carrier writes it, as in step 2.1: an optional minus, digits with commas between thousands or none,
+# and up to two decimal places.
+AMOUNT = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?")
 
 
 class Money(BaseModel):
@@ -23,7 +30,7 @@ class Money(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     minor: int
-    currency: str
+    currency: Currency
 
     def __str__(self) -> str:
         sign = "-" if self.minor < 0 else ""
@@ -61,7 +68,7 @@ class RateCard(BaseModel):
     about: str = ""
     carrier: str
     version: str
-    currency: str
+    currency: Currency
     tiers: list[Tier]
     fuel: list[Fuel]
     # Each extra fee agreed, by name, and its price as written. A fee that is not here was never agreed.
@@ -91,7 +98,7 @@ class Line(BaseModel):
     chargeable_kg: int | None
     delivered_on: date
     billed: str
-    currency: str
+    currency: Currency
 
 
 class Priced(BaseModel):
@@ -127,12 +134,13 @@ def load_lines(path: Path = HERE / "invoice.csv") -> list[Line]:
     return [Line.model_validate(row) for row in rows]
 
 
-def to_money(amount: str, currency: str) -> Money:
-    """An amount written as text, in whole pence, read exactly, as step 2.1 writes it. Given."""
-    exact = Decimal(amount.replace(",", "")) * 100
-    if exact != exact.to_integral_value():
-        raise ValueError(f"{amount!r} is not a whole number of pence")
-    return Money(minor=int(exact), currency=currency)
+def to_money(amount: str, currency: Currency) -> Money:
+    """An amount written as text, as whole pence (or cents) with its currency, read exactly, as step 2.1 reads it.
+    Given. Text that is not an amount with at most two decimal places raises ValueError."""
+    if not AMOUNT.fullmatch(amount):
+        raise ValueError(f"{amount!r} is not an amount with at most two decimal places")
+    # 100 minor units to the major one holds for GBP and EUR, the two currencies of this course (step 2.1).
+    return Money(minor=int(Decimal(amount.replace(",", "")) * 100), currency=currency)
 
 
 def half_up(exact: Decimal) -> int:
@@ -143,6 +151,53 @@ def half_up(exact: Decimal) -> int:
 def bound(tier: Tier) -> str:
     """A tier's bounds as a person reads them: "over 250 kg up to 500 kg", or "over 2000 kg". Given."""
     return f"over {tier.over_kg} kg" + ("" if tier.up_to_kg is None else f" up to {tier.up_to_kg} kg")
+
+
+def tier_problems(tiers: list[Tier]) -> list[str]:
+    """What stops `tiers`, in the order the card lists them, from pricing every weight exactly once, as in step
+    2.4. Given.
+
+    Tiers are numbered from 1. One line per problem, in this order:
+
+    - No tiers: "the card has no tiers." and nothing else.
+    - The first tier's lower bound is not 0: "tier 1 starts over <n> kg, so weights up to <n> kg have no price."
+    - Then for each tier in order:
+      - an upper bound that is not above its lower bound: "tier <i>: up to <u> kg is not above over <o> kg."
+      - no upper bound on a tier that is not the last: "tier <i> has no upper bound, but tier <i+1> comes after it."
+      - otherwise, against the next tier: a gap, "tiers <i> and <i+1> leave a gap: no price over <u> kg up to <o>
+        kg.", or an overlap, "tiers <i> and <i+1> overlap: both price over <o> kg up to <u> kg.", where <u> is tier
+        i's upper bound and <o> is tier i+1's lower bound.
+    - The last tier has an upper bound: "the last tier ends at <u> kg, so heavier weights have no price."
+
+    An empty list means every chargeable weight above 0 kg has exactly one price.
+    """
+    if not tiers:
+        return ["the card has no tiers."]
+    problems: list[str] = []
+    if tiers[0].over_kg != 0:
+        start = tiers[0].over_kg
+        problems.append(f"tier 1 starts over {start} kg, so weights up to {start} kg have no price.")
+    for number, tier in enumerate(tiers, start=1):
+        if tier.up_to_kg is not None and tier.up_to_kg <= tier.over_kg:
+            problems.append(f"tier {number}: up to {tier.up_to_kg} kg is not above over {tier.over_kg} kg.")
+        if number == len(tiers):
+            continue
+        following = tiers[number]
+        if tier.up_to_kg is None:
+            problems.append(f"tier {number} has no upper bound, but tier {number + 1} comes after it.")
+        elif following.over_kg > tier.up_to_kg:
+            problems.append(
+                f"tiers {number} and {number + 1} leave a gap: no price over {tier.up_to_kg} kg up to"
+                f" {following.over_kg} kg."
+            )
+        elif following.over_kg < tier.up_to_kg:
+            problems.append(
+                f"tiers {number} and {number + 1} overlap: both price over {following.over_kg} kg up to"
+                f" {tier.up_to_kg} kg."
+            )
+    if tiers[-1].up_to_kg is not None:
+        problems.append(f"the last tier ends at {tiers[-1].up_to_kg} kg, so heavier weights have no price.")
+    return problems
 
 
 def tier_for(card: RateCard, kg: int) -> Tier:
@@ -188,15 +243,24 @@ def agreed_price(line: Line, card: RateCard) -> Priced:
     - a fee that is not on the card: nothing, because nothing was agreed. One step:
       "<name> is not on the rate card, so nothing was agreed for it: <zero>".
 
-    Prices print as Money does, such as "£142.50". The difference is billed minus agreed. A delivery or a fuel
-    surcharge with no chargeable weight raises ValueError: "line <n>: a <charge> needs a chargeable weight".
+    Prices print as Money does, such as "£412.50". The difference is billed minus agreed. These lines raise
+    ValueError before anything is priced:
+
+    - a line billed in another currency than the card's: "line <n> is billed in <currency>, but the card prices in
+      <card's currency>: convert it first, as step 2.2 does";
+    - a delivery or a fuel surcharge with no chargeable weight: "line <n>: a <charge> needs a chargeable weight";
+    - a delivery or a fuel surcharge with a quantity other than 1: "line <n>: a <charge> has a quantity of 1".
     """
     raise NotImplementedError("Not implemented: agreed_price")
 
 
 def check_invoice(lines: list[Line], card: RateCard) -> Check:
     """Every line priced with `agreed_price`, the lines whose difference is not zero, and the invoice's totals:
-    billed, agreed and their difference, each the sum of the lines'."""
+    billed, agreed and their difference, each the sum of the lines'.
+
+    A card whose tiers have a problem (`tier_problems`) prices nothing: raise ValueError, "the card <version> cannot
+    price anything: <its first problem>", before any line is priced.
+    """
     raise NotImplementedError("Not implemented: check_invoice")
 
 

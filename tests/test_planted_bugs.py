@@ -537,6 +537,37 @@ PLANTED = [
         "    elif line.charge.lower() in card.fees:\n"
         "        price = to_money(card.fees[line.charge.lower()], currency)",
     ),
+    (
+        "20",
+        "the exact lines are added as floats before the total is rounded",
+        "    return Money(minor=round_minor(sum(exact_lines, Decimal(0)), rule), currency=currency)",
+        "    floats = sum(float(line) for line in exact_lines)\n"
+        "    return Money(minor=round_minor(Decimal(floats), rule), currency=currency)",
+    ),
+    (
+        "24",
+        "a weight of zero or below is accepted",
+        "    if not WEIGHT.fullmatch(weight) or Decimal(weight) <= 0:\n",
+        "    if False:\n",
+    ),
+    (
+        "28",
+        "a line in another currency is priced against the card",
+        "    if line.currency != currency:\n        raise ValueError(",
+        "    if False:\n        raise ValueError(",
+    ),
+    (
+        "28",
+        "a card whose tiers overlap still prices lines",
+        '    if problems:\n        raise ValueError(f"the card',
+        '    if False:\n        raise ValueError(f"the card',
+    ),
+    (
+        "28",
+        "a delivery's quantity other than 1 is accepted",
+        "        if line.quantity != 1:\n",
+        "        if False:\n",
+    ),
 ]
 
 

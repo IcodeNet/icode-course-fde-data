@@ -137,8 +137,12 @@ def fuel_percent(card: RateCard, delivered_on: date) -> Decimal:
 if __name__ == "__main__":
     card = load_card()
     print(f"{card.carrier}, rate card {card.version}:")
-    for line in tier_problems(card.tiers) or ["the tiers price every weight exactly once."]:
+    problems = tier_problems(card.tiers)
+    for line in problems or ["the tiers price every weight exactly once."]:
         print(f"  {line}")
+    if problems:
+        # A card with a problem prices nothing: it goes back to the people who agreed it.
+        raise SystemExit(1)
     for kg in (250, 251, 500, 1000, 2400):
         tier = tier_for(card, kg)
         print(f"  {kg} kg: {bound(tier)}, £{tier.price}")

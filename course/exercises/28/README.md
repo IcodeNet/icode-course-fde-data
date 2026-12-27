@@ -15,12 +15,14 @@ The result for each line is three things: the **agreed price**, every **step** t
 - **A fee on the card:** its price times the quantity, such as 2 hours of detention at £60.00.
 - **A fee that is not on the card:** nothing, £0.00. Nothing was agreed, so nothing is owed until someone agrees it. Pricing it at what was billed would make every fee the carrier invents look agreed.
 
+**Checked before anything is priced.** Three things stop a line or an invoice before any price is worked out. A line billed in another currency than the card's is refused: subtracting euros from pounds is the mistake steps 2.1 and 2.2 exist to prevent, so the line is converted first, as step 2.2 does. A delivery or a fuel surcharge has a quantity of 1, and any other quantity is refused rather than multiplied. And a card whose tiers have a problem (step 2.4's `tier_problems`) prices nothing at all.
+
 **Every step in words.** Each priced line keeps the steps that led to its price, such as:
 
 ```text
-the agreed delivery price for 500 kg: £95.00
-the fuel surcharge for a delivery on 2026-10-23: 12.5%
-12.5% of £95.00 is 1187.5 pence, rounded half up: £11.88
+the agreed delivery price for 820 kg: £412.50
+the fuel surcharge for a delivery on 2026-10-23: 9.5%
+9.5% of £412.50 is 3918.75 pence, rounded half up: £39.19
 ```
 
 A person reading it can check each number against the rate card without running any code. In course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals), the capstone's findings are scored; a finding without its steps cannot be checked, so it cannot be trusted.
@@ -29,12 +31,12 @@ A person reading it can check each number against the rate card without running 
 
 | Line | Charge | Billed | Agreed | Difference | Why |
 |---|---|---|---|---|---|
-| 3 | delivery, 500 kg | £142.50 | £95.00 | £47.50 | 500 kg is in the tier up to 500 kg |
-| 4 | fuel surcharge, 500 kg | £18.53 | £11.88 | £6.65 | 12.5% for that week, of the agreed £95.00 |
+| 3 | delivery, 500 kg | £295.00 | £240.00 | £55.00 | 500 kg is in the tier up to 500 kg |
+| 4 | fuel surcharge, 500 kg | £29.50 | £22.80 | £6.70 | the carrier took 10.0%, the next week's surcharge, of its own £295.00; 9.5% of the agreed £240.00 is agreed |
 | 7 | pallet wrap | £12.00 | £0.00 | £12.00 | not on the card |
 | 8 | detention, 2 hours | £150.00 | £120.00 | £30.00 | £60.00 an hour is agreed |
 
-Billed £835.06, agreed £738.91, so £96.15 above the rate card, on 4 of 9 lines. Each difference names what to dispute, and the steps are the evidence.
+Billed £1,943.19, agreed £1,839.49, so £103.70 above the rate card, on 4 of 9 lines. Each difference names what to dispute, and the steps are the evidence.
 
 **What is still open.** The lines here are already matched to their consignments and carry their chargeable weights. Module 3 removes copies and joins invoice lines to shipments on messy references, and Module 5 checks detention against the delivery events that prove a driver waited.
 
@@ -54,12 +56,12 @@ explanation: >-
 
 ```question
 id: surcharge-base
-prompt: The carrier billed a 500 kg delivery at £142.50; the card's price for 500 kg is £95.00. The fuel surcharge is 12.5%. What is the agreed surcharge?
+prompt: The carrier billed a 500 kg delivery at £295.00; the card's price for 500 kg is £240.00. The fuel surcharge is 9.5%. What is the agreed surcharge?
 options:
-  - £17.81, 12.5% of £142.50
-  - £11.88, 12.5% of the agreed £95.00, rounded half up
+  - £28.03, 9.5% of £295.00
+  - £22.80, 9.5% of the agreed £240.00
   - Whatever the carrier billed
-answer: £11.88, 12.5% of the agreed £95.00, rounded half up
+answer: £22.80, 9.5% of the agreed £240.00
 explanation: >-
   A surcharge on the billed price repeats the delivery's overcharge. The agreed price of each line rests only on the
   rate card.
@@ -91,12 +93,12 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds the `Money`, `Tier`, `Fuel`, `RateCard`, `Line`, `Priced` and `Check` models, the loaders, `to_money`, `half_up`, and step 2.4's `bound`, `tier_for` and `fuel_percent`. Write two functions, and read `test_main.py` first:
+`main.py` holds the `Money`, `Tier`, `Fuel`, `RateCard`, `Line`, `Priced` and `Check` models, the loaders, `to_money` (as strict as step 2.1's), `half_up`, and step 2.4's `bound`, `tier_problems`, `tier_for` and `fuel_percent`. Write two functions, and read `test_main.py` first:
 
-- `agreed_price(line, card)` returns the agreed price of one line, with every step, and the difference from what was billed.
-- `check_invoice(lines, card)` prices every line, keeps the lines with a difference, and adds up the billed, agreed and difference totals.
+- `agreed_price(line, card)` refuses a line in another currency, and returns the agreed price of one line, with every step, and the difference from what was billed.
+- `check_invoice(lines, card)` refuses a card with tier problems, prices every line, keeps the lines with a difference, and adds up the billed, agreed and difference totals.
 
-Press **Run tests**. Red at the start is normal.
+Press **Run tests**. Red at the start is normal; the tests of the given `to_money` pass from the start.
 
 **Then run it.** In your second terminal, in the `course` folder:
 

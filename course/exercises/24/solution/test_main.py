@@ -46,6 +46,12 @@ def test_an_unknown_unit_is_refused(unit: str):
         to_kg("1", unit)
 
 
+@pytest.mark.parametrize("weight", ["0", "0.000", "-820", "heavy", "NaN", "1e3", ""])
+def test_a_weight_that_is_not_above_zero_is_refused(weight: str):
+    with pytest.raises(ValueError, match="is not a weight above zero"):
+        to_kg(weight, "kg")
+
+
 def test_the_result_is_a_decimal():
     assert isinstance(to_kg("0.1", "t"), Decimal)
 

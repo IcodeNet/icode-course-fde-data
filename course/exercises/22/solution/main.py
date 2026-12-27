@@ -8,6 +8,7 @@ never Monday's. Every rate is invented, not a real market rate. Run it with `pyt
 
 import csv
 import json
+import re
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -22,6 +23,9 @@ Currency = Literal["GBP", "EUR"]
 # a gap longer than that means the rates are missing, and a person should look.
 MAX_AGE_DAYS = 4
 SYMBOLS = {"GBP": "£", "EUR": "€"}
+# An amount as a carrier writes it, as in step 2.1: an optional minus, digits with commas between thousands or none,
+# and up to two decimal places.
+AMOUNT = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?")
 
 
 class Money(BaseModel):
@@ -83,11 +87,12 @@ def load_lines(path: Path = HERE / "lines.csv") -> list[Line]:
 
 
 def to_money(amount: str, currency: Currency) -> Money:
-    """An amount written as text in whole pence, read exactly, as step 2.1 writes it. Given."""
-    exact = Decimal(amount.replace(",", "")) * 100
-    if exact != exact.to_integral_value():
-        raise ValueError(f"{amount!r} is not a whole number of pence")
-    return Money(minor=int(exact), currency=currency)
+    """An amount written as text, as whole pence (or cents) with its currency, read exactly, as step 2.1 reads it.
+    Given. Text that is not an amount with at most two decimal places raises ValueError."""
+    if not AMOUNT.fullmatch(amount):
+        raise ValueError(f"{amount!r} is not an amount with at most two decimal places")
+    # 100 minor units to the major one holds for GBP and EUR, the two currencies of this course (step 2.1).
+    return Money(minor=int(Decimal(amount.replace(",", "")) * 100), currency=currency)
 
 
 def rate_on(rates: list[Rate], day: date) -> Rate:

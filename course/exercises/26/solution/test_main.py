@@ -87,15 +87,24 @@ def test_tiers_are_checked_in_the_order_the_card_lists_them():
 @pytest.mark.parametrize(
     ("kg", "price"),
     [
-        (1, "68.00"),
-        (250, "68.00"),
-        (251, "95.00"),
-        (500, "95.00"),
-        (501, "142.50"),
-        (1000, "142.50"),
-        (2000, "238.00"),
-        (2001, "395.00"),
-        (40000, "395.00"),
+        (1, "140.00"),
+        (250, "140.00"),
+        (251, "240.00"),
+        (500, "240.00"),
+        (501, "295.00"),
+        (650, "295.00"),
+        (651, "388.00"),
+        (800, "388.00"),
+        (801, "412.50"),
+        (850, "412.50"),
+        (851, "455.00"),
+        (1000, "455.00"),
+        (1001, "820.00"),
+        (2000, "820.00"),
+        (2001, "1104.50"),
+        (2500, "1104.50"),
+        (2501, "1450.00"),
+        (40000, "1450.00"),
     ],
 )
 def test_a_weight_on_a_bound_is_in_the_tier_below_it(kg: int, price: str):
@@ -125,14 +134,14 @@ def test_the_first_tier_that_fits_is_used_in_the_cards_order():
 @pytest.mark.parametrize(
     ("day", "percent"),
     [
-        (date(2026, 10, 5), "12.0"),
-        (date(2026, 10, 11), "12.0"),
-        (date(2026, 10, 12), "12.5"),
-        (date(2026, 10, 25), "12.5"),
-        (date(2026, 10, 26), "13.0"),
-        (date(2026, 11, 1), "13.0"),
-        (date(2026, 11, 2), "12.5"),
-        (date(2027, 1, 4), "12.5"),
+        (date(2026, 10, 5), "9.0"),
+        (date(2026, 10, 11), "9.0"),
+        (date(2026, 10, 12), "9.5"),
+        (date(2026, 10, 25), "9.5"),
+        (date(2026, 10, 26), "10.0"),
+        (date(2026, 11, 1), "10.0"),
+        (date(2026, 11, 2), "9.5"),
+        (date(2027, 1, 4), "9.5"),
     ],
 )
 def test_a_surcharge_applies_from_its_monday_until_the_next(day: date, percent: str):
@@ -141,7 +150,7 @@ def test_a_surcharge_applies_from_its_monday_until_the_next(day: date, percent: 
 
 def test_the_surcharges_may_come_in_any_order():
     card = CARD.model_copy(update={"fuel": list(reversed(CARD.fuel))})
-    assert fuel_percent(card, date(2026, 10, 27)) == Decimal("13.0")
+    assert fuel_percent(card, date(2026, 10, 27)) == Decimal("10.0")
 
 
 def test_a_delivery_before_every_surcharge_is_refused():
@@ -163,4 +172,10 @@ def test_the_agreed_fees_are_listed_by_name():
 
 def test_a_bound_reads_as_a_person_says_it():
     assert bound(CARD.tiers[1]) == "over 250 kg up to 500 kg"
-    assert bound(CARD.tiers[-1]) == "over 2000 kg"
+    assert bound(CARD.tiers[-1]) == "over 2500 kg"
+
+
+def test_the_card_prices_the_october_lines_of_modules_0_and_1():
+    # Step 0.2's and step 1.1's Acme Haulage deliveries, by chargeable weight.
+    assert [tier_for(CARD, kg).price for kg in (820, 760, 610, 900)] == ["412.50", "388.00", "295.00", "455.00"]
+    assert fuel_percent(CARD, date(2026, 10, 6)) == Decimal("9.0")

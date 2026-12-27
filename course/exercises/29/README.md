@@ -33,7 +33,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 2.5 · The agreed price of a line
 
 - **The problem.** Nothing yet says what a line should have cost and why.
-- **Our approach.** Each charge has one rule: a delivery by its tier, a fuel surcharge as a share of the agreed delivery price, a fee on the card by its price and quantity, and a fee that is not on the card at nothing. Every step is kept in words, and every difference, over or under, is reported with totals.
+- **Our approach.** A line in another currency, and a card whose tiers have a problem, are refused before anything is priced. Each charge has one rule: a delivery by its tier, a fuel surcharge as a share of the agreed delivery price, a fee on the card by its price and quantity, and a fee that is not on the card at nothing. Every step is kept in words, and every difference, over or under, is reported with totals.
 - **In production?** Yes. The steps travel with each finding to the person who approves or disputes it, and the findings are scored before release with course 5's quality gate, as the capstone does.
 
 ## Check questions
@@ -92,6 +92,9 @@ explanation: >-
 
 - [Python: the decimal module](https://docs.python.org/3/library/decimal.html), including `ROUND_HALF_UP`, `ROUND_HALF_EVEN` and `quantize`
 - [Python: floating-point arithmetic, its issues and limitations](https://docs.python.org/3/tutorial/floatingpoint.html), why `float` loses pennies
+- [ISO 4217 currency codes](https://www.iso.org/iso-4217-currency-codes.html), the standard that records each currency's minor unit
+- [HMRC VAT Notice 700](https://www.gov.uk/guidance/vat-guide-notice-700), paragraph 17.5 on how VAT may be rounded
+- [European Central Bank: euro reference exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), an example of published daily rates
 - [Course 1, step 3.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/30/README.md), one test run over many cases, as step 2.1 checks every amount from £0.01 to £10.00
 
 **Next:** Module 3 removes copies, keeps corrections and credit notes, joins invoice lines to shipments on references written many ways, and sends near matches to a person. It is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).

@@ -4,7 +4,7 @@
 
 Step 2.1 keeps every amount in its currency and refuses to add pounds to euros. That is safe, and it leaves Acme Euro Transport's invoices unusable: acme-logistics reports in pounds, so every euro line has to be converted, and the question is at which rate. Use today's rate and October's invoice is worth a different number of pounds every time the report runs, so nobody can reproduce it next month. Use the rate of the invoice date and the next question arrives at once: invoice AET-3302 is dated Saturday 31 October, and nobody publishes a rate on a Saturday.
 
-`rates.json` is a table of invented daily rates, not real market rates: how many pounds one euro bought at the end of each working day, as acme-logistics' bank might publish them. `lines.csv` holds seven invented euro lines from Acme Euro Transport, one dated a Saturday, one a Sunday, one on a bank holiday, and one weeks after the last rate.
+`rates.json` is a table of invented daily rates, not real market rates: how many pounds one euro bought at the end of each working day, as acme-logistics' bank might publish them. `lines.csv` holds seven invented euro lines from Acme Euro Transport, one dated a Saturday, one a Sunday, one on a bank holiday, and one two weeks after the last rate before it. These are Acme Euro Transport's own invoices; step 0.2's two euro lines, in Acme Haulage's file, are a separate finding about a currency the contract did not allow.
 
 ## Theory
 
@@ -18,7 +18,7 @@ Step 2.1 keeps every amount in its currency and refuses to add pounds to euros. 
 | Saturday 31 October | Friday 30 October | the last rate before it |
 | Sunday 1 November | Friday 30 October | the last rate before it, not Monday's |
 | Monday 28 December | Thursday 24 December | 25 and 28 December are bank holidays in 2026 |
-| Friday 20 November | none: refused | the last rate is 6 November, 14 days earlier |
+| Friday 20 November | none: refused | the last rate before it is 6 November, 14 days earlier |
 
 **A rate that is too old is a missing rate.** A weekend leaves a gap of 2 days, and a bank holiday weekend 4. A gap longer than that (`MAX_AGE_DAYS`, 4) means the rates were not loaded, and converting at a fortnight-old rate would hide that. `rate_on` refuses, with the date, so a person loads the missing rates.
 
@@ -26,7 +26,7 @@ Step 2.1 keeps every amount in its currency and refuses to add pounds to euros. 
 
 **Rounding.** The pounds are rounded to whole pence, half up, as step 2.1 rounds: 1,000 cents at 0.8705 is 870.5 pence, which becomes 871 pence, and a credit of 1,000 cents becomes -871 pence.
 
-**At work, the rates come from a source the customer names**, such as its bank or a central bank's published reference rates, loaded each day with a check that no working day is missing. The rule is written down with finance: which source, which time of day, and what a missing day takes.
+**At work, the rates come from a source the customer names**, such as its bank or a central bank's published reference rates (the European Central Bank publishes [euro reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) each working day), loaded each day with a check that no working day is missing. The rule is written down with finance: which source, which time of day, and what a missing day takes.
 
 ## Check questions
 
@@ -51,8 +51,9 @@ options:
   - Neither, so the line is refused
 answer: Friday's, because it is the last rate before the invoice date, and Monday's did not exist yet
 explanation: >-
-  Taking the next day's rate makes the result depend on something that happened after the invoice. Both are one day
-  away; the rule, not the distance, decides.
+  Monday is closer (1 day after, against Friday's 2 days before), and the rule still takes Friday's: the latest rate
+  on or before the date, never a later one. Taking the next day's rate makes the result depend on something that
+  happened after the invoice.
 ```
 
 ```question
@@ -86,7 +87,7 @@ explanation: >-
 - `rate_on(rates, day)` returns the rate published on `day`, or the latest one before it, at most `MAX_AGE_DAYS` older, and refuses otherwise.
 - `convert(amount, day, rates)` converts a euro amount to pounds at that rate, half up, keeping the rate and its day.
 
-Press **Run tests**. Red at the start is normal; the test of the given rates passes from the start.
+Press **Run tests**. Red at the start is normal; the tests of the given rates and of the given `to_money` pass from the start.
 
 **Then run it.** In your second terminal, in the `course` folder:
 

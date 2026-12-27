@@ -8,6 +8,7 @@ every pallet's size in centimetres. Every consignment is invented. Run it with `
 
 import csv
 import math
+import re
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
@@ -22,6 +23,8 @@ KG_IN = {"kg": Decimal(1), "t": Decimal(1000)}
 # Acme Haulage's volumetric divisor, from its rate card: cubic centimetres per kilogram. A space of 3,000 cm³ counts as
 # 1 kg, so a full cubic metre (1,000,000 cm³) counts as 333.33 kg. Invented, and of the size road carriers use.
 DIVISOR_CM3_PER_KG = 3000
+# A weight as written: digits, and decimal places after a point if any. No sign and no exponent.
+WEIGHT = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 
 
 class Consignment(BaseModel):
@@ -47,7 +50,8 @@ def to_kg(weight: str, unit: str) -> Decimal:
     """A weight written as text, such as "0.42", in its unit, as exact kilograms: "0.42" "t" is 420 kg.
 
     Read it with Decimal. A unit that is not in KG_IN raises ValueError: "<unit> is not a known weight unit. Give kg or
-    t."; units are exact, as in step 0.1, so "KG" and "tonnes" are refused.
+    t."; units are exact, as in step 0.1, so "KG" and "tonnes" are refused. A weight that is not a number above zero,
+    such as "0", "-820" or "heavy", raises ValueError: "<weight> is not a weight above zero".
     """
     raise NotImplementedError("Not implemented: to_kg")
 

@@ -72,8 +72,8 @@ def test_two_currencies_never_add(a: str, b: str):
 @pytest.mark.parametrize(
     ("exact", "half_up", "half_even"),
     [
-        ("5156.25", 5156, 5156),
-        ("5156.75", 5157, 5157),
+        ("3918.75", 3919, 3919),
+        ("3918.25", 3918, 3918),
         ("2.5", 3, 2),
         ("3.5", 4, 4),
         ("0.5", 1, 0),
@@ -91,7 +91,7 @@ def test_each_rule_rounds_a_half_its_own_way(exact: str, half_up: int, half_even
 
 
 def test_rounding_gives_a_whole_number_of_pence():
-    assert type(round_minor(Decimal("5156.25"), "half up")) is int
+    assert type(round_minor(Decimal("3918.75"), "half up")) is int
 
 
 # invoice_total: where the rounding happens.
@@ -111,6 +111,13 @@ def test_the_rule_applies_to_each_line_or_to_the_total():
     assert invoice_total(HALVES, GBP, "per line", "half even") == Money(minor=0, currency=GBP)
     assert invoice_total(HALVES, GBP, "per invoice", "half even") == Money(minor=2, currency=GBP)
     assert invoice_total([Decimal("2.5")], GBP, "per invoice", "half even") == Money(minor=2, currency=GBP)
+
+
+def test_the_exact_lines_are_added_exactly_not_as_floats():
+    # As floats, 1.93 + 515.18 + 380.39 is 897.4999999999999, which rounds to 897. Exactly, it is 897.5, which rounds
+    # to 898.
+    lines = [Decimal("1.93"), Decimal("515.18"), Decimal("380.39")]
+    assert invoice_total(lines, GBP, "per invoice", "half up") == Money(minor=898, currency=GBP)
 
 
 def test_the_currency_is_the_one_given():
@@ -134,16 +141,18 @@ def test_credits_are_rounded_by_the_same_rule():
 def test_the_invoices_fuel_surcharge_differs_by_a_penny_between_the_two_places_to_round():
     invoice = load_invoice()
     exact = [surcharge(to_money(line.amount, GBP), invoice.fuel_surcharge_percent) for line in invoice.deliveries]
-    assert exact == [Decimal("5156.25"), Decimal("4851.25"), Decimal("15056.25"), Decimal("3691.25")]
-    assert invoice_total(exact, GBP, "per line", "half up") == Money(minor=28754, currency=GBP)
-    assert invoice_total(exact, GBP, invoice.rounding, invoice.rule) == Money(minor=28755, currency=GBP)
+    assert exact == [Decimal("3918.75"), Decimal("3686"), Decimal("10492.75"), Decimal("2802.5")]
+    assert invoice_total(exact, GBP, "per line", "half up") == Money(minor=20901, currency=GBP)
+    assert invoice_total(exact, GBP, invoice.rounding, invoice.rule) == Money(minor=20900, currency=GBP)
 
 
-def test_vat_on_a_line_is_rounded_by_the_rule():
-    assert vat_on_line(Money(minor=41250, currency=GBP), Decimal("20"), "half up") == Money(minor=8250, currency=GBP)
-    # 20% of 12.5 pence is 2.5 pence.
-    assert vat_on_line(Money(minor=1250, currency=GBP), Decimal("0.2"), "half up").minor == 3
-    assert vat_on_line(Money(minor=1250, currency=GBP), Decimal("0.2"), "half even").minor == 2
+def test_vat_on_a_line_is_rounded_to_the_nearest_penny():
+    assert vat_on_line(Money(minor=41250, currency=GBP), Decimal("20")) == Money(minor=8250, currency=GBP)
+    # 20% of 17.63 is 352.6 pence and of 17.62 is 352.4 pence: the nearest penny.
+    assert vat_on_line(Money(minor=1763, currency=GBP), Decimal("20")).minor == 353
+    assert vat_on_line(Money(minor=1762, currency=GBP), Decimal("20")).minor == 352
+    # 5% (the UK's reduced rate) of 30 pence is 1.5 pence, and a half goes up.
+    assert vat_on_line(Money(minor=30, currency=GBP), Decimal("5")).minor == 2
 
 
 def test_money_prints_as_a_person_reads_it():
