@@ -84,9 +84,9 @@ explanation: >-
 ## Further reading
 
 - [Python: hashlib](https://docs.python.org/3/library/hashlib.html), SHA-256 and the other secure hashes in the standard library
-- [Polars: read_csv](https://docs.pola.rs/api/python/stable/reference/api/polars.read_csv.html), including `infer_schema` and `schema_overrides`
+- [Polars: read_csv](https://docs.polars.io/api/python/stable/reference/api/polars.read_csv.html), including `infer_schema` and `schema_overrides`
 - [pandas: read_csv](https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html), including `dtype`, `na_values` and `keep_default_na`
 - [Course 1, step 4.5: safe to repeat with an idempotency key](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/48/README.md), the idea behind landing a file once
 - [Course 5, step 1.4: a versioned set, checked against every prompt](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/16/README.md), a content hash and versions for a golden set
 
-**Next:** Module 2 makes every amount and weight exact: money in whole pence with its currency, exchange rates on the right date, chargeable weight, and the rate card as data. It is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 2 makes every amount and weight exact: money in whole pence with its currency, exchange rates on the right date, chargeable weight, the rate card as data, and the agreed price of each line. Step 2.1 starts it.

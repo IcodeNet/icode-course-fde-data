@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Exchange rates on the right date",
+  "description": "Acme Euro Transport invoices in euros. Convert each line to pounds at the invented rate of its invoice date, take the last rate before a weekend or bank holiday and never the next one, refuse a rate that is too old, and keep the rate and its date beside the result.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement rate_on and convert in main.py, then run the tests."
+}

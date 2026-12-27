@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Money in minor units, with its currency",
+  "description": "Acme Haulage's fuel surcharge of 12.5% gives amounts that are not whole pence. Keep every amount as whole pence with its currency, read exactly with Decimal, refuse to add pounds to euros, and round where the rate card says (per line or per invoice) and how (half up or half to even).",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement to_money, add, round_minor and invoice_total in main.py, then run the tests."
+}

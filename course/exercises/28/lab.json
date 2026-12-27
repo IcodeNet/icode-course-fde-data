@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The agreed price of a line",
+  "description": "Check Acme Haulage's invoice INV-7201 line by line: the price the rate card gives for each line, explained step by step, and the difference from what the carrier billed. A fee that is not on the card was never agreed, so its agreed price is nothing.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement agreed_price and check_invoice in main.py, then run the tests."
+}

@@ -38,8 +38,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `14` | 1.3 | The contract as code |
 | `16` | 1.4 | Schema drift |
 | `19` | 1.5 | Recap: what we learned (Module 1) |
+| `20` | 2.1 | Money in minor units, with its currency |
+| `22` | 2.2 | Exchange rates on the right date |
+| `24` | 2.3 | Weights and chargeable weight |
+| `26` | 2.4 | The rate card as data |
+| `28` | 2.5 | The agreed price of a line |
+| `29` | 2.6 | Recap: what we learned (Module 2) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17` and `18` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 2 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25` and `27` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 3 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

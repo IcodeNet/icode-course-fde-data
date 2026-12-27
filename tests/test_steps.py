@@ -28,6 +28,11 @@ LEARNER_FUNCTIONS = {
     "12": {"read_text_polars", "read_text_pandas", "cast_by_contract"},
     "14": {"row_problems", "load"},
     "16": {"drift", "version_for", "apply_version"},
+    "20": {"to_money", "add", "round_minor", "invoice_total"},
+    "22": {"rate_on", "convert"},
+    "24": {"to_kg", "volumetric_kg", "chargeable_kg"},
+    "26": {"tier_problems", "tier_for", "fuel_percent"},
+    "28": {"agreed_price", "check_invoice"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.
