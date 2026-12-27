@@ -13,8 +13,9 @@ from pydantic import BaseModel, ConfigDict
 # The kinds of value a field can hold. A ref is an identifier that joins one source to another, such as a consignment
 # reference. Money and weight need a unit to mean anything: 412.50 is not a price until you know it is pounds.
 FieldKind = Literal["text", "ref", "date", "timestamp", "money", "weight", "count"]
-# The currencies the course uses, as ISO 4217 codes (the three-letter codes banks use), and the weight units, as SI
-# symbols: kg for kilograms and t for tonnes (1,000 kg). Codes and symbols are exact: "gbp", "KG" and "tonnes" are not.
+# The currencies the course uses, as ISO 4217 codes (the three-letter codes banks use), and the weight units, as
+# symbols of the International System of Units (SI): kg for kilograms and t for tonnes (1,000 kg). Codes and symbols
+# are exact: "gbp", "KG" and "tonnes" are not.
 CURRENCIES = {"GBP", "EUR"}
 WEIGHT_UNITS = {"kg", "t"}
 
@@ -82,6 +83,8 @@ CONTRACTS = [
     ),
     Contract(
         id="delivery-events",
+        # Telematics: the devices in acme-logistics' vans and drivers' handsets that report where they are and what
+        # happens.
         source="acme-logistics telematics: an event from the driver's handset at each arrival, departure and signature",
         owner="Fleet systems lead, acme-logistics",
         key=["event_id"],
@@ -99,14 +102,16 @@ CONTRACTS = [
         key=["consignment_ref"],
         fields=[
             Field(name="consignment_ref", kind="ref"),
-            Field(name="weight", kind="weight", unit="kg"),
+            Field(name="customer", kind="text"),
+            Field(name="weight_kg", kind="weight", unit="kg"),
             Field(name="delivered_on", kind="date"),
         ],
         max_delay_hours=24,
     ),
 ]
 
-# The first rows of Acme Haulage's October file, as text, the way a CSV reader gives them. Invented.
+# Six rows from a draft of Acme Haulage's October file, before the file was sent and sent again, as text, the way a
+# CSV reader gives them. Invented.
 SAMPLE = [
     {"invoice_no": "INV-7001", "line_no": "1", "consignment_ref": "ACM-104231", "amount": "412.50", "weight": "820"},
     {"invoice_no": "INV-7001", "line_no": "2", "consignment_ref": "ACM-104231", "amount": "37.13", "weight": "820"},
@@ -188,6 +193,6 @@ if __name__ == "__main__":
         print(f"{contract.id}: {contract.source}")
         for line in contract_problems(contract) or [f"{contract.id}: ready to check against the data."]:
             print(f"    {line}")
-    print("\nAcme Haulage's first rows, against the key its contract promises:")
+    print("\nSix rows from a draft of Acme Haulage's October file, against the key its contract promises:")
     for line in key_problems(SAMPLE, CONTRACTS[0].key) or ["the key holds on these rows."]:
         print(f"    {line}")

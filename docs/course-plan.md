@@ -26,6 +26,7 @@ Move a customer's data from its sources into an AI system the way production tea
 | Money and units | How do we add and compare amounts and weights exactly, without mixing currencies or units? |
 | Event time and processing time | When did it happen, and when did it reach us? |
 | Late and out-of-order events | What do we do with an event that arrives after we have reported on its period, or before an earlier one? |
+| Watermark | How long do we wait for late events before we report a period, and what counts as late after that? |
 | Lineage | Which file, row, contract version and rule produced this number? |
 | Data quality check | Which rule, run on every load, tells us the data is complete, valid and fresh, and what happens when it fails? |
 | Reconciliation | Do the totals agree at every stage, and where exactly do two sources disagree? |
@@ -35,7 +36,7 @@ How they differ: a contract is the promise, a schema is its shape, a quality che
 
 ## Before
 
-Courses 1 and 5 of the track, or the same skills; course 2 for the capstone's one model step. This course links them step by step instead of teaching them again:
+Course 1 of the track, or the same skills, is the only prerequisite. The capstone also uses course 5's quality gate and course 2's structured output for its one model step; both are linked where they are used, and neither is needed before Module 8. This course links them step by step instead of teaching them again:
 
 | From | Used here for |
 |---|---|
@@ -51,8 +52,8 @@ Courses 1 and 5 of the track, or the same skills; course 2 for the capstone's on
 ## How it runs: £0, offline by default
 
 - **Every test reads invented files.** Invoices as CSV, rate cards and checks as JSON, events as JSON Lines, all beside `main.py`. No test reads the network.
-- **Polars, DuckDB, dbt and PySpark run in the process or on the learner's computer.** No warehouse account is needed. DuckDB is an in-process SQL engine; dbt runs on it through `dbt-duckdb`.
-- **Kafka is played in tests.** A consumer is written against a small interface, and tests give it an in-memory fake that delivers records, offsets and crashes on cue. Running the same consumer against Redpanda (a Kafka-compatible broker that runs in one container) on the learner's own computer is optional, and no test needs it.
+- **Polars, DuckDB, dbt and PySpark run in the process or on the learner's computer.** No warehouse account is needed. DuckDB is a SQL database that runs inside the Python program, with no server; dbt (a tool that builds a folder of SQL queries into tested tables, in the right order) runs on it through `dbt-duckdb`; PySpark is Python for Apache Spark, which spreads table work over many machines, run here in local mode on one.
+- **Kafka (a system that carries streams of events between programs) is played in tests.** A consumer is written against a small interface, and tests give it an in-memory fake that delivers records, offsets and crashes on cue. Running the same consumer against Redpanda (a Kafka-compatible broker, the program that carries the events, that runs in one container) on the learner's own computer is optional, and no test needs it.
 - **The capstone's model step is played by recorded replies,** through `httpx2.MockTransport`, as course 2 teaches. A real model is optional: free with Ollama (`npm run local-model`, llama3.2), or with a paid key in a step marked `paid-optional`.
 - **CI never calls a provider, a broker or a warehouse.**
 
@@ -64,8 +65,8 @@ Folder IDs follow the track's rule: Module M owns `M0`–`M9`, recap at `M9`; le
 
 | Step | ID | Title | The learner builds | Planted bugs the tests catch |
 |---|---|---|---|---|
-| 0.1 | `01` | Start here: the goal, the terms and the path | The three opening paragraphs, the main terms and the track; `contract_problems`, which says what stops each source's contract from being a promise a test can check, and `key_problems`, which checks the promised key on a sample of rows | An owner of only spaces accepted; a key field that is not a field missed; any weight unit accepted, "tonnes" included; a lateness limit of 0 accepted; key values compared with their spaces; a row with a missing key field counted as a copy; only two of three rows that share a key reported |
-| 0.2 | `02` | An invoice check that is not evidence yet | The problem in one exercise: a spreadsheet's "every line is within the rate card" checked against its files. `repeated_lines` (lines sent again in a second file), `unmatched_lines` (references that match no shipment, after normalising both sides) and `late_events` (events from the period that reached us after the check ran); a given `audit` adds amounts in euros added to pounds | Copies found by the whole row, so a re-sent line written differently is missed; carriers left out of the key; the first line counted as a copy; references compared without normalising on either side; late events found by the time received alone; an event received exactly at the cutoff counted as on time; an event that happened exactly at the cutoff counted in the period |
+| 0.1 | `01` | Start here: the goal, the terms and the path | The three opening paragraphs, the main terms and the track; `contract_problems`, which says what stops each source's contract from being a promise a test can check, and `key_problems`, which checks the promised key on a sample of rows | An owner of only spaces accepted; a key field that is not a field missed; any weight unit accepted, "tonnes" included; a lateness limit of 0 accepted; key values compared with their spaces; a row with a missing key field counted as a copy; only two of three rows that share a key reported; the shared key printed as its first row wrote it; key fields reported in alphabetical order |
+| 0.2 | `02` | An invoice check that is not evidence yet | The problem in one exercise: a spreadsheet's "every line is within the rate card" checked against its files. `repeated_lines` (lines sent again in a second file), `unmatched_lines` (references that match no shipment, after normalising both sides) and `late_events` (events from the period that reached us after the check ran); a given `audit` adds amounts in euros added to pounds | Copies found by the whole row, so a re-sent line written differently is missed; carriers left out of the key; the first line counted as a copy; references compared without normalising on either side; late events found by the time received alone; an event received exactly at the cutoff counted as on time; an event that happened exactly at the cutoff counted in the period; invoice numbers compared without their case; only copies from another file counted; two lines with one unmatched reference reported once |
 | 0.3 | `09` | Recap: what we learned | | |
 
 ### Module 1 · Ingestion, schemas and contracts
@@ -111,12 +112,14 @@ Modules 1 to 3 work in Python with Polars. A customer's data team often works in
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
 |---|---|---|---|---|---|
-| 4.1 | `40` | SQL over the files with DuckDB | The landed files queried in SQL in the process, with the same answers as Polars, checked by tests | duckdb | `NULL` compared with `=`, so unmatched lines vanish |
+| 4.1 | `40` | SQL over the files with DuckDB, and Parquet | The landed files queried in SQL in the process, with the same answers as Polars, checked by tests; each landed CSV written once as Parquet, a columnar file (each column stored together, with its type), and why that is smaller and faster to scan | duckdb | `NULL` compared with `=`, so unmatched lines vanish; a reference column written to Parquet as a number, so leading zeros vanish |
 | 4.2 | `42` | Window functions: one row per key | `ROW_NUMBER` over a key, ordered by a written rule, to keep the right version of each line | duckdb | An order with ties, so the kept row changes from run to run |
 | 4.3 | `44` | Models in dbt: staging, then marts | A dbt project on DuckDB: staging models per source, then the invoice lines priced and matched; `ref` builds the order | dbt-core, dbt-duckdb | A mart that reads a source directly, so a staging fix does not reach it |
 | 4.4 | `46` | Tests and contracts in dbt | `unique`, `not_null`, `relationships` and `accepted_values` tests, and a model contract that refuses a column of the wrong type | dbt-core, dbt-duckdb | A relationship test on the wrong column, so unmatched lines pass |
-| 4.5 | `48` | The same job in PySpark, and when you need it | The pricing job in PySpark in local mode, with the same answers; what changes with data spread over many machines, and why this customer does not need it yet | pyspark | A join that relies on row order, which Spark does not keep |
+| 4.5 | `48` | The same job in PySpark, and when you need it | The pricing job in PySpark in local mode, run in CI (GitHub's Ubuntu runners have a Java runtime), with the same answers; what changes with data spread over many machines, and why this customer does not need it yet | pyspark | A join that relies on row order, which Spark does not keep |
 | 4.6 | `49` | Recap: what we learned | | | |
+
+**A reading, at no cost: dbt on a cloud warehouse.** Most customers run dbt on a cloud warehouse such as Snowflake, BigQuery or Databricks, not on DuckDB. Step 4.4 ends with a reading, with no account and no step to run: what changes when the same project moves there (the adapter and its connection profile, the SQL dialect, how tables are built and paid for) and what stays the same (the models, `ref`, tests and contracts), from [dbt's list of supported data platforms](https://docs.getdbt.com/docs/supported-data-platforms).
 
 ### Module 5 · Streams: late and out-of-order events
 
@@ -126,7 +129,7 @@ The batch files are trusted now. Step 0.2's last finding is still open: delivery
 |---|---|---|---|---|---|
 | 5.1 | `50` | A consumer you can restart | A Kafka consumer of delivery events: offsets committed after an event is stored, so a crash repeats events rather than losing them, and a store that keeps each event id once; tested with an in-memory fake; Redpanda locally, optional | confluent-kafka (to check) | Offsets committed before the store, so a crash loses events; a repeated event stored twice |
 | 5.2 | `52` | Event time and processing time | Each event placed in its period by when it happened, in UK time, not by when it arrived | (none: `zoneinfo`) | Events grouped by the time received; a period ending at midnight UTC in British Summer Time |
-| 5.3 | `54` | Out of order: watermarks | A watermark from the contract's lateness limit: a period is reported only when no more of its events are expected; events in any order give the same result | (none) | A period closed on the newest event's time, before the lateness limit has passed |
+| 5.3 | `54` | Out of order: watermarks | A watermark (the rule for how long to wait for late events) from the contract's lateness limit: a period is reported only when no more of its events are expected; events in any order give the same result | (none) | A period closed on the newest event's time, before the lateness limit has passed |
 | 5.4 | `56` | Late events: corrections, not silence | An event later than the watermark reopens its period with a correction record, and the report says what changed and why | pydantic | A late event dropped; a correction that changes a reported total without a record |
 | 5.5 | `58` | Detention from events, joined to invoices | Waiting time from "arrived" to "departed", the free time in the rate card, and each detention line backed, not backed, or waiting for evidence | polars | A departure matched to the wrong visit to the same address; "waiting for evidence" reported as "not backed" |
 | 5.6 | `59` | Recap: what we learned | | | |
@@ -192,7 +195,7 @@ Every lesson, with the existing lesson it builds on, or "new". Each "builds on" 
 | 3.2 Keys written many ways | Course 5 1.1 (normalising a postcode) | New: references and carrier names, original kept |
 | 3.3 Joins that do not multiply money | | New |
 | 3.4 Near matches, with a person to decide | | New |
-| 4.1 SQL over the files with DuckDB | Course 1 6.1 (SQL through SQLAlchemy) | New: DuckDB on files |
+| 4.1 SQL over the files with DuckDB, and Parquet | Course 1 6.1 (SQL through SQLAlchemy) | New: DuckDB on files; columnar files |
 | 4.2 Window functions | | New |
 | 4.3 Models in dbt | | New |
 | 4.4 Tests and contracts in dbt | Step 1.3 | New: the same contract in dbt |
@@ -247,7 +250,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 ## To check before the module that needs it is written
 
 - That dbt runs with no network: its anonymous usage statistics switched off (`DO_NOT_TRACK` or the project setting) and no package download (step 4.3).
-- That PySpark's local mode runs in CI and in Codespaces: it needs a Java runtime, which may need a dev container feature and a CI step. If it cannot run there at no cost, step 4.5 is a reading step with a recorded run, and the decision is recorded here (step 4.5).
+- That PySpark's local mode runs in Codespaces at no cost: it needs a Java runtime, which a dev container feature can add. CI runs it on GitHub's Ubuntu runners, which have Java. If Codespaces cannot run it at no cost, step 4.5 is a reading step with a recorded run, and the lesson says so plainly (step 4.5).
 - Which Kafka client to use (`confluent-kafka` or `aiokafka`), that its wheels install on Windows, macOS and Linux with no compiler, and how the fake consumer matches its interface (step 5.1).
 - Redpanda's single-container command for the optional local broker, from [its documentation](https://docs.redpanda.com/) (step 5.1).
 - That the exchange rates in step 2.2 are clearly invented and dated, and no lesson implies they are real.
@@ -256,4 +259,5 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 
 - **The AI step is small on purpose.** The Logistics 6 portfolio entry names a RAG extractor on Azure. Here the one extraction step reads text invoices with structured output on recorded replies (course 2), because the course's subject is what happens before any AI step. Azure is course 7's.
 - **TypeScript and Vitest.** The portfolio names deterministic TypeScript rules and Vitest. The track is Python, so the rules are Python and the tests pytest.
+- **Reuses: classic machine learning and text analysis.** The track's plan names the classic machine learning and text analysis course for data handling. This course does not depend on it, and teaches the data handling it needs; when that course's data-handling lessons exist, steps 1.2 and 3.2 link them.
 - **No React front end.** The capstone produces the reconciliation report and the dispute drafts as files; a front end is out of scope for a Python course.

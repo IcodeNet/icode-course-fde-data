@@ -105,6 +105,38 @@ PLANTED = [
         "if event.event_time < cutoff <= event.received_time]",
         "if event.event_time <= cutoff <= event.received_time]",
     ),
+    (
+        "01",
+        "the shared key is printed as its first row wrote it",
+        "the key ({', '.join(values)}) is not unique.",
+        "the key ({', '.join(rows[numbers[0] - 1].get(field) or '' for field in key)}) is not unique.",
+    ),
+    (
+        "01",
+        "key fields are reported in alphabetical order",
+        "    for key_field in contract.key:\n",
+        "    for key_field in sorted(contract.key):\n",
+    ),
+    (
+        "02",
+        "invoice numbers are compared without their case",
+        "key = (line.carrier, line.invoice_no, line.line_no)",
+        "key = (line.carrier, line.invoice_no.upper(), line.line_no)",
+    ),
+    (
+        "02",
+        "two lines with one unmatched reference are reported once",
+        "    return [line for line in lines if normalise_ref(line.consignment_ref) not in known]\n",
+        "    found = {normalise_ref(line.consignment_ref): line for line in lines}\n"
+        "    return [line for ref, line in found.items() if ref not in known]\n",
+    ),
+    (
+        "02",
+        "only copies from another file count",
+        "        if key in seen:\n            copies.append(line)\n        seen.add(key)\n",
+        "        if key in seen and line.source_file != lines[0].source_file:\n            copies.append(line)\n"
+        "        seen.add(key)\n",
+    ),
 ]
 
 

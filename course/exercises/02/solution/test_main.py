@@ -84,6 +84,15 @@ def test_every_later_copy_is_reported_in_order():
     assert keys(found) == [("INV-1", 1, "b.csv"), ("INV-1", 1, "c.csv")]
 
 
+def test_a_line_repeated_inside_one_file_is_a_copy():
+    found = repeated_lines([line(file="october.csv"), line(line_no=2, file="october.csv"), line(file="october.csv")])
+    assert keys(found) == [("INV-1", 1, "october.csv")]
+
+
+def test_invoice_numbers_are_compared_exactly_as_written():
+    assert repeated_lines([line(invoice_no="INV-1"), line(invoice_no="inv-1")]) == []
+
+
 def test_two_carriers_may_use_the_same_invoice_number():
     assert repeated_lines([line(carrier="Acme Haulage"), line(carrier="Acme Northern Freight")]) == []
 
@@ -110,6 +119,11 @@ def test_the_shipments_own_references_are_normalised_too():
 @pytest.mark.parametrize("ref", ["ACM-100002", "ACM-1OOOO1", "AC-100001"])
 def test_a_reference_with_no_shipment_is_unmatched(ref):
     assert unmatched_lines([line(ref=ref)], [shipment("ACM-100001")]) == [line(ref=ref)]
+
+
+def test_two_lines_with_the_same_unmatched_reference_are_both_returned():
+    lines = [line(line_no=1, ref="ACM-100099"), line(line_no=2, ref="acm 100099")]
+    assert [item.line_no for item in unmatched_lines(lines, [shipment("ACM-100001")])] == [1, 2]
 
 
 def test_unmatched_lines_keep_their_order():
@@ -166,7 +180,7 @@ def test_three_october_events_reached_us_after_the_check():
 def test_the_audit_finds_four_reasons_the_check_is_not_evidence():
     check = load_check()
     assert audit(check, load_lines(), load_shipments(), load_events()) == [
-        "2 lines repeat a line from an earlier file (INV-7002 line 1, INV-7002 line 2), £1,294.50: counted twice."
+        "2 lines repeat an earlier line (INV-7002 line 1, INV-7002 line 2), £1,294.50: counted twice."
         " Module 3 removes copies by their key.",
         "2 lines match no shipment (ACM-104299, ACM-1O4236), so no rate was checked against them."
         " Module 3 joins on messy keys.",

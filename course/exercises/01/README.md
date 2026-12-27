@@ -2,9 +2,9 @@
 
 ## Concept
 
-A customer asks for AI on its data: "read our carriers' invoices and tell us which charges are wrong". The model is the easy part. The hard part is the data under it: each carrier sends its own file layout, one sends the same file twice, the reference that links an invoice to a shipment is typed three ways, some amounts are in euros and some weights in tonnes, and the events that prove a driver waited arrive days late. A model given that data answers with the same confidence whether the rows are right or wrong. This course teaches the work that decides whether the AI is right, and it all happens before any AI step.
-
 **The goal.** By the end of this course, you move a customer's data into an AI system the way production teams do, in Python, and you build the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio. Why it matters: shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand. The auditor checks every line against the rate card and the delivery records, works out the exact overcharge, and gives a person the evidence to approve or dispute it. On the way you land files once and read them against a data contract, keep money exact with its currency, remove copies and join on messy keys, do the same work in SQL, dbt and PySpark, consume a stream of late and out-of-order events, record where every number came from, stop a bad load with quality checks, reconcile the totals, and keep personal data out of the model. Afterwards you can show an employer or a customer a working, tested pipeline that turns messy batch files and a stream of events into numbers a finance team trusts.
+
+**The problem behind the goal.** A customer asks for AI on its data: "read our carriers' invoices and tell us which charges are wrong". The model is the easy part. The hard part is the data under it: each carrier sends its own file layout, one sends the same file twice, the reference that links an invoice to a shipment is typed three ways, some amounts are in euros and some weights in tonnes, and the events that prove a driver waited arrive days late. A model given that data answers with the same confidence whether the rows are right or wrong. This course teaches the work that decides whether the AI is right, and it all happens before any AI step.
 
 **Who it is for.** You write production Python: you have finished [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python), course 1 of the track, or you already work the way it teaches (uv, ruff, mypy, Pydantic, pytest with fakes). The capstone gates its findings with [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals), course 5, and its one model step uses structured output from [Calling frontier models in production](https://github.com/IcodeNet/icode-course-fde-models), course 2. You need no SQL, Kafka or Spark experience: the course starts each from the beginning, for this customer's data. You need no API key.
 
@@ -16,7 +16,7 @@ Module 1   ingestion, schemas and contracts: land each file once and read it aga
 Module 2   money and units: exact amounts with their currency, weights, and the rate card as data
 Module 3   deduplication and joins on messy keys: copies, corrections, and joins that do not multiply money
 Module 4   SQL, dbt and PySpark: the same work where the customer's data team works
-Module 5   streams: a Kafka consumer, event time, watermarks and late events
+Module 5   streams: a Kafka consumer, event time, watermarks (how long to wait for late events) and late events
 Module 6   lineage and data quality: where every number came from, and a gate before any AI step
 Module 7   reconciliation and personal data: totals that tie out, a report for finance, and what the model may see
 Module 8   capstone (advanced): the freight invoice and rate-card auditor
@@ -32,14 +32,14 @@ Module 0 is written. Modules 1 to 8 are coming soon, and the course plan describ
 
 | Term | What it means | At acme-logistics |
 |---|---|---|
-| Batch and stream | A batch is data that arrives as a file, or a set of rows, at intervals. A stream is a flow of small records (events) that never ends | Carrier invoices arrive as monthly CSV files; delivery events arrive one by one from drivers' handsets |
+| Batch and stream | A batch is data that arrives as a file, or a set of rows, at intervals. A stream is a flow of small records (events) that never ends | Carrier invoices arrive as monthly CSV files; delivery events arrive one by one from drivers' handsets, through acme-logistics' telematics (the devices in its vans and handsets that report where they are and what happens) |
 | Data contract | What a source promises about its data, written down with the person who answers for it: the fields and their kinds, the key, the units, how late a row may arrive, and the version | Acme Haulage's invoice file has the fields `invoice_no`, `line_no`, `amount` in GBP and `weight` in kg, keyed by invoice and line |
 | Schema and schema drift | A schema is the shape of the data: its columns and their types. Drift is the shape changing without anyone saying so | A carrier renames `weight` to `gross_weight_kg` one month |
 | Key and deduplication | A key is the set of fields that identify one row. Deduplication keeps one copy when the same row arrives twice | Invoice INV-7002, line 1 arrives in the October file and again in a re-sent file |
 | Join on messy keys | Matching rows from two sources on a shared reference that each source writes its own way | `ACM-104232`, `acm 104232` and `104232` are one shipment |
 | Money and units | Amounts kept exact, in whole pence or cents, always with their currency; weights always with their unit | €640.00 is not £640.00, and 2.4 t is 2,400 kg |
 | Event time and processing time | When something happened, and when the pipeline received it | A driver leaves a depot at 13:05 on 14 October; the handset, out of signal, sends the event on 2 November |
-| Late event | An event that arrives after the pipeline has reported on the period it belongs to | The departure that proves a detention charge reaches acme-logistics after October's check ran |
+| Late event and watermark | A late event arrives after the pipeline has reported on the period it belongs to. A watermark is the pipeline's rule for how long to wait for late events before it reports: "October is complete once it is 72 hours past midnight on 31 October" | The departure that proves a detention charge reaches acme-logistics after October's check ran |
 | Lineage | The record of where a number came from: which file, which row, which contract version and which rule | "This £90.00 overcharge comes from row 5 of the October file, priced by rate card v3" |
 | Data quality check | A rule run on every load that says the data is complete, valid and fresh, with what happens when it fails | Every invoice line has a consignment reference; the load stops if one in a hundred has none |
 | Reconciliation | Checking that totals agree at every stage, and finding exactly where two sources disagree | The lines add up to the invoice's total, and the total to what finance pays |
@@ -52,6 +52,17 @@ How they differ:
 - **Event time** belongs to the world; **processing time** belongs to the pipeline. A **late event** is one whose two times are far enough apart that a report has already gone out without it.
 - **Lineage** says where a number came from; **reconciliation** says whether the numbers agree. Finance needs both before it believes a finding.
 - **Personal data** is not a step but a kind of field, and every step decides what to keep, show or send of it.
+
+**Tools you will meet.** Each module names the tool it adds, and teaches it from the beginning, for this customer's data. All of them are free and run on your own computer.
+
+| Tool | What it is, in plain words | Where |
+|---|---|---|
+| [Polars](https://docs.pola.rs/) and [pandas](https://pandas.pydata.org/docs/) | Python libraries for tables of data: read a file, filter, join and add up columns. pandas is the older and more common; Polars is newer and faster | Modules 1 to 3 |
+| [DuckDB](https://duckdb.org/docs/) | A SQL database that runs inside your Python program, with no server, and reads CSV and Parquet files directly. Parquet is a file format that stores each column together, so it is smaller and faster to scan than CSV | Module 4 |
+| [dbt](https://docs.getdbt.com/) | A tool that turns a folder of SQL queries into tables built in the right order, with tests on each, the way many customers' data teams work | Module 4 |
+| [PySpark](https://spark.apache.org/docs/latest/api/python/) | Python for Apache Spark, which spreads the same table work over many machines when the data is too big for one | Module 4 |
+| [Kafka](https://kafka.apache.org/documentation/) | A system that carries streams of events between programs and keeps them in order, so a program can read them and pick up where it stopped | Module 5 |
+| [Redpanda](https://docs.redpanda.com/) | A Kafka-compatible system that runs as one program on your computer, for trying a real stream. Optional: the tests play Kafka with a fake | Module 5 |
 
 **Where this course fits.** It is course 6 of the **forward deployed AI engineer** track: engineers who build AI systems inside a customer's organisation and stay until the customer's team runs them.
 
@@ -68,7 +79,7 @@ How they differ:
 
 Course 4 keeps a customer's documents fresh for search; this course does the same for rows and events, and links its lessons where the ideas meet. After this course, course 7 runs the pipeline where the customer runs things, and course 8 starts every engagement by reading the customer's data the way Module 1 does.
 
-**What it costs: nothing.** No step needs an API key, a cloud account, a warehouse or a running broker. Kafka is played in the tests by a fake that delivers events on cue; running a real broker on your own computer is optional. The capstone's one model step is played by recorded replies.
+**What it costs: nothing.** No step needs an API key, a cloud account, a warehouse or a running broker. Kafka is played in the tests by a fake that delivers events on cue; running a real broker (the program that carries the events, such as Redpanda) on your own computer is optional. The capstone's one model step is played by recorded replies.
 
 **Try a real model for free (optional).** [Ollama](https://ollama.com/download) is a free program that runs open models on your own computer. No test needs it. To try the capstone's model step on a real model at no cost, install it, then run `npm run local-model` in the `course` folder: it checks that Ollama runs, starts it if it is installed and stopped, and downloads the course's model, llama3.2 (about 2 GB, once). If Ollama is missing, it prints how to install it, and installs nothing itself. Module 8 is the first to use it.
 
@@ -79,10 +90,10 @@ Course 4 keeps a customer's documents fresh for search; this course does the sam
 - an **owner**: the person at the source who answers for the data and agrees any change. Without one, nobody fixes the data when it is wrong;
 - a **version**, such as v1: when a field or the key changes, the version changes, so every load can say which promise it was read against;
 - a **key** whose fields are all in the contract: the key is how copies are found and how other sources join to this one;
-- a **unit** for every amount and weight: a currency (`GBP` for pounds, `EUR` for euros: the three-letter ISO 4217 codes that banks use) and a weight unit (`kg` or `t`, the SI symbols). Codes and symbols are exact: `gbp`, `KG` and `tonnes` are not codes;
+- a **unit** for every amount and weight: a currency (`GBP` for pounds, `EUR` for euros: the three-letter ISO 4217 codes that banks use) and a weight unit (`kg` or `t`, the symbols of the International System of Units, SI). Codes and symbols are exact: `gbp`, `KG` and `tonnes` are not codes;
 - a **lateness limit**: how many hours after the event a row may still arrive. Without one, the pipeline cannot tell a late row from a missing one.
 
-A contract is a promise, and a promise is only worth what the data does. The second half of the exercise checks the key that Acme Haulage promises on the first rows of its October file. A key holds when no two rows share it and no row lacks part of it. Compare key values the way a person reads them: `" 1"` with a stray space is still line 1.
+A contract is a promise, and a promise is only worth what the data does. The second half of the exercise checks the key that Acme Haulage promises on six rows from a draft of its October file. A key holds when no two rows share it and no row lacks part of it. Compare key values the way a person reads them: `" 1"` with a stray space is still line 1.
 
 ## Check questions
 
@@ -138,7 +149,7 @@ explanation: >-
 
 ## Hands-on
 
-Before the lessons, check acme-logistics' contracts. `main.py` holds `Field` and `Contract`, Pydantic models of a contract's parts, `CONTRACTS`, the four contracts written so far, and `SAMPLE`, the first six rows of Acme Haulage's October file as text. Write two functions, and read `test_main.py` first:
+Before the lessons, check acme-logistics' contracts. `main.py` holds `Field` and `Contract`, Pydantic models of a contract's parts, `CONTRACTS`, the four contracts written so far, and `SAMPLE`, six rows from a draft of Acme Haulage's October file, before the file was sent and sent again, as text. Write two functions, and read `test_main.py` first:
 
 - `contract_problems(contract)` returns one line for each problem, in the order of its docstring, and an empty list for a contract that is ready.
 - `key_problems(rows, key)` returns one line for each row that lacks part of the key, then one for each key that more than one row shares.

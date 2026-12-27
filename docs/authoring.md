@@ -51,7 +51,7 @@ The workshop also has a home page, which opens before any step. It shows `course
 ## Add a module
 
 1. Reserve a block of step IDs for it, with room to grow (for example `20`–`29` for Module 2).
-2. Add the module to `modules` in `course/course.json`. Its title starts with its number: `"Module 2 · Evaluation"`.
+2. Add the module to `modules` in `course/course.json`. Its title starts with its number: `"Module 2 · Money and units"`.
 3. Add its steps (below), ending with one recap.
 
 ## Add a step

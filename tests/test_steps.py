@@ -14,10 +14,10 @@ HANDS_ON = sorted(path.name for path in EXERCISES.iterdir() if (path / "problem"
 # Each file in a step stays under this size, so the workshop's editor and the engine's checks handle it.
 MAX_FILE_BYTES = 100_000
 # Text that looks like a real key or a connection string with a password: Anthropic keys start "sk-ant-", OpenAI keys
-# "sk-", Langfuse keys "sk-lf-" or "pk-lf-", and then a long run of letters and digits; a database URL carries a
+# "sk-", and then a long run of letters and digits; a database URL carries a
 # password after "user:". Placeholders in tests are short on purpose, and "<password>" is the one a lesson may write.
 KEY_PATTERN = re.compile(
-    r"(?:sk|pk)-(?:ant-|proj-|lf-)?[A-Za-z0-9_-]{24,}|(?:postgres(?:ql)?|mysql|kafka)://[^\s:/@]+:(?!<password>@)[^\s@]+@"
+    r"sk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}|(?:postgres(?:ql)?|mysql|kafka)://[^\s:/@]+:(?!<password>@)[^\s@]+@"
 )
 # The functions the learner writes in each hands-on step. Each one's body in the starter is its docstring and one
 # `raise NotImplementedError("Not implemented: <name>")`, and no other function in the starter raises it.
@@ -154,7 +154,6 @@ def test_every_file_in_a_step_is_under_the_size_limit():
 
 def test_the_key_pattern_finds_a_key_and_not_a_placeholder():
     assert KEY_PATTERN.search("sk-ant-" + "a1B2" * 8)
-    assert KEY_PATTERN.search("pk-lf-" + "a1B2" * 8)
     assert not KEY_PATTERN.search("sk-ant-test-0000")
     assert KEY_PATTERN.search("postgresql://auditor:" + "s3cret@localhost/freight")
     assert not KEY_PATTERN.search("postgresql://auditor:<password>@localhost/freight")
@@ -177,7 +176,7 @@ def test_no_file_holds_something_that_looks_like_a_real_key():
                 assert not KEY_PATTERN.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)
 
 
-CLIENTS = {"Anthropic", "AsyncAnthropic", "OpenAI", "AsyncOpenAI", "Langfuse"}
+CLIENTS = {"Anthropic", "AsyncAnthropic", "OpenAI", "AsyncOpenAI"}
 
 
 def call_name(node):
@@ -186,7 +185,7 @@ def call_name(node):
 
 def clients_that_can_reach_out(source):
     """Each SDK client built without both an explicit key and a fake transport: such a client looks for keys on the
-    computer and talks to the real service. Langfuse takes its keys as public_key and secret_key. The http_client it is
+    computer and talks to the real service. The http_client it is
     given counts as fake only when it is itself built with a MockTransport, directly or through variables assigned
     from one."""
     tree = ast.parse(source)
@@ -211,8 +210,7 @@ def clients_that_can_reach_out(source):
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and call_name(node) in CLIENTS:
             keywords = {keyword.arg: keyword.value for keyword in node.keywords}
-            key = {"api_key"} if call_name(node) != "Langfuse" else {"public_key", "secret_key"}
-            if not key <= set(keywords) or "http_client" not in keywords or not fake(keywords["http_client"]):
+            if "api_key" not in keywords or "http_client" not in keywords or not fake(keywords["http_client"]):
                 found.append(f"{call_name(node)} on line {node.lineno}")
     return found
 
@@ -232,10 +230,9 @@ def test_the_client_check_finds_a_client_with_no_fake_key_or_transport():
     assert clients_that_can_reach_out(via) == []
     inline = "Anthropic(api_key='k', http_client=httpx2.Client(transport=httpx2.MockTransport(h)))"
     assert clients_that_can_reach_out(inline) == []
-    assert clients_that_can_reach_out("Langfuse()") == ["Langfuse on line 1"]
 
 
-KEY_READ = re.compile(r"""(?:environ(?:\.get)?\(?\[?|getenv\()\s*["'](?:ANTHROPIC|OPENAI|LANGFUSE)_[A-Z_]+""")
+KEY_READ = re.compile(r"""(?:environ(?:\.get)?\(?\[?|getenv\()\s*["'](?:ANTHROPIC|OPENAI)_[A-Z_]+""")
 
 
 def reads_a_provider_key(source):
@@ -246,7 +243,7 @@ def reads_a_provider_key(source):
 def test_the_key_read_check_finds_every_way_of_reading_the_environment():
     assert reads_a_provider_key('os.environ["ANTHROPIC_API_KEY"]')
     assert reads_a_provider_key("os.environ.get('OPENAI_API_KEY')")
-    assert reads_a_provider_key('os.getenv("LANGFUSE_SECRET_KEY")')
+    assert reads_a_provider_key('os.getenv("ANTHROPIC_AUTH_TOKEN")')
     assert not reads_a_provider_key('os.getenv("COURSE_CHAT_MODEL")')
 
 

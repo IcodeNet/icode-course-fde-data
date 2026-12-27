@@ -11,9 +11,11 @@ A customer's AI is only as right as the data under it. This course teaches the w
 | Key and deduplication | Which fields identify one row, and how do we keep one copy? |
 | Join on messy keys | How do we match two sources that write the same reference differently? |
 | Money and units | How do we keep amounts and weights exact, never mixing currencies or units? |
-| Event time and late events | When did it happen, when did it reach us, and what if that was after the report? |
+| Event time, late events and watermarks | When did it happen, when did it reach us, and how long do we wait for late events before we report? |
 | Lineage and quality checks | Where did this number come from, and is this load fit to use? |
 | Reconciliation and personal data | Do the totals agree, and what may the AI step see about people? |
+
+**Tools you will meet:** Polars and pandas (Python libraries for tables of data), DuckDB (a SQL database inside your program), dbt (SQL built into tested tables in order), PySpark (Python for Apache Spark, for data spread over many machines), Kafka (a system that carries streams of events) and, optionally, Redpanda (a Kafka-compatible broker on your own computer). Step 0.1 explains each.
 
 **Where this course fits.** It is course 6 of the forward deployed AI engineer track, after [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python), whose conventions it uses, and [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals), whose quality gate scores the capstone. Course 7, [Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship), comes next and runs the pipeline where the customer runs things.
 

@@ -54,7 +54,7 @@ answer: >-
   have not arrived yet. A report has to wait for the lateness limit the contract allows, and an event later than that
   has to be added as a correction to the report, not dropped.
 explanation: >-
-  That is the difference between event time and processing time. Module 5 waits with a watermark and records late
+  That is the difference between event time and processing time. Module 5 waits with a watermark, a rule for how long to wait for late events before reporting, and records late
   events as corrections.
 ```
 

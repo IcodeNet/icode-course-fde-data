@@ -127,8 +127,9 @@ def repeated_lines(lines: list[Line]) -> list[Line]:
     """The lines that repeat an earlier line, in the order of `lines`.
 
     A line repeats an earlier one when both have the same carrier, invoice number and line number: that is the key of
-    an invoice line. The copy may come from another file and write its amount another way, and it is still a copy.
-    The first line with a key is not a repeat; every later line with the same key is.
+    an invoice line. The copy may come from the same file or another one, and may write its amount another way, and
+    it is still a copy. Key values are compared exactly as written: Module 3 normalises keys. The first line with a
+    key is not a repeat; every later line with the same key is.
     """
     raise NotImplementedError("Not implemented: repeated_lines")
 
@@ -136,7 +137,8 @@ def repeated_lines(lines: list[Line]) -> list[Line]:
 def unmatched_lines(lines: list[Line], shipments: list[Shipment]) -> list[Line]:
     """The lines whose consignment reference matches no shipment, in the order of `lines`.
 
-    Compare references after `normalise_ref` on both sides: the carrier's and acme-logistics' own.
+    Compare references after `normalise_ref` on both sides: the carrier's and acme-logistics' own. Every unmatched
+    line is returned, even when two lines share one unmatched reference.
     """
     raise NotImplementedError("Not implemented: unmatched_lines")
 
@@ -164,7 +166,7 @@ def audit(check: Check, lines: list[Line], shipments: list[Shipment], events: li
         worth = sum(pence(line.amount) for line in copies if line.currency == check.currency)
         keys = ", ".join(f"{line.invoice_no} line {line.line_no}" for line in copies)
         findings.append(
-            f"{len(copies)} lines repeat a line from an earlier file ({keys}), {money(worth, check.currency)}:"
+            f"{len(copies)} lines repeat an earlier line ({keys}), {money(worth, check.currency)}:"
             " counted twice. Module 3 removes copies by their key."
         )
     kept = [line for line in lines if all(line is not copy for copy in copies)]

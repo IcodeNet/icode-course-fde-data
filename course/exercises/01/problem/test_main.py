@@ -50,10 +50,10 @@ def test_a_version_of_only_spaces_is_missing(version):
 
 
 def test_every_key_field_must_be_a_field_in_the_keys_order():
-    contract = READY.model_copy(update={"key": ["carrier", "invoice_no", "line"]})
+    contract = READY.model_copy(update={"key": ["line", "invoice_no", "carrier"]})
     assert contract_problems(contract) == [
-        "R1: the key field carrier is not a field.",
         "R1: the key field line is not a field.",
+        "R1: the key field carrier is not a field.",
     ]
 
 
@@ -122,6 +122,11 @@ def test_only_the_haulage_invoices_and_the_shipments_are_ready():
     assert ready == ["haulage-invoices", "shipments"]
 
 
+def test_the_shipments_contract_names_the_columns_of_the_shipments_file():
+    shipments = next(contract for contract in CONTRACTS if contract.id == "shipments")
+    assert [field.name for field in shipments.fields] == ["consignment_ref", "customer", "weight_kg", "delivered_on"]
+
+
 def test_northern_freight_lacks_an_owner_a_currency_and_a_weight_unit():
     northern = next(contract for contract in CONTRACTS if contract.id == "northern-invoices")
     assert contract_problems(northern) == [
@@ -165,7 +170,8 @@ def test_a_shared_key_lists_every_row_that_shares_it():
 
 
 def test_values_are_compared_without_spaces_at_each_end():
-    rows = [{"invoice_no": "INV-1", "line_no": "1"}, {"invoice_no": " INV-1", "line_no": "1 "}]
+    # The spaced row comes first, so the key printed is the stripped one, not the first row's text.
+    rows = [{"invoice_no": " INV-1", "line_no": "1 "}, {"invoice_no": "INV-1", "line_no": "1"}]
     assert key_problems(rows, KEY) == ["rows 1, 2: the key (INV-1, 1) is not unique."]
 
 
@@ -208,7 +214,7 @@ def test_a_one_field_key_works_the_same_way():
     assert key_problems(rows, ["event_id"]) == ["rows 1, 2: the key (EV-1) is not unique."]
 
 
-def test_acme_haulages_first_rows_break_the_promised_key():
+def test_the_draft_rows_break_the_promised_key():
     assert key_problems(SAMPLE, KEY) == [
         "row 6: no line_no.",
         "rows 3, 5: the key (INV-7002, 1) is not unique.",
