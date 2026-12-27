@@ -107,9 +107,13 @@ def pence(amount: str) -> int:
 
 
 def money(amount_in_pence: int, currency: str) -> str:
-    """Pence as a person reads them: 129450 GBP is "£1,294.50". Given."""
+    """Pence as a person reads them: 129450 GBP is "£1,294.50", and a credit of -199 is "-£1.99". Given."""
     symbol = {"GBP": "£", "EUR": "€"}.get(currency, f"{currency} ")
-    return f"{symbol}{amount_in_pence // 100:,}.{amount_in_pence % 100:02d}"
+    # The sign first, then the amount without it. Python's // and % round down, towards minus infinity, so -1 // 100
+    # is -1 and -1 % 100 is 99: formatting -1 pence directly would show "£-1.99" for what is one penny.
+    sign = "-" if amount_in_pence < 0 else ""
+    amount = abs(amount_in_pence)
+    return f"{sign}{symbol}{amount // 100:,}.{amount % 100:02d}"
 
 
 def normalise_ref(ref: str) -> str:
