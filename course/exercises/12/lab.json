@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Read with an explicit schema",
+  "description": "Polars and pandas guess each column's type, and turn invoice number 0007012 into 7012 and the service code NA into a missing value. Read Acme Northern Freight's file with every column as text in both libraries, then cast each value by the contract, keeping every value that does not fit with its reason.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement read_text_polars, read_text_pandas and cast_by_contract in main.py, then run the tests."
+}

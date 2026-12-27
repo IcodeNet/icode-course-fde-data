@@ -1,0 +1,34 @@
+{
+  "_about": "Invented versions of the layout of Acme Northern Freight's invoice files, as acme-logistics agreed them with the carrier. Each version maps a column of the file to a field of the contract, and says from when to when a file landed in that layout is read with it. Times are in UTC; valid_to is the first moment a version no longer applies, and null means it has no end yet. No real company or person.",
+  "id": "northern-invoices",
+  "owner": "Accounts lead, Acme Northern Freight",
+  "versions": [
+    {
+      "version": "v1",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2026-12-15T00:00:00Z",
+      "agreed": "The first layout, agreed when Acme Northern Freight started sending invoice files.",
+      "columns": {
+        "invoice_no": "invoice_no",
+        "line_no": "line_no",
+        "consignment_ref": "consignment_ref",
+        "weight_kg": "weight_kg",
+        "amount": "amount"
+      }
+    },
+    {
+      "version": "v2",
+      "valid_from": "2026-12-01T00:00:00Z",
+      "valid_to": null,
+      "agreed": "Agreed with the accounts lead on 24 November: consignment_ref is renamed shipment_ref, and a new column co2_kg gives each line's carbon dioxide emissions in kilograms. v1 files are still read until 15 December, while the carrier moves over.",
+      "columns": {
+        "invoice_no": "invoice_no",
+        "line_no": "line_no",
+        "shipment_ref": "consignment_ref",
+        "weight_kg": "weight_kg",
+        "amount": "amount",
+        "co2_kg": "co2_kg"
+      }
+    }
+  ]
+}

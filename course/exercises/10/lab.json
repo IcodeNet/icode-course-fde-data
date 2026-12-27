@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Land each file once",
+  "description": "Acme Haulage sends its October invoice file, the same file again under another name, a corrected file under the first name, and the first file once more. Keep a landing area that stores each file's bytes once, under their SHA-256 content hash, with a manifest of each file's hash, size, source, arrival time and version, and say which version to read.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement fingerprint, land and files_to_read in main.py, then run the tests."
+}

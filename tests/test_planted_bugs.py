@@ -137,6 +137,225 @@ PLANTED = [
         "        if key in seen and line.source_file != lines[0].source_file:\n            copies.append(line)\n"
         "        seen.add(key)\n",
     ),
+    (
+        "10",
+        "a file is known by its name, so a corrected file is ignored",
+        "        if entry.sha256 == sha256:\n",
+        "        if entry.sha256 == sha256 or (entry.source, entry.name) == (source, name):\n",
+    ),
+    (
+        "10",
+        "the hash is taken after the CSV is parsed",
+        '    return "sha256:" + hashlib.sha256(data).hexdigest()\n',
+        '    rows = [line.split(",") for line in data.decode().splitlines()]\n'
+        '    return "sha256:" + hashlib.sha256(json.dumps(rows).encode()).hexdigest()\n',
+    ),
+    (
+        "10",
+        "line endings are normalised before hashing",
+        '    return "sha256:" + hashlib.sha256(data).hexdigest()\n',
+        '    return "sha256:" + hashlib.sha256(data.replace(b"\\r\\n", b"\\n")).hexdigest()\n',
+    ),
+    (
+        "10",
+        "a copy under another name is landed again",
+        "        if entry.sha256 == sha256:\n",
+        "        if entry.sha256 == sha256 and entry.name == name:\n",
+    ),
+    (
+        "10",
+        "every version is numbered 1",
+        "    version = 1 + sum(1 for entry in entries if entry.source == source and entry.name == name)\n",
+        "    version = 1\n",
+    ),
+    (
+        "10",
+        "the first version of a name is the one to read",
+        "if key not in latest or entry.version > latest[key].version:",
+        "if key not in latest:",
+    ),
+    (
+        "10",
+        "the last entry is the one to read",
+        "if key not in latest or entry.version > latest[key].version:",
+        "if True:",
+    ),
+    (
+        "12",
+        "type inference is left on in Polars, so leading zeros vanish",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        'return pl.read_csv(path, null_values=[""])',
+    ),
+    (
+        "12",
+        "type inference is left on in pandas, so leading zeros vanish",
+        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
+        'return pd.read_csv(path, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
+    ),
+    (
+        "12",
+        "pandas reads the service code NA as missing",
+        'return pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[""], skip_blank_lines=False)',
+        'return pd.read_csv(path, dtype=str, na_values=[""], skip_blank_lines=False)',
+    ),
+    (
+        "12",
+        "a failed cast becomes a null with no reason",
+        "                failures.append(CastFailure(row=number, column=field.name, value=text, reason=str(error)))\n",
+        "                pass\n",
+    ),
+    (
+        "12",
+        "an empty value is counted as a cast failure",
+        "            if text is None:\n                row[field.name] = None\n                continue\n",
+        "",
+    ),
+    (
+        "12",
+        "a row with a failure is dropped",
+        "        rows.append(row)\n",
+        "        if not any(failure.row == number for failure in failures):\n            rows.append(row)\n",
+    ),
+    (
+        "12",
+        "a value is stripped of its spaces before the cast",
+        "row[field.name] = parse(field.kind, text)",
+        "row[field.name] = parse(field.kind, text.strip())",
+    ),
+    (
+        "14",
+        "a rejected row is dropped with no record",
+        "            quarantine.extend(problems)\n",
+        "",
+    ),
+    (
+        "14",
+        "the counts do not add up: problems are counted, not rows",
+        "            quarantined += 1\n",
+        "            quarantined += len(problems)\n",
+    ),
+    (
+        "14",
+        "an empty optional field breaks the required rule",
+        "            if field.required:\n",
+        "            if True:\n",
+    ),
+    (
+        "14",
+        "a value that does not fit its kind is also checked against its list",
+        'rule="kind", column=field.name, value=text, message=str(error))\n            )\n            continue\n',
+        'rule="kind", column=field.name, value=text, message=str(error))\n            )\n',
+    ),
+    (
+        "14",
+        "a quarantined first row gives up its key",
+        "            else:\n                first_row_of[key] = number\n",
+        "            elif not problems:\n                first_row_of[key] = number\n",
+    ),
+    (
+        "14",
+        "a row with an empty key field is checked for its key",
+        "        if all(value is not None for value in values):\n",
+        "        if True:\n",
+    ),
+    (
+        "14",
+        "accepted rows are kept as text",
+        "            typed = {field.name: cast_value(field, row[field.name]) for field in contract.fields}\n",
+        "            typed = dict(row)\n",
+    ),
+    (
+        "16",
+        "a renamed column is read as a new, empty one",
+        "    renamed = [pl.col(column).alias(field) for column, field in version.columns.items()]\n",
+        "    renamed = [\n"
+        "        (pl.col(column) if column in frame.columns else pl.lit(None, pl.String)).alias(field)\n"
+        "        for column, field in version.columns.items()\n"
+        "    ]\n",
+    ),
+    (
+        "16",
+        "a new version is applied to files landed before it",
+        "if in_force(version, landed_at) and drift(header, version) == Drift(added=[], missing=[])",
+        "if (version.valid_to is None or landed_at < version.valid_to)\n"
+        "        and drift(header, version) == Drift(added=[], missing=[])",
+    ),
+    (
+        "16",
+        "an old version is applied after it ends",
+        "if in_force(version, landed_at) and drift(header, version) == Drift(added=[], missing=[])",
+        "if version.valid_from <= landed_at and drift(header, version) == Drift(added=[], missing=[])",
+    ),
+    (
+        "16",
+        "the version in force reads a file whatever its layout",
+        "if in_force(version, landed_at) and drift(header, version) == Drift(added=[], missing=[])",
+        "if in_force(version, landed_at)",
+    ),
+    (
+        "16",
+        "a new column is ignored",
+        "if in_force(version, landed_at) and drift(header, version) == Drift(added=[], missing=[])",
+        "if in_force(version, landed_at) and not drift(header, version).missing",
+    ),
+    (
+        "16",
+        "when two versions fit, the earlier one wins",
+        "return max(fitting, key=lambda version: version.valid_from, default=None)",
+        "return min(fitting, key=lambda version: version.valid_from, default=None)",
+    ),
+    (
+        "16",
+        "column names are compared without their case",
+        "    added = [name for name in header if name not in version.columns]\n",
+        "    added = [name for name in header if name.lower() not in version.columns]\n",
+    ),
+    (
+        "10",
+        "the manifest is appended to in place, so a crash can leave half a line",
+        '    with temporary.open("w", encoding="utf-8") as file:\n'
+        '        file.write(old + entry.model_dump_json() + "\\n")\n'
+        "        file.flush()\n"
+        "        os.fsync(file.fileno())\n"
+        "    os.replace(temporary, path)\n",
+        '    with path.open("a", encoding="utf-8") as file:\n        file.write(entry.model_dump_json() + "\\n")\n',
+    ),
+    (
+        "12",
+        "a quoted empty field is read as text in Polars",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        "return pl.read_csv(path, infer_schema=False)",
+    ),
+    (
+        "12",
+        "pandas skips a blank line, so its rows are numbered differently",
+        'na_values=[""], skip_blank_lines=False)',
+        'na_values=[""])',
+    ),
+    (
+        "12",
+        "an amount too large for its column is accepted",
+        '        if len(text.lstrip("-").split(".")[0].replace(",", "")) > MONEY_DIGITS:\n',
+        "        if False:\n",
+    ),
+    (
+        "14",
+        "a quoted empty field is read as text, so the required rule misses it",
+        'return pl.read_csv(path, infer_schema=False, null_values=[""])',
+        "return pl.read_csv(path, infer_schema=False)",
+    ),
+    (
+        "14",
+        "keys are compared as written, so a key with a space is a new key",
+        "            key = tuple(key_value(field, row[field.name]) for field in key_fields)\n",
+        '            key = tuple(row[field.name] or "" for field in key_fields)\n',
+    ),
+    (
+        "16",
+        "a landing time with an offset is labelled UTC without converting it",
+        'when = f"{landed_at.astimezone(UTC):%d %B %Y %H:%M} UTC"',
+        'when = f"{landed_at:%d %B %Y %H:%M} UTC"',
+    ),
 ]
 
 

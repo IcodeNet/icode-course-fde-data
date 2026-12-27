@@ -33,8 +33,13 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `01` | 0.1 | Start here: the goal, the terms and the path |
 | `02` | 0.2 | An invoice check that is not evidence yet |
 | `09` | 0.3 | Recap: what we learned (Module 0) |
+| `10` | 1.1 | Land each file once |
+| `12` | 1.2 | Read with an explicit schema |
+| `14` | 1.3 | The contract as code |
+| `16` | 1.4 | Schema drift |
+| `19` | 1.5 | Recap: what we learned (Module 1) |
 
-The free IDs `03`–`08` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 1 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17` and `18` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 2 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 
