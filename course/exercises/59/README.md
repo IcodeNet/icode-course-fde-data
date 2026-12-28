@@ -2,7 +2,7 @@
 
 **The goal of this step:** go back over Module 5, step by step, so that you can say what each step solved, how, and what a team does at work, and can explain to a customer why a detention line can be "waiting for evidence" and how a late event changes a report without hiding the change.
 
-Module 5 reads the stream of delivery events that proves detention charges, for the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor). Step 0.2 shows that events reach acme-logistics late, after the October check ran. After this module, every event is stored once however often it is delivered, counted in the UK month it happened, reported when the contract says the month is complete, added as a correction when it is later than that, and used to back or dispute each detention line. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 5 reads the stream of delivery events that proves detention charges, for the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor). [Step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md) shows that events reach acme-logistics late, after the October check ran. After this module, every event is stored once however often it is delivered, counted in the UK month it happened, reported when the contract says the month is complete, added as a correction when it is later than that, and used to back or dispute each detention line. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 

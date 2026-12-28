@@ -123,6 +123,15 @@ def test_an_event_received_exactly_when_its_month_closes_is_on_time():
     assert state.late == []
 
 
+def test_closed_months_come_in_order_whatever_order_the_events_are_in():
+    events = [
+        event("EV-902", "2026-10-02T09:00:00+01:00", "2026-10-02T09:00:05+01:00"),
+        event("EV-901", "2026-09-02T09:00:00+01:00", "2026-09-02T09:00:05+01:00"),
+    ]
+    state = status(events, at("2026-11-05T00:00:00+00:00"), CONTRACT)
+    assert list(state.closed) == ["2026-09", "2026-10"]
+
+
 def test_a_month_with_only_late_events_is_closed_and_empty():
     events = [event("EV-901", "2026-10-31T23:00:00+00:00", "2026-11-04T00:00:01+00:00")]
     state = status(events, at("2026-11-05T00:00:00+00:00"), CONTRACT)

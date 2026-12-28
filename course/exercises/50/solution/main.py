@@ -83,7 +83,8 @@ class FakeBroker:
 @dataclass
 class FakeConsumer:
     """Plays confluent-kafka's `Consumer`: `poll` gives the next message, or None when there is none yet, and
-    `commit(message=...)` records the message's offset plus 1, "the next message to be consumed". Given."""
+    `commit(message=..., asynchronous=False)` records the message's offset plus 1, "the next message to be
+    consumed", and refuses an asynchronous commit, which this step never makes. Given."""
 
     broker: FakeBroker
     group: str
@@ -103,6 +104,8 @@ class FakeConsumer:
         return message
 
     def commit(self, *, message: Message, asynchronous: Literal[False]) -> Any:
+        if asynchronous is not False:
+            raise ValueError("commit with asynchronous=False, so that the call waits until Kafka has recorded it")
         self.commits += 1
         if self.commits == self.crash_before_commit:
             raise Crash(f"the computer stopped before commit {self.commits}")
