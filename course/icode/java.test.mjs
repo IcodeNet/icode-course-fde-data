@@ -50,6 +50,7 @@ describe("java", () => {
     javaProblem({ env: {}, run: (command, args, given) => ((options = given), java("21")()) });
     expect(JAVA_ANSWER_MS).toBe(10000);
     expect(options.timeout).toBe(10000);
+    expect(options.killSignal).toBe("SIGKILL");
   });
 
   it.skipIf(process.platform === "win32")("names a Java that hangs instead of waiting for it", () => {

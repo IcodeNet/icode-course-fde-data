@@ -188,7 +188,7 @@ def staged_amounts(tmp_path: Path, amount: str) -> list[tuple[object, ...]]:
     lines.write_text(
         LINE_HEADER + f'Acme Euro Transport,INV-1,1,ACM-1,ACM-1,delivery,"{amount}",EUR\n', encoding="utf-8"
     )
-    source = re.compile(r"\{\{\s*source\(\s*['\"]acme['\"]\s*,\s*['\"]lines['\"]\s*\)\s*\}\}")
+    source = re.compile(r"\{\{\s*source\s*\(\s*['\"]acme['\"]\s*,\s*['\"]lines['\"]\s*\)\s*\}\}")
     sql, found = source.subn(f"read_csv({sql_path(lines)}, all_varchar = true)", stg_lines_sql())
     assert found == 1, "stg_lines reads the source with {{ source('acme', 'lines') }}"
     return duckdb.sql(f"select billed_minor from ({sql})").fetchall()
