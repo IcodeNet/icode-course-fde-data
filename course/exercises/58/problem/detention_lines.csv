@@ -1,0 +1,4 @@
+carrier,invoice_no,line_no,consignment_ref,delivered_on,charge,amount,currency
+Acme Haulage,INV-7002,2,ACM-104233,2026-10-14,detention,90.00,GBP
+Acme Haulage,INV-7006,2,ACM-104238,2026-10-21,detention,60.00,GBP
+Acme Haulage,INV-7006,4,ACM-104239,2026-10-29,detention,120.00,GBP

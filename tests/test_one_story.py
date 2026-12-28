@@ -157,3 +157,64 @@ def test_module_4s_steps_read_the_same_files_as_steps_4_1_4_2_and_2_4():
         (row["currency"], int(row["over_kg"]), int(row["up_to_kg"]) if row["up_to_kg"] else None, row["price"])
         for row in rows("44", "rate_tiers.csv")
     ] == [(card["currency"], tier["over_kg"], tier["up_to_kg"], tier["price"]) for tier in card["tiers"]]
+
+
+def events(folder: str, name: str = "events.jsonl") -> list[dict[str, str]]:
+    import json
+
+    lines = (EXERCISES / folder / "solution" / name).read_text(encoding="utf-8").splitlines()
+    return [json.loads(line) for line in lines if line]
+
+
+def test_module_5s_events_hold_step_0_2s_events_with_their_postcodes():
+    module_5 = {event["event_id"]: event for event in events("52")}
+    for event in events("02"):
+        assert {field: module_5[event["event_id"]][field] for field in event} == event
+    for folder in ("54", "56", "58"):
+        assert events(folder) == events("52")
+
+
+def test_step_5_1s_topic_holds_module_5s_events_in_the_order_received_with_ev_003_twice():
+    from datetime import datetime
+
+    topic = events("50", "topic.jsonl")
+    ids = [event["event_id"] for event in topic]
+    assert ids.count("EV-003") == 2 and len(ids) == len(set(ids)) + 1
+    by_id = {event["event_id"]: event for event in events("52")}
+    assert {event["event_id"]: event for event in topic} == by_id
+    received = [datetime.fromisoformat(event["received_time"]) for event in topic]
+    assert received == sorted(received)
+
+
+def test_step_5_4s_first_report_is_what_step_5_3_closes_october_with():
+    import json
+    from datetime import datetime
+
+    watermarks = step("54")
+    [report] = json.loads((EXERCISES / "56" / "solution" / "reported.json").read_text(encoding="utf-8"))["reports"]
+    state = watermarks.status(
+        watermarks.load_events(), datetime.fromisoformat(report["reported_at"]), watermarks.load_contract()
+    )
+    assert state.closed[report["month"]].model_dump() == {"counts": report["counts"], "event_ids": report["event_ids"]}
+    # The moment it was reported is the moment October closes: its end in UK time plus the contract's 72 hours.
+    assert state.watermark == watermarks.bounds("2026-10")[1]
+
+
+def test_step_5_5s_detention_lines_and_terms_are_step_0_2s_and_step_2_5s():
+    import json
+
+    [inv_7002] = [row for row in rows("58", "detention_lines.csv") if row["invoice_no"] == "INV-7002"]
+    [invoiced] = [
+        row
+        for row in rows("02", "invoices.csv")
+        if (row["source_file"], row["invoice_no"], row["line_no"]) == ("acme-haulage-2026-10.csv", "INV-7002", "2")
+    ]
+    assert {field: inv_7002[field] for field in LINE} == {field: invoiced[field] for field in LINE}
+    [shipment] = [row for row in rows("02", "shipments.csv") if row["consignment_ref"] == "ACM-104233"]
+    assert inv_7002["delivered_on"] == shipment["delivered_on"]
+    terms = json.loads((EXERCISES / "58" / "solution" / "detention_terms.json").read_text(encoding="utf-8"))
+    card = json.loads((EXERCISES / "28" / "solution" / "rate_card.json").read_text(encoding="utf-8"))
+    assert [terms[field] for field in ("carrier", "version", "currency")] == [
+        card[field] for field in ("carrier", "version", "currency")
+    ]
+    assert terms["per_hour"] == card["fees"]["detention per hour"]

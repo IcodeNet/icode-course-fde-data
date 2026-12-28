@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Out of order: watermarks",
+  "description": "Decide when a month has all its delivery events: a watermark, the moment up to which every event has arrived, from the 72-hour lateness limit in version 2 of the events contract. Report a month once its end is at or before the watermark, whatever order the events arrive in, and keep the events that arrive after that apart, as late.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement watermark and status in main.py, then run the tests."
+}

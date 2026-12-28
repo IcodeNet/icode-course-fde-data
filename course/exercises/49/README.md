@@ -88,4 +88,4 @@ explanation: >-
 - [dbt's supported data platforms](https://docs.getdbt.com/docs/supported-data-platforms), for the same project on a cloud warehouse
 - [PySpark's documentation](https://spark.apache.org/docs/latest/api/python/), and [Adoptium](https://adoptium.net/) for a free Java runtime
 
-**Next:** Module 5, streams of late and out-of-order events from Kafka, is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 5, streams of late and out-of-order events from Kafka, starts with [step 5.1, a consumer you can restart](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/50/README.md).

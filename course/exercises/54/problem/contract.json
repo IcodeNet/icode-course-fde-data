@@ -1,0 +1,9 @@
+{
+  "_about": "Invented: version 2 of step 0.1's contract for acme-logistics' delivery events, as its owner agreed it. Version 1 had no version, named a key field that was not a field and set no lateness limit. No real company or person.",
+  "id": "delivery-events",
+  "version": "v2",
+  "owner": "Fleet systems lead, acme-logistics",
+  "key": ["event_id"],
+  "fields": ["event_id", "consignment_ref", "kind", "postcode", "event_time", "received_time"],
+  "max_delay_hours": 72
+}
