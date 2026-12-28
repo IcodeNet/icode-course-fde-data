@@ -52,7 +52,7 @@ def test_a_new_file_is_stored_once_under_its_hash(tmp_path: Path):
         "name": "acme-haulage-2026-10.csv",
         "source": "haulage-invoices",
         "sha256": "sha256:" + digits,
-        "size": 295,
+        "size": 681,
         "arrived_at": MONDAY,
         "version": 1,
         "stored_as": f"files/{digits}",
@@ -73,7 +73,7 @@ def test_the_size_is_the_number_of_bytes(tmp_path: Path):
 
 def test_the_same_bytes_under_another_name_are_a_copy(tmp_path: Path):
     first = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
-    again = land(tmp_path, "acme-haulage-2026-10-resent.csv", "haulage-invoices", FIRST, TUESDAY)
+    again = land(tmp_path, "october-copy.csv", "haulage-invoices", FIRST, TUESDAY)
     assert again.outcome == "copy"
     assert again.entry == first.entry
     assert read_manifest(tmp_path) == [first.entry]
@@ -119,7 +119,7 @@ def test_another_name_starts_at_version_1(tmp_path: Path):
 
 def test_the_manifest_is_one_json_line_per_landed_file(tmp_path: Path):
     land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
-    land(tmp_path, "acme-haulage-2026-10-resent.csv", "haulage-invoices", FIRST, TUESDAY)
+    land(tmp_path, "october-copy.csv", "haulage-invoices", FIRST, TUESDAY)
     land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", CORRECTED, THURSDAY)
     assert len((tmp_path / MANIFEST).read_text(encoding="utf-8").splitlines()) == 2
 
@@ -196,18 +196,20 @@ def test_no_entries_means_nothing_to_read():
 # The given arrivals, end to end.
 
 
-def test_the_octobers_arrivals_land_as_two_versions_and_two_copies(tmp_path: Path):
+def test_the_octobers_arrivals_land_as_two_files_a_version_and_a_copy(tmp_path: Path):
     outcomes = [
         land(tmp_path, arrival.name, arrival.source, (HERE / arrival.bytes_in).read_bytes(), arrival.arrived_at).outcome
         for arrival in load_arrivals()
     ]
-    assert outcomes == ["new", "copy", "new version", "copy"]
-    [to_read] = files_to_read(read_manifest(tmp_path))
-    assert (to_read.name, to_read.version) == ("acme-haulage-2026-10.csv", 2)
-    assert (tmp_path / to_read.stored_as).read_bytes() == CORRECTED
+    assert outcomes == ["new", "new", "new version", "copy"]
+    october, resent = files_to_read(read_manifest(tmp_path))
+    assert (october.name, october.version) == ("acme-haulage-2026-10.csv", 2)
+    assert (tmp_path / october.stored_as).read_bytes() == CORRECTED
+    assert (resent.name, resent.version) == ("acme-haulage-2026-10-resent.csv", 1)
+    assert (tmp_path / resent.stored_as).read_bytes() == (HERE / "sent-resent.csv").read_bytes()
 
 
 @pytest.mark.parametrize("name", ["sent-1.csv", "sent-2.csv"])
 def test_the_given_files_have_the_same_size(name: str):
     # The corrected file changes one amount and keeps the same length, so only the hash can tell the two apart.
-    assert len((HERE / name).read_bytes()) == 295
+    assert len((HERE / name).read_bytes()) == 681

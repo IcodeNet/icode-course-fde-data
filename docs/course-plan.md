@@ -100,6 +100,8 @@ Module 1 gives typed rows; step 0.2 shows euros added to pounds. This module mak
 
 ### Module 3 · Deduplication and joins on messy keys (written)
 
+Written: [step 3.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/30/README.md), [step 3.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/32/README.md), [step 3.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/34/README.md), [step 3.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/36/README.md) and [the recap, step 3.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/39/README.md).
+
 Module 2 prices a line once it is matched. Step 0.2's first two findings are still open: lines sent twice, and references that match nothing.
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
