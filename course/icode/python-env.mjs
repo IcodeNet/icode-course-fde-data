@@ -3,8 +3,8 @@
 // Windows) goes first on PATH for every course command (run.mjs, acceptance.mjs).
 //
 //   node icode/python-env.mjs setup       create .venv and install the pinned packages (the track's `setup` script)
-//   node icode/python-env.mjs doctor      check Python, the packages, the uv, ruff and mypy commands, and Ollama, which is
-//                                         optional (the track's `doctor` script)
+//   node icode/python-env.mjs doctor      check Python, the packages, the uv, ruff and mypy commands, and Java (for PySpark)
+//                                         and Ollama, which are optional (the track's `doctor` script)
 //   node icode/python-env.mjs typecheck   mypy in strict mode on every step's solution code, then ruff's lint and format checks
 //   node icode/python-env.mjs repo-tests  the repository's own tests (tests/ at the repository root)
 import { spawnSync } from "node:child_process";
@@ -12,6 +12,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { javaConfig, javaProblem } from "./java.mjs";
 
 export const MIN_PYTHON = [3, 12];
 // The command-line tools that the course uses, as in courses 1, 2 and 5. requirements.lock pins them, and setup installs them
@@ -19,15 +20,20 @@ export const MIN_PYTHON = [3, 12];
 export const TOOLS = ["uv", "ruff", "mypy"];
 // The libraries that the lessons import, by package name and by the name Python imports them as: Pydantic (the shape
 // of every contract, invoice line, event and finding), packaging (version numbers compared as numbers), and Polars and
-// pandas (tables of the rows in the carriers' files, from Module 1), and RapidFuzz (how close two references are,
-// from Module 3). Each module adds the libraries it uses when it is
-// written, and the doctor imports each.
+// pandas (tables of the rows in the carriers' files, from Module 1), RapidFuzz (how close two references are,
+// from Module 3), and DuckDB (SQL inside the program), dbt with its DuckDB adapter (SQL models built into tested tables)
+// and PySpark (Python for Apache Spark, which also needs Java), from Module 4. Each module adds the libraries it uses
+// when it is written, and the doctor imports each.
 export const LIBRARIES = {
   pydantic: "pydantic",
   packaging: "packaging",
   polars: "polars",
   pandas: "pandas",
   rapidfuzz: "rapidfuzz",
+  duckdb: "duckdb",
+  "dbt-core": "dbt",
+  "dbt-duckdb": "dbt.adapters.duckdb",
+  pyspark: "pyspark",
 };
 // Ollama is optional: no test needs it. It runs a free model on this computer for a learner who wants to try the
 // capstone's one model step on a real model, and `npm run local-model` prepares it. 11434 is Ollama's own default port.
@@ -182,6 +188,13 @@ async function doctor() {
       console.error(`FAIL  ${tool} does not run from course/.venv. Run \`npm run setup\`.`);
       failed = true;
     }
+  }
+  // Java is needed only by the steps that run PySpark (`config.java` in package.json), so its absence is a warning.
+  const java = javaConfig(courseRoot);
+  if (java) {
+    const problem = javaProblem({ minVersion: java.minVersion });
+    if (problem === null) console.log(`ok    Java ${java.minVersion} or later runs, for PySpark (\`java -version\`)`);
+    else console.log(`warn  ${problem} Only PySpark's step needs it: its first test fails with this message, and every other step works without it.`);
   }
   // Ollama is optional for the tests and needed only to try a real model for free, so its absence is a warning.
   try {

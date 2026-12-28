@@ -4,14 +4,53 @@ Every case copies a step's solution, plants one bug in its main.py, runs the ste
 them to fail. A planted bug that the tests do not catch is a gap in the specification.
 """
 
+import importlib.util
+import json
 import shutil
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 import pytest
 
-EXERCISES = Path(__file__).resolve().parents[1] / "course" / "exercises"
+COURSE = Path(__file__).resolve().parents[1] / "course"
+EXERCISES = COURSE / "exercises"
+# Steps that run PySpark, which needs Java 17 or later, as `config.java.steps` in course/package.json lists them
+# (`npm test` and `npm run help` read the same list). Without such a Java, their tests fail on the Java check whatever
+# the code holds, so their planted bugs are caught only with one.
+NEEDS_JAVA = set(json.loads((COURSE / "package.json").read_text(encoding="utf-8"))["config"]["java"]["steps"])
+
+
+@cache
+def java_problem() -> str | None:
+    """What step 4.5's own check (`java_problem` in its main.py) says about this computer's Java: None when it is
+    Java 17 or later."""
+    spec = importlib.util.spec_from_file_location("step_48_main", EXERCISES / "48" / "solution" / "main.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    problem: str | None = module.java_problem()
+    return problem
+
+
+# Step 4.4's line key, which four planted bugs replace.
+LINE_KEY_46 = (
+    "    to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/'\n"
+    "        || cast(cast(line_no as integer) as varchar) as line_key,\n"
+)
+# Step 2.1's rule for an amount, matched on the text as written, in DuckDB's SQL (steps 4.3 and 4.4), and the same
+# rule checked only after the commas are removed, which lets 4,35 through as 435.00.
+AMOUNT_CHECK = "when regexp_full_match(amount, '-?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)([.][0-9]{1,2})?')\n"
+STRIPPED_CHECK = "when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')\n"
+# Step 4.5's latest, written with a window: the text that two planted bugs replace.
+LATEST_48 = (
+    '    newest_first = Window.partitionBy("consignment_ref").orderBy(\n'
+    '        F.desc_nulls_last("updated_at"), F.desc_nulls_last("update_no")\n'
+    "    )\n"
+    '    numbered = updates.withColumn("n", F.row_number().over(newest_first))\n'
+    '    return numbered.where(F.col("n") == 1).select("consignment_ref", "customer", "weight_kg", "delivered_on")\n'
+)
 
 # (step, what the bug is, text in the solution's main.py, the text that replaces it)
 PLANTED = [
@@ -803,18 +842,339 @@ PLANTED = [
         " for _, score, index in scored if cleaned[index]]",
         " for _, score, index in scored]",
     ),
+    (
+        "40",
+        "NULL is compared with =, so the unmatched lines vanish",
+        "        WHERE s.consignment_ref IS NULL\n",
+        "        WHERE s.consignment_ref = NULL\n",
+    ),
+    (
+        "40",
+        "NOT IN finds the unmatched lines, so the line whose key is NULL is lost",
+        "        LEFT JOIN shipments AS s ON l.ref_key = s.consignment_ref\n        WHERE s.consignment_ref IS NULL\n",
+        "        WHERE l.ref_key NOT IN (SELECT consignment_ref FROM shipments)\n",
+    ),
+    (
+        "40",
+        "the CSV is written to Parquet with guessed types, so references become numbers and 1.5e3 becomes 1500.0",
+        '            f"COPY (SELECT * FROM read_csv({sql_path(csv_path)}, all_varchar = true))"',
+        '            f"COPY (SELECT * FROM read_csv({sql_path(csv_path)}))"',
+    ),
+    (
+        "40",
+        "the unmatched lines have no ORDER BY, so they come back in whatever order the file holds them",
+        "        WHERE s.consignment_ref IS NULL\n        ORDER BY l.invoice_no, l.line_no\n",
+        "        WHERE s.consignment_ref IS NULL\n",
+    ),
+    (
+        "40",
+        "the Parquet file is written straight under its final name, so a crash leaves a part-written file there",
+        '            f" TO {sql_path(temporary)} (FORMAT parquet)"\n        )\n        con.close()\n'
+        "        os.replace(temporary, target)\n",
+        '            f" TO {sql_path(target)} (FORMAT parquet)"\n        )\n        con.close()\n',
+    ),
+    (
+        "40",
+        "a path is put into the SQL as it is, so a folder with an apostrophe in its name ends the text early",
+        """    return "'" + path.as_posix().replace("'", "''") + "'"\n""",
+        """    return "'" + path.as_posix() + "'"\n""",
+    ),
+    (
+        "40",
+        "the Parquet file is written again every time",
+        "    if not target.exists():\n",
+        "    if True:\n",
+    ),
+    (
+        "40",
+        "the matched lines are added up across currencies",
+        "        SELECT l.currency, SUM(l.minor)",
+        "        SELECT 'GBP' AS currency, SUM(l.minor)",
+    ),
+    (
+        "40",
+        "the view casts every amount, so a third decimal place is rounded instead of refused",
+        "           WHEN regexp_full_match(amount, '-?([0-9]{{1,3}}(,[0-9]{{3}})+|[0-9]+)([.][0-9]{{1,2}})?')\n",
+        "           WHEN true\n",
+    ),
+    (
+        "40",
+        "the view checks the amount after removing its commas, so 4,35 is read as 435.00",
+        "           WHEN regexp_full_match(amount, '-?([0-9]{{1,3}}(,[0-9]{{3}})+|[0-9]+)([.][0-9]{{1,2}})?')\n",
+        "           WHEN regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{{1,2}})?')\n",
+    ),
+    (
+        "42",
+        "the window is ordered by time alone, so a tie lets the kept row change from run to run",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC NULLS LAST\n",
+    ),
+    (
+        "42",
+        "the earliest update is kept instead of the latest",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at ASC, update_no ASC\n",
+    ),
+    (
+        "42",
+        "the largest of each column is kept with GROUP BY and max(), not the latest update",
+        "        SELECT consignment_ref, customer, weight_kg, delivered_on\n"
+        "        FROM (\n"
+        "            SELECT *,\n"
+        "                   ROW_NUMBER() OVER (\n"
+        "                       PARTITION BY consignment_ref ORDER BY updated_at DESC NULLS LAST,"
+        " update_no DESC NULLS LAST\n"
+        "                   ) AS n\n"
+        "            FROM updates\n"
+        "        )\n"
+        "        WHERE n = 1\n",
+        "        SELECT consignment_ref, max(customer), max(weight_kg), max(delivered_on)\n"
+        "        FROM updates\n"
+        "        GROUP BY consignment_ref\n",
+    ),
+    (
+        "42",
+        "an update with no time sorts first, as NULLs do under DESC in PostgreSQL and Snowflake",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC NULLS FIRST, update_no DESC NULLS LAST\n",
+    ),
+    (
+        "42",
+        "NULLS LAST is left out, so where NULLs go first under DESC an update with no time is the latest",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC, update_no DESC\n",
+    ),
+    (
+        "42",
+        "a tie on any earlier time is reported, not only on the latest",
+        "            WHERE (consignment_ref, updated_at) IN (\n"
+        "                SELECT consignment_ref, MAX(updated_at) FROM updates GROUP BY consignment_ref\n"
+        "            )\n"
+        "            GROUP BY consignment_ref\n",
+        "            GROUP BY consignment_ref, updated_at\n",
+    ),
+    (
+        "44",
+        "the mart reads the source directly, so a fix made in staging does not reach it",
+        "from {{ ref('stg_lines') }} as l\n",
+        "from (\n    select carrier, invoice_no, cast(line_no as integer) as line_no, consignment_ref, ref_key, charge,"
+        " currency, cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint) as billed_minor\n"
+        "    from {{ source('acme', 'lines') }}\n) as l\n",
+    ),
+    (
+        "44",
+        "an amount with a third decimal place is rounded by the cast instead of refused",
+        "        " + AMOUNT_CHECK,
+        "        when true\n",
+    ),
+    (
+        "44",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 pence",
+        "        " + AMOUNT_CHECK,
+        "        " + STRIPPED_CHECK,
+    ),
+    (
+        "44",
+        "nulls last is left out, so where NULLs go first under desc an update with no time is the latest",
+        "partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n",
+        "partition by consignment_ref order by updated_at desc, update_no desc\n",
+    ),
+    (
+        "44",
+        "the lines are joined to the shipments with an inner join, so the unmatched lines vanish from the mart",
+        "left join {{ ref('shipments') }} as s\n",
+        "join {{ ref('shipments') }} as s\n",
+    ),
+    (
+        "44",
+        "a weight exactly on a tier's bound is priced in the tier above",
+        "    and s.weight_kg > t.over_kg\n    and (s.weight_kg <= t.up_to_kg or t.up_to_kg is null)\n",
+        "    and s.weight_kg >= t.over_kg\n    and (s.weight_kg < t.up_to_kg or t.up_to_kg is null)\n",
+    ),
+    (
+        "44",
+        "the last tier, which has no upper bound, never matches",
+        "    and (s.weight_kg <= t.up_to_kg or t.up_to_kg is null)\n",
+        "    and s.weight_kg <= t.up_to_kg\n",
+    ),
+    (
+        "44",
+        "the difference is taken as agreed minus billed",
+        "    l.billed_minor - t.price_minor as difference_minor\n",
+        "    t.price_minor - l.billed_minor as difference_minor\n",
+    ),
+    (
+        "44",
+        "a line in euros is priced against a card in pounds",
+        "    and l.currency = t.currency\n",
+        "",
+    ),
+    (
+        "44",
+        "the earliest update of each consignment is kept instead of the latest",
+        "partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n",
+        "partition by consignment_ref order by updated_at asc, update_no asc\n",
+    ),
+    (
+        "44",
+        "the largest of each column is kept with group by and max(), not the latest update",
+        "select consignment_ref, customer, weight_kg, delivered_on\n"
+        "from (\n"
+        "    select\n"
+        "        *,\n"
+        "        row_number() over (\n"
+        "            partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n"
+        "        ) as n\n"
+        "    from {{ ref('stg_shipment_updates') }}\n"
+        ")\n"
+        "where n = 1\n",
+        "select consignment_ref, max(customer) as customer, max(weight_kg) as weight_kg,"
+        " max(delivered_on) as delivered_on\n"
+        "from {{ ref('stg_shipment_updates') }}\n"
+        "group by consignment_ref\n",
+    ),
+    (
+        "46",
+        "the relationship test points at the lines' own key instead of the shipments', so unmatched lines pass",
+        """"arguments": {"to": "ref('shipments')", "field": "consignment_ref"},""",
+        """"arguments": {"to": "ref('stg_lines')", "field": "ref_key"},""",
+    ),
+    (
+        "46",
+        "the key's tests are on the reference as typed, so lines that match once normalised are reported",
+        '                "name": "ref_key",\n',
+        '                "name": "consignment_ref",\n',
+    ),
+    (
+        "46",
+        "the key has no not_null test, so the line with no key passes the relationship test unseen",
+        '                    {"not_null": {"config": {"severity": "warn"}}},\n',
+        "",
+    ),
+    (
+        "46",
+        "the relationship test is an error, so one unmatched line stops the mart",
+        """                            "config": {"severity": "warn"},\n""",
+        """                            "config": {"severity": "error"},\n""",
+    ),
+    (
+        "46",
+        "the line's key has no unique test, so a line sent twice reaches the mart",
+        '{"name": "line_key", "data_tests": ["unique", "not_null"]}',
+        '{"name": "line_key", "data_tests": ["not_null"]}',
+    ),
+    (
+        "46",
+        "the shipments have no unique test, so a consignment with two rows reaches the join",
+        '{"name": "consignment_ref", "data_type": "varchar", "data_tests": ["unique", "not_null"]}',
+        '{"name": "consignment_ref", "data_type": "varchar", "data_tests": ["not_null"]}',
+    ),
+    (
+        "46",
+        "the contract is not enforced, so a weight stored as text is built",
+        '"config": {"contract": {"enforced": True}},',
+        '"config": {"contract": {"enforced": False}},',
+    ),
+    (
+        "46",
+        "a folder is put into the sources' SQL with its apostrophe as it is, so the text ends early",
+        """    folder = data.as_posix().replace("'", "''")  # SQL text in single quotes: each apostrophe doubled\n""",
+        "    folder = data.as_posix()\n",
+    ),
+    (
+        "46",
+        "the carrier is left out of the line's key, so two carriers' INV-7001 line 1 stop the whole month's mart",
+        LINE_KEY_46,
+        "    to_json(nullif(trim(invoice_no), '')) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "the line's key is built from the line number as text, so a line sent again as ' 1' slips past unique",
+        LINE_KEY_46,
+        "    to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/' || line_no"
+        " as line_key,\n",
+    ),
+    (
+        "46",
+        "the key's parts are joined with a bare '/', so Acme/North's INV-1 and Acme's North/INV-1 share one",
+        LINE_KEY_46,
+        "    nullif(trim(carrier), '') || '/' || nullif(trim(invoice_no), '') || '/'"
+        " || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "a part of only spaces is kept as empty text, so a line with no invoice number gets a key and passes not_null",
+        LINE_KEY_46,
+        "    to_json(trim(carrier)) || '/' || to_json(trim(invoice_no)) || '/'"
+        " || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 pence",
+        "        " + AMOUNT_CHECK,
+        "        " + STRIPPED_CHECK,
+    ),
+    (
+        "48",
+        "the latest update is the last row met, which relies on the order Spark does not keep",
+        LATEST_48,
+        '    return updates.groupBy("consignment_ref").agg(\n'
+        '        *(F.last(column).alias(column) for column in ("customer", "weight_kg", "delivered_on"))\n'
+        "    )\n",
+    ),
+    (
+        "48",
+        "the largest of each column is kept with groupBy and F.max, not the latest update",
+        LATEST_48,
+        '    return updates.groupBy("consignment_ref").agg(\n'
+        '        *(F.max(column).alias(column) for column in ("customer", "weight_kg", "delivered_on"))\n'
+        "    )\n",
+    ),
+    (
+        "48",
+        "the rows are collected without an order, so they come back in the order the partitions finish",
+        'frame.orderBy("carrier", "invoice_no", "line_no").collect()',
+        "frame.collect()",
+    ),
+    (
+        "48",
+        "the rows are ordered without the carrier, so two carriers' lines of one invoice number come back in any order",
+        'frame.orderBy("carrier", "invoice_no", "line_no").collect()',
+        'frame.orderBy("invoice_no", "line_no").collect()',
+    ),
+    (
+        "48",
+        "the lines are joined to the shipments with an inner join, so the unmatched lines vanish",
+        'F.col("line.ref_key") == F.col("shipment.consignment_ref"), "left")',
+        'F.col("line.ref_key") == F.col("shipment.consignment_ref"), "inner")',
+    ),
+    (
+        "48",
+        "a weight exactly on a tier's bound also matches the tier above",
+        '(F.col("shipment.weight_kg") > F.col("tier.over_kg"))',
+        '(F.col("shipment.weight_kg") >= F.col("tier.over_kg"))',
+    ),
+    (
+        "48",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 cents",
+        '.when(F.col("amount").rlike(AMOUNT),',
+        '.when(exact.rlike("^-?[0-9]+([.][0-9]{1,2})?$"),',
+    ),
 ]
 
 
 @pytest.mark.parametrize(("step", "bug", "old", "new"), PLANTED, ids=[f"{step}: {bug}" for step, bug, _, _ in PLANTED])
 def test_the_steps_tests_catch_the_planted_bug(step, bug, old, new, tmp_path):
+    if step in NEEDS_JAVA and java_problem() is not None:
+        pytest.skip(f"step {step} runs PySpark: {java_problem()}")
     copy = tmp_path / step
     shutil.copytree(EXERCISES / step / "solution", copy, ignore=shutil.ignore_patterns("__pycache__", ".*"))
     source = (copy / "main.py").read_text(encoding="utf-8")
     assert source.count(old) == 1, f"the text to replace is not in the solution once: {old!r}"
     (copy / "main.py").write_text(source.replace(old, new), encoding="utf-8")
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+        # -x: the first failing test is enough, and the dbt and PySpark steps take seconds per test.
+        [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"],
         cwd=copy,
         capture_output=True,
         text=True,

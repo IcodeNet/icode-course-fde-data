@@ -8,6 +8,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyCourse, scratchDir, stateHashes } from "./scratch.mjs";
 import { useCourseVenv } from "./python-env.mjs";
+import { javaConfig, javaProblem } from "./java.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 // The Python adapter runs `python3 -m pytest`: the course's virtual environment (course/.venv) comes first on PATH.
@@ -76,6 +77,14 @@ for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) process.on(sig
 await copyCourse(root, scratch);
 
 const courseFile = JSON.parse(await readFile(join(root, "course.json"), "utf8"));
+// Steps that run PySpark need Java (`config.java` in package.json). Without it their first test fails with how to
+// install Java and the rest are skipped, in the starter and the solution alike, so on such a computer those steps are
+// checked for exactly that instead: red, with the message, and only that one test failing. With Java, they are checked
+// like every other step. tests/test_planted_bugs.py skips their planted bugs the same way.
+const java = javaConfig(root);
+const missingJava = java ? javaProblem({ minVersion: java.minVersion }) : null;
+const needsJava = new Set(missingJava ? java.steps : []);
+if (missingJava) console.log(`Java: ${missingJava} Checking ${[...needsJava].join(", ")} for that message instead.`);
 const results = [];
 for (const step of steps) {
   const config = await labConfig(root, step.id);
@@ -109,12 +118,21 @@ for (const step of steps) {
     const workspace = await executionWorkspace(scratch, step.id, variant);
     try {
       const result = await testLab(scratch, step.id, { workspaceRoot: workspace.path, timeoutMs: 60000, signal: stop.signal });
-      const expected = variant === "solution" ? "passed" : "failed";
-      const tests = result.output.replace(/\x1b\[[0-9;]*m/g, "").match(/^\d+ (?:passed|failed)[^\n]*|^=+ .*\d+ (?:passed|failed).*$/m);
-      results.push({ id: step.id, variant, status: result.status, exitCode: result.exitCode, tests: tests?.[0]?.trim() });
-      console.log(`${step.id} ${variant}: ${result.status}${tests ? ` (${tests[0].trim()})` : ""}`);
+      const withoutJava = needsJava.has(step.id);
+      const expected = variant === "solution" && !withoutJava ? "passed" : "failed";
+      const output = result.output.replace(/\x1b\[[0-9;]*m/g, "");
+      const tests = output.match(/^\d+ (?:passed|failed)[^\n]*|^=+ .*\d+ (?:passed|failed).*$/m);
+      results.push({ id: step.id, variant, status: result.status, exitCode: result.exitCode, tests: tests?.[0]?.trim(), ...(withoutJava && { needsJava: missingJava }) });
+      console.log(`${step.id} ${variant}: ${result.status}${tests ? ` (${tests[0].trim()})` : ""}${withoutJava ? ", needs Java" : ""}`);
       assert.equal(result.status, expected, `${step.id} ${variant} must have ${expected}:\n${result.output.slice(-3000)}`);
-      if (variant === "problem") assert.match(result.output, /Not implemented/, `${step.id} starter must fail on the unimplemented code, not on setup`);
+      if (withoutJava) {
+        assert.match(output, /adoptium\.net/, `${step.id} ${variant} must say how to install Java when it is missing`);
+        assert.match(output, /\b1 failed\b/, `${step.id} ${variant} must fail only its Java test when Java is missing`);
+        assert.doesNotMatch(output, /\d+ passed/, `${step.id} ${variant} must skip every other test when Java is missing`);
+        assert.match(output, /\b\d+ skipped\b/, `${step.id} ${variant} must skip its other tests when Java is missing`);
+        // A fixture that errors (a Spark session started with no Java, say) must not hide behind "needs Java".
+        assert.doesNotMatch(output, /\b\d+ errors?\b/, `${step.id} ${variant} must have no set-up errors when Java is missing`);
+      } else if (variant === "problem") assert.match(result.output, /Not implemented/, `${step.id} starter must fail on the unimplemented code, not on setup`);
     } finally {
       await workspace.cleanup();
     }

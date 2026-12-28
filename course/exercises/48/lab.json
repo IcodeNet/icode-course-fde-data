@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The same job in PySpark, and when you need it",
+  "description": "Run step 4.3's pricing job in PySpark, in local mode on this computer: the latest update of each consignment with a window and a written order, every line priced by its weight tier, and the rows collected in an order the code asks for, because Spark keeps no row order through a join. The tests compare every row with DuckDB's answer. PySpark needs Java 17 or later; without it, the first test fails with how to install it, and the others are skipped.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement latest, priced and in_order in main.py, then run the tests. If the Java test fails, install Java 17 or later first, as its message says."
+}

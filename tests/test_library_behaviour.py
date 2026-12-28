@@ -142,3 +142,122 @@ def test_rapidfuzz_extract_orders_equal_scores_by_their_place_in_the_list():
 
     found = process.extract("ACM10423", ["ACM104237", "ACM104231"], scorer=fuzz.ratio, limit=None)
     assert [choice for choice, _, _ in found] == ["ACM104237", "ACM104231"]
+
+
+# Module 4: what steps 4.1 and 4.2 say about DuckDB.
+
+NORTHERN = Path(__file__).resolve().parents[1] / "course" / "exercises" / "40" / "solution" / "northern-2026-10.csv"
+
+
+def sql_path(path: Path) -> str:
+    """A path as SQL text in single quotes, each apostrophe doubled, as the Module 4 steps write one."""
+    return "'" + path.as_posix().replace("'", "''") + "'"
+
+
+def test_duckdb_rounds_a_third_decimal_place_in_a_cast_to_two_places_without_a_word():
+    # Steps 4.1, 4.3, 4.4 and 4.5 refuse such an amount before the cast, because the cast does not.
+    import duckdb
+
+    assert duckdb.sql("SELECT CAST(CAST('41.255' AS DECIMAL(12, 2)) * 100 AS BIGINT)").fetchall() == [(4126,)]
+
+
+def test_duckdb_reads_a_time_with_no_offset_in_the_sessions_time_zone():
+    # Steps 4.2 to 4.4 set the time zone to UTC, so such a time is the same moment on every computer.
+    import duckdb
+
+    con = duckdb.connect()
+    con.execute("SET TimeZone = 'Asia/Tokyo'")
+    tokyo = con.execute("SELECT epoch(CAST('2026-10-01T10:00:00' AS TIMESTAMPTZ))").fetchall()
+    con.execute("SET TimeZone = 'UTC'")
+    utc = con.execute("SELECT epoch(CAST('2026-10-01T10:00:00' AS TIMESTAMPTZ))").fetchall()
+    assert utc[0][0] - tokyo[0][0] == 9 * 3600
+
+
+def test_duckdb_puts_nulls_last_under_desc_by_default():
+    # Step 4.2: DuckDB's default; PostgreSQL and Snowflake put them first, so the steps write NULLS LAST.
+    import duckdb
+
+    rows = duckdb.sql("SELECT x FROM (VALUES (1), (NULL), (2)) AS t(x) ORDER BY x DESC").fetchall()
+    assert rows == [(2,), (1,), (None,)]
+
+
+def test_duckdb_compares_null_with_null_as_null_and_not_in_drops_a_null_key():
+    import duckdb
+
+    assert duckdb.sql("SELECT NULL = NULL").fetchall() == [(None,)]
+    assert duckdb.sql("SELECT 1 WHERE NULL NOT IN (SELECT 'ACM-104236')").fetchall() == []
+
+
+def test_duckdb_guesses_number_types_for_acme_northern_freights_file():
+    import duckdb
+
+    types = dict(
+        duckdb.sql(f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM {sql_path(NORTHERN)})").fetchall()
+    )
+    assert (types["weight_kg"], types["consignment_ref"]) == ("DOUBLE", "BIGINT")
+
+
+def test_duckdb_all_varchar_reads_every_column_as_text_and_an_empty_field_as_null():
+    import duckdb
+
+    query = f"SELECT * FROM read_csv({sql_path(NORTHERN)}, all_varchar = true)"
+    assert {kind for _, kind, *_ in duckdb.sql(f"DESCRIBE {query}").fetchall()} == {"VARCHAR"}
+    assert duckdb.sql(f"SELECT weight_kg FROM ({query}) WHERE line_no = '2' AND invoice_no = '0007013'").fetchall() == [
+        (None,)
+    ]
+
+
+def test_duckdb_row_number_settles_a_tie_by_the_order_the_rows_arrive_in():
+    import duckdb
+
+    con = duckdb.connect()
+    con.execute("SET threads = 1")
+    con.execute("CREATE TABLE t AS SELECT * FROM (VALUES ('A', 1, 10, 'x'), ('A', 2, 10, 'y')) v(k, n, ts, val)")
+    con.execute("CREATE TABLE r AS SELECT * FROM t ORDER BY n DESC")
+    query = "SELECT val FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC) AS rn FROM {}) WHERE rn = 1"
+    assert con.execute(query.format("t")).fetchall() != con.execute(query.format("r")).fetchall()
+
+
+# Module 4: what steps 4.3 to 4.5 say about dbt, dbt-duckdb and PySpark.
+
+
+def test_dbt_relationships_test_skips_a_null_key_and_accepted_values_skips_null():
+    # Step 4.4: the relationship test reads only rows whose key is not NULL, and accepted_values compares with NOT IN,
+    # which is never true for NULL. Read from the pinned dbt's own macros.
+    from importlib.resources import files
+
+    macros = files("dbt.include.global_project") / "macros" / "generic_test_sql"
+    relationships = (macros / "relationships.sql").read_text(encoding="utf-8")
+    accepted = (macros / "accepted_values.sql").read_text(encoding="utf-8")
+    assert "where {{ column_name }} is not null" in relationships
+    assert "where parent.to_field is null" in relationships
+    assert "where value_field not in (" in accepted
+
+
+def test_dbt_honours_do_not_track():
+    # Step 4.3: DO_NOT_TRACK=1 switches off dbt's anonymous usage statistics, in the pinned dbt-core's flags.
+    import inspect
+
+    import dbt.cli.flags
+
+    source = inspect.getsource(dbt.cli.flags)
+    assert 'os.getenv("DO_NOT_TRACK", "")' in source
+    assert 'object.__setattr__(self, "SEND_ANONYMOUS_USAGE_STATS", False)' in source
+
+
+def test_spark_4_3_is_built_for_java_17_or_later():
+    # Step 4.5: the class files in PySpark's Spark jars carry class-file version 61, which is Java 17's.
+    import zipfile
+    from importlib.resources import files
+
+    jars = files("pyspark") / "jars"
+    [core] = [path for path in jars.iterdir() if path.name.startswith("spark-core_") and path.name.endswith(".jar")]
+    with zipfile.ZipFile(str(core)) as jar:
+        header = jar.read("org/apache/spark/SparkContext.class")[:8]
+    assert header[:4] == b"\xca\xfe\xba\xbe" and int.from_bytes(header[6:8], "big") == 61
+
+
+def test_pysparks_last_says_it_depends_on_row_order():
+    from pyspark.sql import functions as F
+
+    assert "non-deterministic because its results depends on the order of the\nrows" in (F.last.__doc__ or "")

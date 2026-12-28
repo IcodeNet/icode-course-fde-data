@@ -142,3 +142,18 @@ def test_step_1_1s_arrivals_land_when_step_3_1_says():
         expected.add((arrival["name"], str(versions[arrival["name"]]), arrival["arrived_at"]))
     assert expected <= landed
     assert arrivals[3]["bytes_in"] == arrivals[0]["bytes_in"]
+
+
+def test_module_4s_steps_read_the_same_files_as_steps_4_1_4_2_and_2_4():
+    import json
+
+    for folder in ("44", "46", "48"):
+        assert rows(folder, "lines.csv") == rows("40", "lines.csv")
+        assert rows(folder, "shipment_updates.csv") == rows("42", "shipment_updates.csv")
+        assert rows(folder, "rate_tiers.csv") == rows("44", "rate_tiers.csv")
+    assert rows("44", "shipments.csv") == rows("48", "shipments.csv") == rows("02", "shipments.csv")
+    card = json.loads((EXERCISES / "28" / "solution" / "rate_card.json").read_text(encoding="utf-8"))
+    assert [
+        (row["currency"], int(row["over_kg"]), int(row["up_to_kg"]) if row["up_to_kg"] else None, row["price"])
+        for row in rows("44", "rate_tiers.csv")
+    ] == [(card["currency"], tier["over_kg"], tier["up_to_kg"], tier["price"]) for tier in card["tiers"]]

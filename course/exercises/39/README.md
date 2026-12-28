@@ -88,6 +88,6 @@ explanation: >-
 - [Polars: `DataFrame.join`](https://docs.polars.io/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html), its join strategies, `validate`, `nulls_equal` and `maintain_order`
 - [Office for National Statistics: postal geography](https://www.ons.gov.uk/methodology/geography/ukgeographies/postalgeography), the outward and inward parts of a UK postcode
 - [Python: regular expression syntax](https://docs.python.org/3/library/re.html#regular-expression-syntax), including what `\d` matches in text
-- [RapidFuzz 4.0.1 on PyPI](https://pypi.org/project/rapidfuzz/4.0.1/), the library behind `fuzz.ratio` and `process.extract`, the score and the search step 3.4 uses; `help(fuzz.ratio)` and `help(process.extract)` in the course's Python show their docstrings
+- [RapidFuzz 3.14.7 on PyPI](https://pypi.org/project/rapidfuzz/3.14.7/), the library behind `fuzz.ratio` and `process.extract`, the score and the search step 3.4 uses; `help(fuzz.ratio)` and `help(process.extract)` in the course's Python show their docstrings
 
-**Next:** Module 4 does the same work in SQL with DuckDB, in dbt and in PySpark, and says when each is the right tool. It is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 4 does the same work in SQL with DuckDB, in dbt and in PySpark, and says when each is the right tool, starting with step 4.1.

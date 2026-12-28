@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Window functions: one row per key",
+  "description": "Build acme-logistics' shipments file from its transport system's updates in SQL: number each consignment's updates with ROW_NUMBER in a written order and keep the latest. Two updates share a time, so an order by time alone would let the kept row change from run to run.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement latest and ties in main.py, then run the tests."
+}

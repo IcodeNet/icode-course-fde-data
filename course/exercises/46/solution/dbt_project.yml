@@ -1,0 +1,22 @@
+# Invented: acme-logistics' dbt project for its carriers' invoices, with tests on its tables. The given build() in
+# main.py copies this file into a build folder and writes the models and their tests beside it, in models/.
+name: acme_freight
+version: "1.0.0"
+profile: acme_freight
+model-paths: ["models"]
+
+# Runs with no network: no anonymous usage statistics are sent (DO_NOT_TRACK=1 in build() says the same), and the
+# project uses no packages, so nothing is downloaded.
+flags:
+  send_anonymous_usage_stats: false
+  use_colors: false
+
+models:
+  acme_freight:
+    # Every model is built as a table in the DuckDB file, so the tests can read it after dbt has finished.
+    +materialized: table
+
+data_tests:
+  acme_freight:
+    # Each failing test keeps the rows it found in a table, so a person can see which rows failed and why.
+    +store_failures: true

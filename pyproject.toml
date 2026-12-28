@@ -8,14 +8,18 @@ requires-python = ">=3.12"
 # `npm run setup` installs them into course/.venv, so the learner installs nothing else by hand. Each module adds the
 # libraries it uses when it is written; docs/course-plan.md lists them.
 dependencies = [
+  "dbt-core==1.12.8",
+  "dbt-duckdb==1.12.0",
+  "duckdb==2.0.1",
   "mypy==2.5.0",
   "packaging==26.4",
   "pandas==3.1.2",
   "pandas-stubs==3.1.2.261202",
   "polars==2.2.0",
   "pydantic==2.14.4",
+  "pyspark==4.3.0",
   "pytest==9.2.0",
-  "rapidfuzz==4.0.1",
+  "rapidfuzz==3.14.7",
   "ruff==0.17.8",
   "uv==0.14.0",
 ]

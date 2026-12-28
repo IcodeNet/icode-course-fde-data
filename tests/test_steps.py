@@ -37,6 +37,11 @@ LEARNER_FUNCTIONS = {
     "32": {"normalise_ref", "normalise_postcode", "normalise_carrier", "add_keys"},
     "34": {"relationship", "join_lines"},
     "36": {"candidates", "decide"},
+    "40": {"unmatched", "matched_totals", "to_parquet"},
+    "42": {"latest", "ties"},
+    "44": {"stg_lines_sql", "shipments_sql", "priced_lines_sql"},
+    "46": {"line_tests", "shipments_contract"},
+    "48": {"latest", "priced", "in_order"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.
@@ -365,3 +370,30 @@ def test_every_given_json_file_says_it_is_invented(step):
     for path in sorted((EXERCISES / step / "problem").glob("*.json")):
         about = json.loads(path.read_text(encoding="utf-8")).get("_about", "")
         assert about.startswith("Invented"), f"{step}: {path.name} has no _about note that starts 'Invented'"
+
+
+DBT_STEPS = sorted(path.parent.parent.name for path in EXERCISES.glob("*/solution/dbt_project.yml"))
+
+
+def test_the_dbt_steps_are_the_ones_the_plan_names():
+    assert DBT_STEPS == ["44", "46"]
+
+
+@pytest.mark.parametrize("step", DBT_STEPS)
+def test_every_dbt_project_runs_offline_with_its_profile_in_the_step(step):
+    # No usage statistics are sent, no packages are downloaded, and the profile is the step's own file, which names a
+    # local DuckDB file: no host, no password, nothing in the learner's home folder.
+    for variant in ("problem", "solution"):
+        folder = EXERCISES / step / variant
+        project = (folder / "dbt_project.yml").read_text(encoding="utf-8")
+        assert "send_anonymous_usage_stats: false" in project
+        assert not (folder / "packages.yml").exists() and not (folder / "dependencies.yml").exists()
+        settings = [
+            line.split(":")[0].strip()
+            for line in (folder / "profiles.yml").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        assert "type" in settings and "path" in settings
+        assert not {"host", "port", "user", "password"} & set(settings), settings
+        main = (folder / "main.py").read_text(encoding="utf-8")
+        assert '"--profiles-dir", str(HERE)' in main and '"DO_NOT_TRACK": "1"' in main
