@@ -1,0 +1,16 @@
+consignment_ref,update_no,updated_at,status,customer,weight_kg,delivered_on
+ACM-104231,1,2026-10-01T09:00:00Z,booked,acme-garden-supplies,800,
+ACM-104232,2,2026-10-02T11:30:00Z,booked,acme-garden-supplies,750,
+ACM-104231,3,2026-10-06T09:41:00Z,delivered,acme-garden-supplies,820,2026-10-06
+ACM-104232,4,2026-10-09T14:05:00Z,delivered,acme-garden-supplies,760,2026-10-09
+ACM-104233,5,2026-10-10T08:20:00Z,booked,acme-builders-merchants,2300,
+ACM-104233,6,2026-10-14T15:10:00Z,delivered,acme-builders-merchants,2350,2026-10-14
+ACM-104233,7,2026-10-14T15:10:00Z,re-weighed,acme-builders-merchants,2400,2026-10-14
+ACM-104234,8,2026-10-15T10:00:00Z,booked,acme-builders-merchants,600,
+ACM-104234,9,2026-10-20T13:25:00Z,delivered,acme-builders-merchants,610,2026-10-20
+ACM-104236,10,2026-10-27T16:45:00Z,booked,acme-wine-importers,500,
+ACM-104235,11,2026-10-28T09:15:00Z,booked,acme-wine-importers,640,
+ACM-104236,12,2026-10-30T12:00:00Z,delivered,acme-wine-importers,530,2026-10-30
+ACM-104235,13,2026-10-31T22:12:00Z,delivered,acme-wine-importers,640,2026-10-31
+ACM-104237,14,2026-10-31T08:00:00Z,booked,acme-garden-supplies,900,
+ACM-104237,15,2026-11-01T10:30:00Z,delivered,acme-garden-supplies,900,2026-11-01

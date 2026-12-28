@@ -37,6 +37,8 @@ LEARNER_FUNCTIONS = {
     "32": {"normalise_ref", "normalise_postcode", "normalise_carrier", "add_keys"},
     "34": {"relationship", "join_lines"},
     "36": {"candidates", "decide"},
+    "40": {"unmatched", "matched_totals", "to_parquet"},
+    "42": {"latest", "ties"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.

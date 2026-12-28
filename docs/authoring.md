@@ -49,8 +49,11 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `34` | 3.3 | Joins that do not multiply money |
 | `36` | 3.4 | Near matches, with a person to decide |
 | `39` | 3.5 | Recap: what we learned (Module 3) |
+| `40` | 4.1 | SQL over the files with DuckDB, and Parquet |
+| `42` | 4.2 | Window functions: one row per key |
+| `49` | 4.3 | Recap: what we learned (Module 4) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37` and `38` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 4 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41` and `43` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of the rest of Module 4 (`44`, `46` and `48`) and of Modules 5 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

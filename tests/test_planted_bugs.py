@@ -803,6 +803,57 @@ PLANTED = [
         " for _, score, index in scored if cleaned[index]]",
         " for _, score, index in scored]",
     ),
+    (
+        "40",
+        "NULL is compared with =, so the unmatched lines vanish",
+        "        WHERE s.consignment_ref IS NULL\n",
+        "        WHERE s.consignment_ref = NULL\n",
+    ),
+    (
+        "40",
+        "NOT IN finds the unmatched lines, so the line whose key is NULL is lost",
+        "        LEFT JOIN shipments AS s ON l.ref_key = s.consignment_ref\n        WHERE s.consignment_ref IS NULL\n",
+        "        WHERE l.ref_key NOT IN (SELECT consignment_ref FROM shipments)\n",
+    ),
+    (
+        "40",
+        "the CSV is written to Parquet with guessed types, so references become numbers and 1.5e3 becomes 1500.0",
+        "            f\"COPY (SELECT * FROM read_csv('{csv_path.as_posix()}', all_varchar = true))\"",
+        "            f\"COPY (SELECT * FROM read_csv('{csv_path.as_posix()}'))\"",
+    ),
+    (
+        "40",
+        "the Parquet file is written again every time",
+        "    if not target.exists():\n",
+        "    if True:\n",
+    ),
+    (
+        "40",
+        "the matched lines are added up across currencies",
+        "        SELECT l.currency, SUM(l.minor)",
+        "        SELECT 'GBP' AS currency, SUM(l.minor)",
+    ),
+    (
+        "42",
+        "the window is ordered by time alone, so a tie lets the kept row change from run to run",
+        "ORDER BY updated_at DESC, update_no DESC) AS n",
+        "ORDER BY updated_at DESC) AS n",
+    ),
+    (
+        "42",
+        "the earliest update is kept instead of the latest",
+        "ORDER BY updated_at DESC, update_no DESC) AS n",
+        "ORDER BY updated_at ASC, update_no ASC) AS n",
+    ),
+    (
+        "42",
+        "a tie on any earlier time is reported, not only on the latest",
+        "            WHERE (consignment_ref, updated_at) IN (\n"
+        "                SELECT consignment_ref, MAX(updated_at) FROM updates GROUP BY consignment_ref\n"
+        "            )\n"
+        "            GROUP BY consignment_ref\n",
+        "            GROUP BY consignment_ref, updated_at\n",
+    ),
 ]
 
 

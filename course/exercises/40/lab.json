@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "SQL over the files with DuckDB, and Parquet",
+  "description": "Ask step 3.3's questions in SQL with DuckDB, inside the program: which lines match no shipment, a missing key included, and what the matched lines add up to per currency. The tests check that the answers are Polars' answers. Then keep a landed CSV once as Parquet, every column as text.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement unmatched, matched_totals and to_parquet in main.py, then run the tests."
+}

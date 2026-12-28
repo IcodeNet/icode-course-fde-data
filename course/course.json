@@ -176,6 +176,33 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-04-sql-dbt-spark",
+      "title": "Module 4 · SQL, dbt and PySpark",
+      "exercises": [
+        {
+          "id": "duckdb-and-parquet",
+          "title": "SQL over the files with DuckDB, and Parquet",
+          "steps": [
+            "40"
+          ]
+        },
+        {
+          "id": "window-functions",
+          "title": "Window functions: one row per key",
+          "steps": [
+            "42"
+          ]
+        },
+        {
+          "id": "module-04-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "49"
+          ]
+        }
+      ]
     }
   ]
 }

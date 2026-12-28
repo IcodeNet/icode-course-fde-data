@@ -142,3 +142,45 @@ def test_rapidfuzz_extract_orders_equal_scores_by_their_place_in_the_list():
 
     found = process.extract("ACM10423", ["ACM104237", "ACM104231"], scorer=fuzz.ratio, limit=None)
     assert [choice for choice, _, _ in found] == ["ACM104237", "ACM104231"]
+
+
+# Module 4: what steps 4.1 and 4.2 say about DuckDB.
+
+NORTHERN = Path(__file__).resolve().parents[1] / "course" / "exercises" / "40" / "solution" / "northern-2026-10.csv"
+
+
+def test_duckdb_compares_null_with_null_as_null_and_not_in_drops_a_null_key():
+    import duckdb
+
+    assert duckdb.sql("SELECT NULL = NULL").fetchall() == [(None,)]
+    assert duckdb.sql("SELECT 1 WHERE NULL NOT IN (SELECT 'ACM-104236')").fetchall() == []
+
+
+def test_duckdb_guesses_number_types_for_acme_northern_freights_file():
+    import duckdb
+
+    types = dict(
+        duckdb.sql(f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM '{NORTHERN.as_posix()}')").fetchall()
+    )
+    assert (types["weight_kg"], types["consignment_ref"]) == ("DOUBLE", "BIGINT")
+
+
+def test_duckdb_all_varchar_reads_every_column_as_text_and_an_empty_field_as_null():
+    import duckdb
+
+    query = f"SELECT * FROM read_csv('{NORTHERN.as_posix()}', all_varchar = true)"
+    assert {kind for _, kind, *_ in duckdb.sql(f"DESCRIBE {query}").fetchall()} == {"VARCHAR"}
+    assert duckdb.sql(f"SELECT weight_kg FROM ({query}) WHERE line_no = '2' AND invoice_no = '0007013'").fetchall() == [
+        (None,)
+    ]
+
+
+def test_duckdb_row_number_settles_a_tie_by_the_order_the_rows_arrive_in():
+    import duckdb
+
+    con = duckdb.connect()
+    con.execute("SET threads = 1")
+    con.execute("CREATE TABLE t AS SELECT * FROM (VALUES ('A', 1, 10, 'x'), ('A', 2, 10, 'y')) v(k, n, ts, val)")
+    con.execute("CREATE TABLE r AS SELECT * FROM t ORDER BY n DESC")
+    query = "SELECT val FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC) AS rn FROM {}) WHERE rn = 1"
+    assert con.execute(query.format("t")).fetchall() != con.execute(query.format("r")).fetchall()

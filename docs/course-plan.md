@@ -1,6 +1,6 @@
 # Course plan: Data pipelines for AI
 
-Course 6 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md). Modules 0 to 3 are written; Modules 4 to 8 are coming soon, one PR each.
+Course 6 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md). Modules 0 to 3 are written, and so are steps 4.1 and 4.2 of Module 4; the rest of Module 4 and Modules 5 to 8 are coming soon.
 
 **What we set out to build, and why.** The capstone builds the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio. Shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand against rate cards and delivery records. The auditor checks every line, works out the exact overcharge, and gives a person the evidence to approve or dispute it. A learner who finishes the course can show an employer or a customer a working pipeline that joins messy batch files and a stream of events into numbers a finance team trusts, with every number traced to its source.
 
@@ -110,14 +110,14 @@ Module 2 prices a line once it is matched. Step 0.2's first two findings are sti
 | 3.4 | `36` | Near matches, with a person to decide | Similarity scores for references that nearly match (a letter O for a zero); a threshold; matches above a money limit (one per currency) always sent to a person; ties never settled by order; the review queue as a table | rapidfuzz | A near match accepted automatically on a large charge; two candidates with the same score settled by order; tied candidates left in the order given; a line exactly at the limit matched automatically; a large credit matched automatically; the money limit checked before a tie; references that clean to the same text scored once, so their order decides; the money limit applied to lines in pounds only; a reference scoring exactly the threshold left out; an empty reference scored, so it matches an empty one at 100 |
 | 3.5 | `39` | Recap: what we learned | | | |
 
-### Module 4 · SQL, dbt and PySpark
+### Module 4 · SQL, dbt and PySpark (steps 4.1 and 4.2 written)
 
 Modules 1 to 3 work in Python with Polars. A customer's data team often works in SQL, with dbt, or on Spark. This module does the same work there, and says when each is the right tool.
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
 |---|---|---|---|---|---|
-| 4.1 | `40` | SQL over the files with DuckDB, and Parquet | The landed files queried in SQL in the process, with the same answers as Polars, checked by tests; each landed CSV written once as Parquet, a columnar file (each column stored together, with its type), and why that is smaller and faster to scan | duckdb | `NULL` compared with `=`, so unmatched lines vanish; a reference column written to Parquet as a number, so leading zeros vanish |
-| 4.2 | `42` | Window functions: one row per key | `ROW_NUMBER` over a key, ordered by a written rule, to keep the right version of each line | duckdb | An order with ties, so the kept row changes from run to run |
+| 4.1 | `40` | SQL over the files with DuckDB, and Parquet | The landed files queried in SQL in the process, with the same answers as Polars, checked by tests; each landed CSV written once as Parquet, a columnar file (each column stored together, with its type), every column as text, named by its fingerprint; why it is smaller and faster to scan on large files, and not on a file of seven rows | duckdb | `NULL` compared with `=`, so unmatched lines vanish; `NOT IN`, so the line whose key is `NULL` is lost; the CSV written to Parquet with guessed types, so references become numbers and `1.5e3` becomes 1500.0; the Parquet file written again every time; the matched lines added up across currencies |
+| 4.2 | `42` | Window functions: one row per key | `ROW_NUMBER` over a key, ordered by a written rule, to keep the right version of each row: the shipments file built from the transport system's updates, the same in either load order, and the ties that time alone cannot settle | duckdb | An order with ties, so the kept row changes from run to run; the earliest update kept; a tie on any earlier time reported |
 | 4.3 | `44` | Models in dbt: staging, then marts | A dbt project on DuckDB: staging models per source, then the invoice lines priced and matched; `ref` builds the order | dbt-core, dbt-duckdb | A mart that reads a source directly, so a staging fix does not reach it |
 | 4.4 | `46` | Tests and contracts in dbt | `unique`, `not_null`, `relationships` and `accepted_values` tests, and a model contract that refuses a column of the wrong type | dbt-core, dbt-duckdb | A relationship test on the wrong column, so unmatched lines pass |
 | 4.5 | `48` | The same job in PySpark, and when you need it | The pricing job in PySpark in local mode, run in CI (GitHub's Ubuntu runners have a Java runtime), with the same answers; what changes with data spread over many machines, and why this customer does not need it yet | pyspark | A join that relies on row order, which Spark does not keep |
@@ -246,7 +246,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 | 1 | polars 2.2.0, pandas 3.1.2, and pandas-stubs 3.1.2.261202 (pandas' type hints, so that `mypy --strict` checks code that uses pandas) |
 | 2 | none |
 | 3 | rapidfuzz 4.0.1 |
-| 4 | duckdb, dbt-core, dbt-duckdb, pyspark |
+| 4 | duckdb 2.0.1; dbt-core, dbt-duckdb and pyspark with steps 4.3 to 4.5 |
 | 5 | a Kafka client (to check) |
 | 6 and 7 | none |
 | 8 | anthropic and httpx2, at course 2's pins |

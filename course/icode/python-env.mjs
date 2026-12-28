@@ -19,8 +19,8 @@ export const MIN_PYTHON = [3, 12];
 export const TOOLS = ["uv", "ruff", "mypy"];
 // The libraries that the lessons import, by package name and by the name Python imports them as: Pydantic (the shape
 // of every contract, invoice line, event and finding), packaging (version numbers compared as numbers), and Polars and
-// pandas (tables of the rows in the carriers' files, from Module 1), and RapidFuzz (how close two references are,
-// from Module 3). Each module adds the libraries it uses when it is
+// pandas (tables of the rows in the carriers' files, from Module 1), RapidFuzz (how close two references are,
+// from Module 3), and DuckDB (SQL inside the program, from Module 4). Each module adds the libraries it uses when it is
 // written, and the doctor imports each.
 export const LIBRARIES = {
   pydantic: "pydantic",
@@ -28,6 +28,7 @@ export const LIBRARIES = {
   polars: "polars",
   pandas: "pandas",
   rapidfuzz: "rapidfuzz",
+  duckdb: "duckdb",
 };
 // Ollama is optional: no test needs it. It runs a free model on this computer for a learner who wants to try the
 // capstone's one model step on a real model, and `npm run local-model` prepares it. 11434 is Ollama's own default port.
