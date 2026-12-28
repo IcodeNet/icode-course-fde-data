@@ -97,4 +97,4 @@ explanation: >-
 - [European Central Bank: euro reference exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html), an example of published daily rates
 - [Course 1, step 3.1](https://github.com/IcodeNet/icode-course-fde-python/blob/main/course/exercises/30/README.md), one test run over many cases, as step 2.1 checks every amount from £0.01 to £10.00
 
-**Next:** Module 3 removes copies, keeps corrections and credit notes, joins invoice lines to shipments on references written many ways, and sends near matches to a person. It is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 3 removes copies, keeps corrections and credit notes, joins invoice lines to shipments on references written many ways, and sends near matches to a person, starting with step 3.1.

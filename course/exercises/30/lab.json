@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Copies and corrections",
+  "description": "Acme Haulage's October lines landed in four files: the invoice file, a re-sent file, a corrected version and a credit note. Remove the copies by key and content, let a later version of the same file correct a line, hold every other disagreement for a person, and keep the credit note as a line of its own.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement mark_copies and resolve in main.py, then run the tests."
+}

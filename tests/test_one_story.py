@@ -72,3 +72,45 @@ def test_step_1_1s_corrected_file_bills_that_line_at_the_cards_price():
         [row] = [row for row in csv.DictReader(file) if (row["invoice_no"], row["line_no"]) == ("INV-7002", "1")]
     assert row["amount"] == "1,104.50"
     assert step("28").tier_for(step("28").load_card(), 2400).price == "1104.50"
+
+
+def rows(folder: str, name: str) -> list[dict[str, str]]:
+    with (EXERCISES / folder / "solution" / name).open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+LINE = ("carrier", "invoice_no", "line_no", "consignment_ref", "charge", "amount", "currency")
+
+
+def test_step_3_1_lands_step_0_2s_files_and_step_1_1s_correction():
+    landed = rows("30", "landed.csv")
+    invoices = rows("02", "invoices.csv")
+    for name in ("acme-haulage-2026-10.csv", "acme-haulage-2026-10-resent.csv"):
+        first = [tuple(row[f] for f in LINE) for row in landed if row["file"] == name and row["version"] == "1"]
+        assert first == [tuple(row[f] for f in LINE) for row in invoices if row["source_file"] == name]
+    version_1 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "1"]
+    version_2 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "2"]
+    changed = [
+        (old, new)
+        for old, new in zip(version_1, version_2, strict=True)
+        if old != {**new, "version": "1", "landed_at": old["landed_at"]}
+    ]
+    [(old, new)] = changed
+    assert (old["invoice_no"], old["line_no"]) == ("INV-7002", "1")
+    assert [field for field in LINE if old[field] != new[field]] == ["amount"]
+    [corrected] = [row for row in rows("10", "sent-2.csv") if (row["invoice_no"], row["line_no"]) == ("INV-7002", "1")]
+    assert tuple(new[field] for field in LINE) == tuple(corrected[field] for field in LINE)
+
+
+def test_module_3s_steps_hand_each_other_the_same_lines():
+    kept = step("30").resolve(step("30").load_rows()).kept
+    assert [tuple(str(getattr(row, f)) for f in LINE) for row in kept] == [
+        tuple(row[f] for f in LINE) for row in rows("32", "lines.csv")
+    ]
+    assert rows("34", "lines.csv") == rows("32", "lines.csv")
+    assert rows("34", "shipments.csv") == rows("02", "shipments.csv") == rows("36", "shipments.csv")
+    joining = step("34")
+    unmatched = joining.join_lines(joining.load_lines(), joining.load_shipments()).unmatched
+    assert [tuple(str(row[f]) for f in LINE) for row in unmatched.iter_rows(named=True)] == [
+        tuple(row[f] for f in LINE) for row in rows("36", "unmatched.csv")
+    ]

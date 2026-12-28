@@ -568,6 +568,241 @@ PLANTED = [
         "        if line.quantity != 1:\n",
         "        if False:\n",
     ),
+    (
+        "30",
+        "the latest file wins over a correction",
+        "        elif later_version:\n",
+        "        elif True:\n",
+    ),
+    (
+        "30",
+        "a credit note is dropped as a copy, because copies are found by consignment and charge",
+        "    return frame.with_columns(copy=~pl.struct(KEY + CONTENT).is_first_distinct())",
+        '    return frame.with_columns(copy=~pl.struct(["carrier", "consignment_ref", "charge"]).is_first_distinct())',
+    ),
+    (
+        "30",
+        "the amount is compared as the carrier wrote it, so 1204.50 is not a copy of 1,204.50",
+        'CONTENT = ["consignment_ref", "charge", "minor", "currency"]',
+        'CONTENT = ["consignment_ref", "charge", "amount", "currency"]',
+    ),
+    (
+        "30",
+        "the currency is left out of the content",
+        'CONTENT = ["consignment_ref", "charge", "minor", "currency"]',
+        'CONTENT = ["consignment_ref", "charge", "minor"]',
+    ),
+    (
+        "30",
+        "the last copy is kept and the first one marked",
+        "    return frame.with_columns(copy=~pl.struct(KEY + CONTENT).is_first_distinct())",
+        "    return frame.with_columns(copy=~pl.struct(KEY + CONTENT).is_last_distinct())",
+    ),
+    (
+        "30",
+        "a disagreement is settled by keeping the first row",
+        "            held_keys.add(row.key)\n            del current[row.key]\n",
+        "            pass\n",
+    ),
+    (
+        "30",
+        "a correction is accepted from any file with a higher version",
+        "        later_version = line is not None and row.file == line.file and row.version > line.version\n",
+        "        later_version = line is not None and row.version > line.version\n",
+    ),
+    (
+        "30",
+        "the totals add pounds and euros together",
+        "        sums[row.currency] = sums.get(row.currency, 0) + row.minor",
+        '        sums["GBP"] = sums.get("GBP", 0) + row.minor',
+    ),
+    (
+        "32",
+        "the rule changes a letter O to a zero, so a reference with a typing mistake becomes a real one",
+        '    match = REFERENCE.fullmatch(SEPARATORS.sub("", written.upper()))',
+        '    match = REFERENCE.fullmatch(SEPARATORS.sub("", written.upper()).replace("O", "0"))',
+    ),
+    (
+        "32",
+        "the normalised reference replaces the reference as written",
+        "        KeyedLine(line=line, ref_key=normalise_ref(line.consignment_ref),"
+        " carrier_key=normalise_carrier(line.carrier))",
+        "        KeyedLine(\n"
+        '            line=line.model_copy(update={"consignment_ref": normalise_ref(line.consignment_ref) or ""}),\n'
+        "            ref_key=normalise_ref(line.consignment_ref),\n"
+        "            carrier_key=normalise_carrier(line.carrier),\n"
+        "        )",
+    ),
+    (
+        "32",
+        "every character that is not a letter or a digit is removed, not only separators",
+        'SEPARATORS = re.compile(r"[\\s\\-/.]")',
+        'SEPARATORS = re.compile(r"[^A-Za-z0-9]")',
+    ),
+    (
+        "32",
+        "digits are matched with \\d, so digits from another script pass",
+        'REFERENCE = re.compile(r"(?:ACM)?([0-9]{6})")',
+        'REFERENCE = re.compile(r"(?:ACM)?(\\d{6})")',
+    ),
+    (
+        "32",
+        "a reference of any length is accepted",
+        'REFERENCE = re.compile(r"(?:ACM)?([0-9]{6})")',
+        'REFERENCE = re.compile(r"(?:ACM)?([0-9]+)")',
+    ),
+    (
+        "32",
+        "a postcode's spaces are removed and not put back",
+        '    return f"{match.group(1)} {match.group(2)}" if match else None',
+        '    return f"{match.group(1)}{match.group(2)}" if match else None',
+    ),
+    (
+        "32",
+        "a carrier is taken from the start of the name",
+        "    return CARRIERS.get(name)",
+        "    return next((value for key, value in CARRIERS.items() if name.startswith(key)), None)",
+    ),
+    (
+        "32",
+        "a carrier name is compared without its case removed",
+        '    name = LEGAL_FORM.sub("", " ".join(written.lower().split()))',
+        '    name = LEGAL_FORM.sub("", " ".join(written.split()))',
+    ),
+    (
+        "34",
+        "a many-to-many join is allowed, so a charge is counted twice",
+        '    if kind not in ("one to one", "many to one"):\n',
+        '    if kind == "one to many":\n',
+    ),
+    (
+        "34",
+        "unmatched lines are dropped, as an inner join drops them",
+        '    unmatched = lines.join(other, on="ref_key", how="anti", maintain_order="left")',
+        "    unmatched = lines.clear()",
+    ),
+    (
+        "34",
+        "missing keys are counted as a repeated key",
+        "        keys = frame.get_column(on).drop_nulls()\n",
+        "        keys = frame.get_column(on)\n",
+    ),
+    (
+        "34",
+        "the totals are not checked after the join",
+        "    if rows_after != lines.height or after != before:\n",
+        "    if False:\n",
+    ),
+    (
+        "34",
+        "only the lines' own side is counted for the relationship",
+        '    return f"{sides[0]} to {sides[1]}"  # type: ignore[return-value]',
+        '    return f"{sides[0]} to one"  # type: ignore[return-value]',
+    ),
+    (
+        "34",
+        "the matched lines are sorted by key instead of kept in the lines' order",
+        '    matched = lines.join(other.drop("consignment_ref", strict=False), on="ref_key", how="inner",'
+        ' maintain_order="left")',
+        '    matched = lines.join(other.drop("consignment_ref", strict=False), on="ref_key", how="inner")'
+        '.sort("ref_key")',
+    ),
+    (
+        "36",
+        "a near match is accepted automatically on a large charge",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "two candidates with the same score are settled by order",
+        "    if len(best) > 1:\n",
+        "    if False:\n",
+    ),
+    (
+        "36",
+        "candidates with the same score keep the order of the references given",
+        "    return sorted(found, key=lambda candidate: (-candidate.score, candidate.ref))",
+        "    return found",
+    ),
+    (
+        "36",
+        "a line exactly at the money limit is matched automatically",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        "    if abs(minor) > LIMITS[line.currency]:\n",
+    ),
+    (
+        "36",
+        "a large credit is matched automatically, because its amount is below zero",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        "    if minor >= LIMITS[line.currency]:\n",
+    ),
+    (
+        "36",
+        "the money limit is checked before a tie",
+        "    if len(best) > 1:\n",
+        "    if len(best) > 1 and abs(minor) < LIMITS[line.currency]:\n",
+    ),
+    (
+        "36",
+        "references that clean to the same text are scored once, so the order of the references decides",
+        "    found = [Candidate(ref=refs[index], score=round(score, PLACES)) for _, score, index in scored"
+        " if cleaned[index]]",
+        "    by_text = {text: ref for text, ref in zip(cleaned, refs, strict=True) if text}\n"
+        "    found = [\n"
+        "        Candidate(ref=by_text[cleaned[index]], score=round(score, PLACES))\n"
+        "        for _, score, index in scored\n"
+        "        if cleaned[index]\n"
+        "    ]",
+    ),
+    (
+        "30",
+        "the content leaves out the charge and the reference, so another line with the same amount is dropped",
+        'CONTENT = ["consignment_ref", "charge", "minor", "currency"]',
+        'CONTENT = ["minor", "currency"]',
+    ),
+    (
+        "30",
+        "a later version that goes back to an earlier amount is treated as a copy",
+        "            if line is not None and later_version and content(row) != content(line):\n",
+        "            if False:\n",
+    ),
+    (
+        "30",
+        "the corrections of a held line are still reported",
+        "    corrections = [correction for correction in corrections if correction.by.key not in held_keys]\n",
+        "",
+    ),
+    (
+        "30",
+        "the copies of a held row are held too",
+        "    held = [row for row in rows if row.key in held_keys and row.position not in copy_positions]",
+        "    held = [row for row in rows if row.key in held_keys]",
+    ),
+    (
+        "32",
+        "a legal-form word is removed anywhere in the name, not only at its end",
+        'LEGAL_FORM = re.compile(r"\\s+(?:ltd\\.?|limited)$")',
+        'LEGAL_FORM = re.compile(r"\\s+(?:ltd\\.?|limited)")',
+    ),
+    (
+        "36",
+        "the money limit is applied to lines in pounds only",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        '    if line.currency == "GBP" and abs(minor) >= LIMITS["GBP"]:\n',
+    ),
+    (
+        "36",
+        "a reference scoring exactly the threshold is left out",
+        "    scored = process.extract(query, cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)",
+        "    scored = process.extract(query, cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD + 1e-9)",
+    ),
+    (
+        "36",
+        "an empty reference is scored, so it matches an empty reference at 100",
+        " for _, score, index in scored if cleaned[index]]",
+        " for _, score, index in scored]",
+    ),
 ]
 
 

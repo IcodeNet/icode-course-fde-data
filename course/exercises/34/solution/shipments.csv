@@ -1,0 +1,8 @@
+consignment_ref,customer,weight_kg,delivered_on
+ACM-104231,acme-garden-supplies,820,2026-10-06
+ACM-104232,acme-garden-supplies,760,2026-10-09
+ACM-104233,acme-builders-merchants,2400,2026-10-14
+ACM-104234,acme-builders-merchants,610,2026-10-20
+ACM-104235,acme-wine-importers,640,2026-10-31
+ACM-104236,acme-wine-importers,530,2026-10-30
+ACM-104237,acme-garden-supplies,900,2026-11-01
