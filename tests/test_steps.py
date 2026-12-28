@@ -159,6 +159,15 @@ def test_starter_and_solution_differ_only_inside_the_functions_to_write(step):
     assert given("problem") == given("solution")
 
 
+@pytest.mark.parametrize("step", HANDS_ON)
+def test_every_hands_on_step_has_its_own_pytest_ini(step):
+    # Without its own config, pytest in a step's folder would take the repository's pyproject.toml settings instead.
+    for variant in ("problem", "solution"):
+        ini = EXERCISES / step / variant / "pytest.ini"
+        assert ini.is_file(), f"{step}/{variant} has no pytest.ini"
+        assert ini.read_text(encoding="utf-8").splitlines()[:2] == ["[pytest]", "addopts = --tb=short"], ini
+
+
 def test_every_file_in_a_step_is_under_the_size_limit():
     for path in EXERCISES.rglob("*"):
         if path.is_file() and not any(part.startswith((".", "__")) for part in path.relative_to(EXERCISES).parts):

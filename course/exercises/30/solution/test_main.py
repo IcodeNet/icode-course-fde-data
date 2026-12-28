@@ -179,3 +179,40 @@ def test_two_corrections_in_a_row_keep_the_last_version():
 def test_nothing_landed_comes_to_nothing():
     result = resolve([])
     assert (result.kept, result.copies, result.held, result.totals) == ([], [], [], [])
+
+
+def test_the_same_amount_for_another_consignment_is_held_not_dropped():
+    result = resolve([row(1), row(2, file="statement.csv", ref="ACM-2")])
+    assert result.copies == [] and result.kept == []
+    assert [(r.file, r.consignment_ref) for r in result.held] == [(MAIN, "ACM-1"), ("statement.csv", "ACM-2")]
+
+
+def test_the_same_amount_for_another_charge_is_held_not_dropped():
+    result = resolve([row(1), row(2, file="statement.csv", charge="detention")])
+    assert result.copies == [] and result.kept == []
+    assert [r.charge for r in result.held] == ["delivery", "detention"]
+
+
+def test_a_later_version_that_goes_back_to_an_earlier_amount_is_held():
+    # Version 2 corrects the line; version 3 of the same file puts back version 1's amount: a correction undone.
+    result = resolve([row(1), row(2, version=2, minor=9000), row(3, version=3)])
+    assert result.kept == [] and result.copies == [] and result.corrections == []
+    assert [(r.version, r.minor) for r in result.held] == [(1, 10000), (2, 9000), (3, 10000)]
+
+
+def test_a_later_version_that_repeats_the_current_amount_is_a_copy():
+    result = resolve([row(1), row(2, version=2, minor=9000), row(3, version=3, minor=9000)])
+    assert [(r.minor, r.version) for r in result.kept] == [(9000, 2)]
+    assert where(result.copies) == [("INV-1", 1, MAIN, 3)]
+
+
+def test_a_held_line_has_no_correction_reported():
+    result = resolve([row(1), row(2, version=2, minor=9000), row(3, file="statement.csv", minor=8000)])
+    assert result.kept == [] and result.corrections == []
+    assert [r.position for r in result.held] == [1, 2, 3]
+
+
+def test_a_copy_of_a_held_row_is_not_held_twice():
+    result = resolve([row(1), row(2, file="statement.csv", minor=9000), row(3, file=RESENT)])
+    assert [r.position for r in result.held] == [1, 2]
+    assert [r.position for r in result.copies] == [3]

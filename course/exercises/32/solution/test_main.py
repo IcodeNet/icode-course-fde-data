@@ -50,6 +50,8 @@ CARRIERS = {
     "Acme Euro Transport Limited": "Acme Euro Transport",
     "Acme Freight": None,
     "Acme Haulage (North)": None,
+    # "Ltd" counts only at the end of a name.
+    "Acme Ltd Haulage": None,
     "": None,
 }
 

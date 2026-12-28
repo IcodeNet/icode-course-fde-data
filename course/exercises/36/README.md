@@ -20,7 +20,9 @@ What the score cannot do is tell a typing mistake from another shipment. `ACM-10
 |---|---|---|
 | A **threshold**: a real reference is a candidate only if it scores at least this | 85.0 | One wrong character in a nine-character reference scores 88.9; two score 77.8, which is too far to be the same reference |
 | **No tie**: the best score must belong to one candidate only | | Two equally close references are two possible shipments, and only a person can choose |
-| A **money limit**: a line of at least this much, billed or credited, always goes to a person | £100.00 | A wrong match on a large charge costs more than the minutes a person spends checking it |
+| A **money limit**: a line of at least this much, billed or credited, always goes to a person | £100.00 for a line in pounds, €100.00 for a line in euros | A wrong match on a large charge costs more than the minutes a person spends checking it. Finance agreed one limit per currency, so an amount is compared in its own currency, never converted, and the limit does not move with the exchange rate |
+
+A reference that is empty once cleaned is never a candidate: two empty strings score 100, and an empty reference names no shipment.
 
 A line is matched automatically only when it has candidates, its best score is not shared, and its amount is below the limit. Otherwise it goes to a person with the first reason that applies, in that order.
 
@@ -91,7 +93,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds the `Line`, `Candidate` and `Review` models, the loaders, `to_minor`, `money`, `clean`, the rules (`THRESHOLD`, `LIMIT_MINOR`, `PLACES`) and `queue`, which turns the reviews for a person into a table. Write two functions, and read `test_main.py` first:
+`main.py` holds the `Line`, `Candidate` and `Review` models, the loaders, `to_minor`, `money`, `clean`, the rules (`THRESHOLD`, `LIMITS`, `PLACES`) and `queue`, which turns the reviews for a person into a table. Write two functions, and read `test_main.py` first:
 
 - `candidates(written, refs)` returns every real reference that scores at least the threshold, best first, with ties in the order of the reference.
 - `decide(line, refs)` matches the line automatically only when nothing makes it unsafe, and otherwise gives the reason it goes to a person.

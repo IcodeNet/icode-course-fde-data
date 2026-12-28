@@ -571,7 +571,7 @@ PLANTED = [
     (
         "30",
         "the latest file wins over a correction",
-        "        elif row.file == line.file and row.version > line.version:\n",
+        "        elif later_version:\n",
         "        elif True:\n",
     ),
     (
@@ -607,8 +607,8 @@ PLANTED = [
     (
         "30",
         "a correction is accepted from any file with a higher version",
-        "        elif row.file == line.file and row.version > line.version:\n",
-        "        elif row.version > line.version:\n",
+        "        later_version = line is not None and row.file == line.file and row.version > line.version\n",
+        "        later_version = line is not None and row.version > line.version\n",
     ),
     (
         "30",
@@ -710,7 +710,7 @@ PLANTED = [
     (
         "36",
         "a near match is accepted automatically on a large charge",
-        "    if abs(minor) >= LIMIT_MINOR:\n",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
         "    if False:\n",
     ),
     (
@@ -728,31 +728,80 @@ PLANTED = [
     (
         "36",
         "a line exactly at the money limit is matched automatically",
-        "    if abs(minor) >= LIMIT_MINOR:\n",
-        "    if abs(minor) > LIMIT_MINOR:\n",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        "    if abs(minor) > LIMITS[line.currency]:\n",
     ),
     (
         "36",
         "a large credit is matched automatically, because its amount is below zero",
-        "    if abs(minor) >= LIMIT_MINOR:\n",
-        "    if minor >= LIMIT_MINOR:\n",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        "    if minor >= LIMITS[line.currency]:\n",
     ),
     (
         "36",
         "the money limit is checked before a tie",
         "    if len(best) > 1:\n",
-        "    if len(best) > 1 and abs(minor) < LIMIT_MINOR:\n",
+        "    if len(best) > 1 and abs(minor) < LIMITS[line.currency]:\n",
     ),
     (
         "36",
         "references that clean to the same text are scored once, so the order of the references decides",
-        "    cleaned = [clean(ref) for ref in refs]\n"
-        "    scored = process.extract(clean(written), cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)\n"
-        "    found = [Candidate(ref=refs[index], score=round(score, PLACES)) for _, score, index in scored]",
-        "    by_text = {clean(ref): ref for ref in refs}\n"
-        "    scored = process.extract(clean(written), list(by_text), scorer=fuzz.ratio, limit=None,"
-        " score_cutoff=THRESHOLD)\n"
-        "    found = [Candidate(ref=by_text[text], score=round(score, PLACES)) for text, score, _ in scored]",
+        "    found = [Candidate(ref=refs[index], score=round(score, PLACES)) for _, score, index in scored"
+        " if cleaned[index]]",
+        "    by_text = {text: ref for text, ref in zip(cleaned, refs, strict=True) if text}\n"
+        "    found = [\n"
+        "        Candidate(ref=by_text[cleaned[index]], score=round(score, PLACES))\n"
+        "        for _, score, index in scored\n"
+        "        if cleaned[index]\n"
+        "    ]",
+    ),
+    (
+        "30",
+        "the content leaves out the charge and the reference, so another line with the same amount is dropped",
+        'CONTENT = ["consignment_ref", "charge", "minor", "currency"]',
+        'CONTENT = ["minor", "currency"]',
+    ),
+    (
+        "30",
+        "a later version that goes back to an earlier amount is treated as a copy",
+        "            if line is not None and later_version and content(row) != content(line):\n",
+        "            if False:\n",
+    ),
+    (
+        "30",
+        "the corrections of a held line are still reported",
+        "    corrections = [correction for correction in corrections if correction.by.key not in held_keys]\n",
+        "",
+    ),
+    (
+        "30",
+        "the copies of a held row are held too",
+        "    held = [row for row in rows if row.key in held_keys and row.position not in copy_positions]",
+        "    held = [row for row in rows if row.key in held_keys]",
+    ),
+    (
+        "32",
+        "a legal-form word is removed anywhere in the name, not only at its end",
+        'LEGAL_FORM = re.compile(r"\\s+(?:ltd\\.?|limited)$")',
+        'LEGAL_FORM = re.compile(r"\\s+(?:ltd\\.?|limited)")',
+    ),
+    (
+        "36",
+        "the money limit is applied to lines in pounds only",
+        "    if abs(minor) >= LIMITS[line.currency]:\n",
+        '    if line.currency == "GBP" and abs(minor) >= LIMITS["GBP"]:\n',
+    ),
+    (
+        "36",
+        "a reference scoring exactly the threshold is left out",
+        "    scored = process.extract(query, cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)",
+        "    scored = process.extract(query, cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD + 1e-9)",
+    ),
+    (
+        "36",
+        "an empty reference is scored, so it matches an empty reference at 100",
+        " for _, score, index in scored if cleaned[index]]",
+        " for _, score, index in scored]",
     ),
 ]
 

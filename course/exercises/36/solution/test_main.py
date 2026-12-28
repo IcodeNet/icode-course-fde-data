@@ -2,14 +2,16 @@
 code."""
 
 import pytest
+from rapidfuzz import fuzz
 
+import main
 from main import Candidate, Line, candidates, decide, load_lines, load_refs, queue
 
 REFS = load_refs()
 LINES = {line.invoice_no: line for line in load_lines()}
 
 
-def line(ref: str, amount: str = "45.00", charge: str = "tail lift") -> Line:
+def line(ref: str, amount: str = "45.00", charge: str = "tail lift", currency: str = "GBP") -> Line:
     return Line(
         carrier="Acme Haulage",
         invoice_no="INV-1",
@@ -17,7 +19,7 @@ def line(ref: str, amount: str = "45.00", charge: str = "tail lift") -> Line:
         consignment_ref=ref,
         charge=charge,
         amount=amount,
-        currency="GBP",
+        currency=currency,
     )
 
 
@@ -154,3 +156,23 @@ def test_a_line_matched_automatically_is_not_in_the_queue():
 def test_every_review_keeps_its_candidates_as_evidence(ref):
     review = decide(line(ref, amount="500.00"), REFS)
     assert review.candidates == candidates(ref, REFS)
+
+
+def test_a_reference_scoring_exactly_the_threshold_is_a_candidate(monkeypatch):
+    monkeypatch.setattr(main, "THRESHOLD", fuzz.ratio("ACM1O4236", "ACM104236"))
+    assert candidates("ACM-1O4236", REFS) == [Candidate(ref="ACM-104236", score=88.9)]
+
+
+def test_a_euro_line_is_held_to_the_euro_limit():
+    review = decide(line("ACM-1O4236", amount="100.00", currency="EUR"), REFS)
+    assert review.decision == "for a person"
+    assert review.reason == "€100.00 is at or above the €100.00 limit for an automatic match"
+    assert decide(line("ACM-1O4236", amount="99.99", currency="EUR"), REFS).decision == "matched automatically"
+    assert decide(line("ACM-1O4236", amount="-150.00", currency="EUR"), REFS).decision == "for a person"
+
+
+def test_an_empty_reference_has_no_candidates():
+    assert candidates("", REFS) == []
+    assert candidates(" - ", ["", "ACM-104236"]) == []
+    assert candidates("ACM-104236", ["", "ACM-104236"]) == [Candidate(ref="ACM-104236", score=100.0)]
+    assert decide(line(""), ["", "ACM-104236"]).decision == "for a person"

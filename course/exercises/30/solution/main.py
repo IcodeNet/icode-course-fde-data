@@ -122,6 +122,11 @@ def from_frame(frame: pl.DataFrame) -> list[Row]:
     return [Row.model_validate({name: row[name] for name in Row.model_fields}) for row in frame.iter_rows(named=True)]
 
 
+def content(row: "Row") -> tuple[object, ...]:
+    """A row's CONTENT, as one value to compare. Given."""
+    return tuple(getattr(row, name) for name in CONTENT)
+
+
 class Correction(BaseModel):
     """A line in a later version of a file that replaces the same line in an earlier version. Given."""
 
@@ -141,8 +146,8 @@ class Resolution(BaseModel):
     # Rows that repeat an earlier row's key and content, in landing order.
     copies: list[Row]
     corrections: list[Correction]
-    # Every row of a line whose rows disagree in a way the rule does not settle, in landing order. A person decides;
-    # until then the line is in neither `kept` nor the totals.
+    # Every row of a line whose rows disagree in a way the rule does not settle, except its copies, in landing order.
+    # A person decides; until then the line is in neither `kept`, `corrections` nor the totals.
     held: list[Row]
     # The kept lines added up, one total per currency, in alphabetical order of the currency code.
     totals: list[Money]
@@ -161,30 +166,42 @@ def mark_copies(frame: pl.DataFrame) -> pl.DataFrame:
 def resolve(rows: list[Row]) -> Resolution:
     """Copies removed, corrections applied by the written rule, disagreements held, credit notes kept.
 
-    `rows` come in landing order. Copies are the rows `mark_copies` marks. Then, for the rows that are left, in
-    landing order:
+    `rows` come in landing order, and `mark_copies` marks the copies. Then, for every row, in landing order:
 
     - the first row with a key is the line;
     - a later row with the same key, from the same file name and a higher version, is a correction: it replaces the
       line, and the pair is recorded in `corrections`;
-    - any other later row with the same key (another file, or the same version) is a disagreement: the line and every
-      row with its key go to `held`, and the line leaves `kept`.
+    - a later version of the same file that goes back to content the line had before (a row `mark_copies` marks)
+      undoes a correction: it is not a copy, and the line is held;
+    - any other later row with the same key and other content (another file, or the same version) is a disagreement,
+      and the line is held;
+    - any other copy is a copy.
 
-    A credit note has its own key (CN-…), so it is a line of its own, kept with its negative amount; it never deletes
-    the line it credits. `totals` adds the kept lines' pence per currency, never across currencies.
+    A held line leaves `kept`; every row of it except its copies goes to `held`, and its corrections leave
+    `corrections`, because no amount was kept for it. A credit note has its own key (CN-…), so it is a line of its
+    own, kept with its negative amount; it never deletes the line it credits. `totals` adds the kept lines' pence per
+    currency, never across currencies.
     """
     marked = mark_copies(to_frame(rows))
-    copies = from_frame(marked.filter(pl.col("copy")))
     current: dict[tuple[str, str, int], Row] = {}
     held_keys: set[tuple[str, str, int]] = set()
     corrections: list[Correction] = []
-    for row in from_frame(marked.filter(~pl.col("copy"))):
+    copies: list[Row] = []
+    for row, is_copy in zip(from_frame(marked), marked.get_column("copy").to_list(), strict=True):
+        line = current.get(row.key)
+        later_version = line is not None and row.file == line.file and row.version > line.version
+        if is_copy:
+            if line is not None and later_version and content(row) != content(line):
+                held_keys.add(row.key)
+                del current[row.key]
+            else:
+                copies.append(row)
+            continue
         if row.key in held_keys:
             continue
-        line = current.get(row.key)
         if line is None:
             current[row.key] = row
-        elif row.file == line.file and row.version > line.version:
+        elif later_version:
             corrections.append(Correction(replaced=line, by=row))
             current[row.key] = row
         else:
@@ -192,6 +209,7 @@ def resolve(rows: list[Row]) -> Resolution:
             del current[row.key]
     copy_positions = {row.position for row in copies}
     held = [row for row in rows if row.key in held_keys and row.position not in copy_positions]
+    corrections = [correction for correction in corrections if correction.by.key not in held_keys]
     first_landed: dict[tuple[str, str, int], int] = {}
     for row in rows:
         first_landed.setdefault(row.key, row.position)

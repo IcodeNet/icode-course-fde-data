@@ -1,10 +1,10 @@
 """Step 3.2: write each consignment reference, postcode and carrier name one way, beside the way it was written.
 
-Acme Haulage writes acme-logistics' references as ACM-104231, acm 104232 and 104234; postcodes arrive as LE11 9ZY,
-le119zy and " LE11  9ZY "; and one carrier is "Acme Haulage", "ACME HAULAGE" and "Acme Haulage Ltd.". A join on the
-text as written matches none of them. This step writes each one way with rules tested on every variant seen, keeps
-the original beside the normalised key, and gives no key at all to a value that only looks close, such as ACM-1O4236
-with a letter O. Every value is invented. Run it with `python main.py`.
+Acme Haulage writes shipment ACM-104232 as ACM-104232, acm 104232 and 104232; postcodes arrive as LE11 9ZY, le119zy
+and " LE11  9ZY "; and one carrier is "Acme Haulage", "ACME HAULAGE" and "Acme Haulage Ltd.". A join on the text as
+written matches only the first spelling of each and misses the others. This step writes each one way with rules
+tested on every variant seen, keeps the original beside the normalised key, and gives no key at all to a value that
+only looks close, such as ACM-1O4236 with a letter O. Every value is invented. Run it with `python main.py`.
 """
 
 import csv

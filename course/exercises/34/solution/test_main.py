@@ -92,7 +92,8 @@ def test_eleven_of_octobers_lines_match_a_shipment():
         "ACM-104237",
         "ACM-104236",
     ]
-    assert "customer" in joined.matched.columns and "delivered_on" in joined.matched.columns
+    # The shipment's reference as written is left out: the line's own is the one the carrier sent.
+    assert joined.matched.columns == [*LINES.columns, "customer", "weight_kg", "delivered_on"]
 
 
 def test_a_matched_line_keeps_its_reference_as_written():

@@ -4,7 +4,7 @@
 
 Step 3.1 leaves 13 lines, each once. To price a line, it must be joined to its shipment, and the join compares the consignment reference on both sides. Acme Haulage writes acme-logistics' references in its own ways: shipment ACM-104232 arrives as `ACM-104232`, `acm 104232` or `104232`. Postcodes and carrier names arrive just as varied. A join on the text as written matches only the spelling that is already acme-logistics' own, and misses every other, and the lines quietly go unchecked, which is step 0.2's second finding.
 
-Step 0.2's `normalise_ref` showed the idea in one line: letters and digits only, in capitals, with `ACM` in front of a reference of digits only. This step makes it a set of rules a team can trust, for three kinds of key. `variants.json` holds every way each was written in October's files (invented): 15 references, 12 postcodes and 12 carrier names, including the ones that must **not** be turned into a key.
+Step 0.2's `normalise_ref` showed the idea in one line: letters and digits only, in capitals, with `ACM` in front of a reference of digits only. This step makes it a set of rules a team can trust, for three kinds of key. `variants.json` holds every way each was written in October's files (invented): 15 references, 12 postcodes and 13 carrier names, including the ones that must **not** be turned into a key.
 
 ## Theory
 
@@ -26,7 +26,7 @@ A value that does not fit gets **no key** (`None`), never a guess.
 
 **Digits means 0 to 9.** In Python, `\d` in a pattern for text matches any character that Unicode calls a decimal digit, including Arabic-Indic digits such as `١٠٤٢٣١` ([Python's `re` documentation](https://docs.python.org/3/library/re.html#regular-expression-syntax)). No carrier's system means those as an acme-logistics reference, so the rule writes `[0-9]`.
 
-**A carrier name is looked up, not guessed.** "Acme Freight" and "Acme Haulage (North)" both start like a carrier, and neither is one. A rule that takes the closest name would put another company's invoice on Acme Haulage's account. A name that is not on the list gets no key, and someone adds it to the list (and to the tests) once they know which carrier it is.
+**A carrier name is looked up, not guessed.** "Acme Freight" and "Acme Haulage (North)" both start like a carrier, and neither is one. "Ltd" is removed only at the end of a name, so "Acme Ltd Haulage" is not Acme Haulage either. A rule that takes the closest name would put another company's invoice on Acme Haulage's account. A name that is not on the list gets no key, and someone adds it to the list (and to the tests) once they know which carrier it is.
 
 **Every variant seen has a test.** The tests hold the expected key of every value in `variants.json`, and the first test fails if the file and the tests list different values. When a new month brings a new way of writing a reference, it is added to both, and the rule is changed only if the new test needs it. That is how a normalisation rule stays safe: each change is checked against every variant it has ever met.
 

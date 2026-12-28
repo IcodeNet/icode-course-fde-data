@@ -27,8 +27,11 @@ SYMBOLS = {"GBP": "£", "EUR": "€"}
 # acme-logistics' rules for near matches, agreed with finance:
 # a score is out of 100 (rapidfuzz's fuzz.ratio); a reference scoring at least this is a candidate.
 THRESHOLD = 85.0
-# A line of at least £100.00 (10,000 pence), billed or credited, always goes to a person, however close the match.
-LIMIT_MINOR = 10_000
+# A line at or above its currency's limit, billed or credited, always goes to a person, however close the match.
+# Finance agreed one limit per currency: £100.00 (10,000 pence) for a line in pounds and €100.00 (10,000 cents) for a
+# line in euros. An amount is compared in its own currency and never converted, so the limit does not move with the
+# exchange rate, and pence are never compared with cents.
+LIMITS = {"GBP": 10_000, "EUR": 10_000}
 # Scores are rounded to this many decimal places before they are compared, so two equally close references tie.
 PLACES = 1
 
@@ -111,7 +114,8 @@ def candidates(written: str, refs: list[str]) -> list[Candidate]:
     The score is rapidfuzz's `fuzz.ratio` of the two references after `clean`. It is compared with THRESHOLD as it
     is, then rounded to PLACES decimal places.
     Each reference in `refs` is scored on its own, even when two clean to the same text. Candidates with the same
-    score come in alphabetical order of the reference, never in the order of `refs`.
+    score come in alphabetical order of the reference, never in the order of `refs`. A reference that is empty once
+    cleaned is never a candidate, because two empty strings score 100, so an empty `written` has none either.
     """
     raise NotImplementedError("Not implemented: candidates")
 
@@ -124,8 +128,8 @@ def decide(line: Line, refs: list[str]) -> Review:
     - no candidate: "no reference scores <THRESHOLD> or more";
     - two or more candidates share the best score: "<refs> share the best score, <score>", the refs comma-separated
       in the candidates' order;
-    - the amount, billed or credited, is at least LIMIT_MINOR: "<amount> is at or above the <limit> limit for an
-      automatic match", both written by `money`.
+    - the amount, billed or credited, is at least its currency's limit in LIMITS: "<amount> is at or above the
+      <limit> limit for an automatic match", both written by `money` in the line's currency.
 
     Otherwise it is matched automatically to the best candidate: "<ref> scores <score>, the only best match". Scores
     are written with PLACES decimal places, such as 88.9; the threshold as 85.0.
