@@ -114,3 +114,17 @@ def test_module_3s_steps_hand_each_other_the_same_lines():
     assert [tuple(str(row[f]) for f in LINE) for row in unmatched.iter_rows(named=True)] == [
         tuple(row[f] for f in LINE) for row in rows("36", "unmatched.csv")
     ]
+
+
+def test_step_1_1_lands_the_same_files_as_steps_0_2_and_3_1():
+    invoices, landed = rows("02", "invoices.csv"), rows("30", "landed.csv")
+
+    def lines(source: list[dict[str, str]]) -> list[tuple[str, ...]]:
+        return [tuple(row[field] for field in LINE) for row in source]
+
+    october = [row for row in invoices if row["source_file"] == "acme-haulage-2026-10.csv"]
+    resent = [row for row in invoices if row["source_file"] == "acme-haulage-2026-10-resent.csv"]
+    version_2 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "2"]
+    assert lines(rows("10", "sent-1.csv")) == lines(october)
+    assert lines(rows("10", "sent-resent.csv")) == lines(resent)
+    assert lines(rows("10", "sent-2.csv")) == lines(version_2)

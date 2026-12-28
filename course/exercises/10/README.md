@@ -11,15 +11,15 @@ October at acme-logistics, in the order the files reached the landing area (`arr
 | When | File name | What it is |
 |---|---|---|
 | 2 November, 08:14 | `acme-haulage-2026-10.csv` | October's invoice file |
-| 3 November, 09:02 | `acme-haulage-2026-10-resent.csv` | The same file, sent again after an email bounced |
+| 3 November, 09:02 | `acme-haulage-2026-10-resent.csv` | A second file: INV-7002 lines 1 and 2 again, and a new invoice, INV-7005, as step 0.2 shows |
 | 5 November, 16:40 | `acme-haulage-2026-10.csv` | A corrected file: one amount changed from £1,204.50 to £1,104.50 |
 | 6 November, 07:55 | `acme-haulage-2026-10.csv` | The first file again, from an old draft in the carrier's outbox |
 
-Two of the four arrivals are copies, and one is a correction with the same name as the file it corrects. The names cannot tell them apart. The bytes can.
+One of the four arrivals is a copy under a name already landed, one is a correction with the same name as the file it corrects, and one is a new file whose name says "resent" though its bytes are new. The names cannot tell them apart. The bytes can.
 
 ## Theory
 
-**Know a file by its bytes, not its name.** A carrier chooses its file names, and the same name can hold different contents (the correction) while different names hold the same contents (the resent file). A **content hash** is a short fingerprint computed from every byte of a file: the same bytes always give the same hash, and changing a single byte gives a completely different one. [SHA-256](https://docs.python.org/3/library/hashlib.html), from Python's `hashlib`, gives 64 hexadecimal digits (0 to 9 and a to f). We write it as `sha256:` and the digits, so anyone reading the manifest knows which hash it is. Two files with the same SHA-256 hash can be treated as the same file: nobody has ever found two different files that share one.
+**Know a file by its bytes, not its name.** A carrier chooses its file names, and the same name can hold different contents (the correction) or the same contents again (the old draft), while a name that says "resent" can hold bytes never seen before. A **content hash** is a short fingerprint computed from every byte of a file: the same bytes always give the same hash, and changing a single byte gives a completely different one. [SHA-256](https://docs.python.org/3/library/hashlib.html), from Python's `hashlib`, gives 64 hexadecimal digits (0 to 9 and a to f). We write it as `sha256:` and the digits, so anyone reading the manifest knows which hash it is. Two files with the same SHA-256 hash can be treated as the same file: nobody has ever found two different files that share one.
 
 **Hash the bytes as they arrived, before parsing.** It is tempting to read the CSV first and hash the rows, so that a file saved with Windows line endings (`\r\n` instead of `\n`) counts as the same file. Don't. The landing area keeps exactly what the source sent, so that a dispute months later can be settled with the original file, and the hash is the proof that it is the original. A hash taken after parsing depends on the parser: change the CSV reader and every hash changes, and two files that differ in quoting or in a trailing space look the same. Whether two different files hold the same rows is a question for Module 3, which removes copies of rows by their key.
 
@@ -39,9 +39,9 @@ The bytes are stored under their hash, so the same bytes can only ever be stored
 
 **Three outcomes for an arrival.**
 
-- **New:** bytes never seen, under a name never seen. Store them, add an entry with version 1.
+- **New:** bytes never seen, under a name never seen. Store them, add an entry with version 1. October's file and the re-sent file are both new: the re-sent file repeats two lines of the first, but its bytes are new, and rows are Module 3's work.
 - **New version:** bytes never seen, under a name already landed for this source. Store them, add an entry with the next version. The correction of 5 November is version 2.
-- **Copy:** bytes already landed, whatever the name or the source. Store nothing and add no entry; return the entry that already holds them. The resent file and the old draft are both copies of version 1.
+- **Copy:** bytes already landed, whatever the name or the source. Store nothing and add no entry; return the entry that already holds them. The old draft of 6 November is a copy of version 1 of October's file.
 
 **Which file to read.** For each source and name, read the entry with the highest version. The old draft that arrived last is a copy, so it never becomes the file to read: "the last file to arrive wins" would have read it, and lost the correction.
 
@@ -105,7 +105,7 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds the models (`Arrival`, `Entry`, `Landing`), `load_arrivals`, and `read_manifest` and `append_entry`, which read and add to the manifest. `sent-1.csv` and `sent-2.csv` hold the bytes that arrived: the first file and its correction. Write three functions, and read `test_main.py` first:
+`main.py` holds the models (`Arrival`, `Entry`, `Landing`), `load_arrivals`, and `read_manifest` and `append_entry`, which read and add to the manifest. `sent-1.csv`, `sent-resent.csv` and `sent-2.csv` hold the bytes that arrived: the first file, the re-sent file and the correction. Write three functions, and read `test_main.py` first:
 
 - `fingerprint(data)` returns `sha256:` and the 64 lowercase hexadecimal digits of SHA-256 over the bytes.
 - `land(landing, name, source, data, arrived_at)` lands one file in the folder `landing`, once, and returns what happened: `new`, `new version` or `copy`, with the entry that holds the bytes.
@@ -121,7 +121,7 @@ cd .workshop/tracks/python/playgrounds/10   # this step's folder: 10 is step 1.1
 python main.py
 ```
 
-It lands the four arrivals into a fresh temporary folder, prints what happened to each, and prints the one file to read.
+It lands the four arrivals into a fresh temporary folder, prints what happened to each, and prints the two files to read.
 
 ## Recap and next
 
