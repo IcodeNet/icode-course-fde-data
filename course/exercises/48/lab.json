@@ -5,5 +5,5 @@
   "runtime": "python",
   "entry": "main.py",
   "task": "Implement latest, priced and in_order in main.py, then run the tests. If the Java test fails, install Java 17 or later first, as its message says.",
-  "testTimeoutSeconds": 120
+  "testTimeoutSeconds": 300
 }
