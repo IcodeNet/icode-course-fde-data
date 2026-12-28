@@ -1,6 +1,6 @@
 # Recap: what we learned
 
-Module 4 does Module 3's work again in SQL, the language a customer's data team is most likely to use, so that the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) gives the same numbers whichever tool runs it. Module 3 joins October's lines to their shipments in Python; after this module's first steps, the same unmatched lines and the same totals come out of SQL, the shipments table itself is built from the transport system's updates with an order that has no ties, and each landed CSV is kept as Parquet without a guessed type. This recap goes back over each step: the problem, our approach, and what a team does at work.
+Module 4 does Module 3's work again where a customer's data team works: in SQL, in dbt and in PySpark, so that the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) gives the same numbers whichever tool runs it. Module 3 joins October's lines to their shipments in Python; after this module, the same unmatched lines and the same totals come out of DuckDB's SQL, the shipments table is built from the transport system's updates with an order that has no ties, the whole job is a dbt project that tests itself on every build, and the same job runs in PySpark with DuckDB's answers, row for row. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
@@ -18,58 +18,72 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 - **Our approach.** `ROW_NUMBER` over each consignment, ordered by the written rule (latest time, then the highest update number), keeps row 1. The tests load the updates in two orders and expect the same answer, and `ties` names the consignments where time alone would not decide.
 - **In production?** Yes. Every "latest row per key" query states a full order, and a check for ties runs on each load, because a new source can bring ties the old one never had.
 
+### 4.3 · Models in dbt: staging, then marts
+
+- **The problem.** Queries kept one by one know nothing about each other: a fix made in one does not reach the others, and nobody writes down which table must be built first.
+- **Our approach.** A dbt project on DuckDB: one staging model per source, which types each column once, the shipments built from their updates, and a mart of every line priced by its weight tier, which reads only models with `ref`. dbt builds them in the order the `ref`s give, with its profile in the step's folder and no network. The tests make a fix in staging and expect the mart to have it.
+- **In production?** Yes. Teams keep the project in git, review each model change in a pull request, and run `dbt build` on a schedule; only staging models read sources.
+
+### 4.4 · Tests and contracts in dbt
+
+- **The problem.** dbt builds wrong tables as happily as right ones: a line sent twice, a currency nobody agreed or a shipment with two rows reaches finance with a green build.
+- **Our approach.** `unique` and `not_null` on each line's key, `accepted_values` on its currency, and `unique` on each shipment, with severity `error`, so they stop every model after them. A `relationships` test from the lines to the shipments, and `not_null` on the key, with severity `warn`, so every unmatched line is named for a person and the rest are still priced. An enforced contract on the shipments refuses a column of the wrong type or one it does not name.
+- **In production?** Yes. Each test's severity is agreed with the people who use the table, the failing rows are kept for a person to see, and the same project moves to a cloud warehouse with its tests and contracts unchanged.
+
+### 4.5 · The same job in PySpark, and when you need it
+
+- **The problem.** On Spark, the work is spread over partitions and rows move between them in every join and window, so code that relies on row order (the last row in the file, the order rows come back in) gives different answers on different runs.
+- **Our approach.** The same staging and mart in PySpark, in local mode: the latest update with `row_number` over a window with a written order, and the rows sorted before they are collected. The tests compare every row with DuckDB's answer, with the updates reversed and spread over partitions. Without Java, the tests are skipped with a message.
+- **In production?** Only when the data outgrows one computer or the customer's platform runs on Spark. acme-logistics' few thousand lines a month do not need it yet, and the job is written so that moving it changes the engine, not the answers.
+
 ## Check questions
 
 ```question
-id: recap-null
-prompt: Which SQL finds the lines whose key matches no shipment, a missing key included?
+id: recap-mart-source
+prompt: Why does the mart priced_lines read stg_lines with ref instead of reading the source lines directly?
 options:
-  - WHERE l.ref_key NOT IN (SELECT consignment_ref FROM shipments)
-  - A LEFT JOIN on the key, then WHERE s.consignment_ref IS NULL
-  - WHERE s.consignment_ref = NULL
-answer: A LEFT JOIN on the key, then WHERE s.consignment_ref IS NULL
+  - Because dbt cannot read a source in a mart
+  - Because a fix made once in staging then reaches the mart and every other model that reads stg_lines, and dbt builds staging first
+  - Because ref is faster than source
+answer: Because a fix made once in staging then reaches the mart and every other model that reads stg_lines, and dbt builds staging first
 explanation: >-
-  NOT IN drops a line whose key is NULL, and = NULL keeps nothing. IS NULL asks the question that was meant.
+  ref names the table and records the dependency. A mart with its own copy of the staging work misses every fix,
+  and two tables disagree about the same line.
 ```
 
 ```question
-id: recap-parquet
-prompt: What does Parquet store that a CSV file does not?
+id: recap-severity
+prompt: A relationships test from stg_lines.ref_key to shipments.consignment_ref finds one line. With severity warn, what happens?
 options:
-  - Nothing; it is a CSV with another name
-  - Each column together, with its type, so a reader gets the type chosen when the file was written
-  - Only numbers
-answer: Each column together, with its type, so a reader gets the type chosen when the file was written
+  - The build stops and the mart is skipped
+  - The line is reported, with the rows the test found kept for a person, and the mart is still built
+  - The line is removed from stg_lines
+answer: The line is reported, with the rows the test found kept for a person, and the mart is still built
 explanation: >-
-  That is why the landed copy is written as text: the contract's cast happens later, with a reason for every value
-  that does not fit.
+  Unmatched lines are expected and go to a person. A rule whose failure would mislead finance, such as a line sent
+  twice, is an error that stops every model after it.
 ```
 
 ```question
-id: recap-tie
-prompt: A ROW_NUMBER is ordered by updated_at alone, and two updates of a consignment share a time. What should change?
-options:
-  - Nothing, the database picks the first
-  - Add a column to the order that settles the tie, such as the update number, and test with the rows in another order
-  - Remove one of the updates
-answer: Add a column to the order that settles the tie, such as the update number, and test with the rows in another order
-explanation: >-
-  SQL promises no order among tied rows. A full written order makes the kept row the same on every run.
-```
-
-```question
-id: recap-same-answers
-prompt: In your own words, why does this module check its SQL against the Polars answers of Module 3?
+id: recap-row-order
+prompt: In your own words, why does the PySpark job give the same answers as DuckDB on every run?
 answer: >-
-  Because the customer's team and the pipeline must agree on every number. If two tools that should give the same
-  answer do, the logic is the same in both, and a difference points straight at a mistake in one of them.
+  Because nothing in it relies on the order rows happen to arrive in: the latest update comes from row_number over a
+  window with a full written order, the rows are sorted before they are collected, and the tests compare every row
+  with DuckDB's answer with the input reversed and spread over partitions.
 explanation: >-
-  Agreement between two independent implementations is evidence; a single implementation can only be trusted.
+  Spark moves rows between partitions in every join and window. Written orders and a comparison with an
+  independent engine are what make the answer the same everywhere.
 ```
 
 ## Further reading
 
 - [DuckDB: reading CSV files](https://duckdb.org/docs/2.0/data/csv/overview.html), including `all_varchar` and how empty values are read
 - [Apache Parquet](https://parquet.apache.org/), the columnar file format
+- [dbt: how we structure our dbt projects, staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging), and the [`ref` function](https://docs.getdbt.com/reference/dbt-jinja-functions/ref)
+- [dbt: data tests](https://docs.getdbt.com/reference/resource-properties/data-tests), [severity](https://docs.getdbt.com/reference/resource-configs/severity) and [model contracts](https://docs.getdbt.com/docs/mesh/govern/model-contracts)
+- [dbt-duckdb](https://github.com/duckdb/dbt-duckdb), the adapter, with sources read from files
+- [dbt's supported data platforms](https://docs.getdbt.com/docs/supported-data-platforms), for the same project on a cloud warehouse
+- [PySpark's documentation](https://spark.apache.org/docs/latest/api/python/), and [Adoptium](https://adoptium.net/) for a free Java runtime
 
-**Next:** the rest of Module 4, dbt models with tests and contracts, and the same job in PySpark, is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 5, streams of late and out-of-order events from Kafka, is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).

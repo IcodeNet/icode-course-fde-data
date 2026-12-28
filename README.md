@@ -39,8 +39,10 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 3.5 | Recap | What Module 3 solved | | Written |
 | 4.1 | SQL over the files with DuckDB, and Parquet | The same questions in SQL, with the same answers as Polars; `= NULL` and `NOT IN` lose the line with no key; each landed CSV kept once as Parquet, every column as text | Unmatched lines and totals in SQL, checked against Polars, and a Parquet copy of each landed file | Written |
 | 4.2 | Window functions: one row per key | `ROW_NUMBER` in a written order with no ties, so the kept row is the same in any load order | The shipments table built from the transport system's updates | Written |
-| 4.3 | Recap | What Module 4's first steps solved | | Written |
-| 4 | dbt and PySpark | The same work in models with tests and contracts, and PySpark, with when each is the right tool | A dbt project on DuckDB and a PySpark job with the same answers | Coming soon |
+| 4.3 | Models in dbt: staging, then marts | One staging model per source types each column once; the mart reads only models, with `ref`, so a fix in staging reaches it, and dbt builds them in that order | A dbt project on DuckDB, run with no network, of every line priced by its weight tier | Written |
+| 4.4 | Tests and contracts in dbt | `unique`, `not_null` and `accepted_values` stop the build before the mart; a `relationships` test from the lines to the shipments names every unmatched line as a warning; a contract refuses a column of the wrong type | Tests and a contract that check every build | Written |
+| 4.5 | The same job in PySpark, and when you need it | Spark moves rows between partitions, so nothing may rely on row order; the same answers as DuckDB, row for row; and why this customer does not need Spark yet | The pricing job in PySpark, in local mode (needs Java) | Written |
+| 4.6 | Recap | What Module 4 solved | | Written |
 | 5 | Streams: late and out-of-order events | A Kafka consumer you can restart, event time, watermarks (how long to wait for late events), corrections for late events, and detention from events | A consumer and the detention check behind every detention charge | Coming soon |
 | 6 | Lineage and data quality | Lineage on every number, quality checks with severities and owners, freshness per source, and a gate before any AI step | Traceable outputs and a load that stops when a check fails | Coming soon |
 | 7 | Reconciliation and personal data | Control totals, the report for finance, personal data kept out of the model, and keeping and deleting | A reconciliation report that ties out, and pseudonymised, redacted data | Coming soon |
@@ -66,6 +68,7 @@ It is course 6 of the **forward deployed AI engineer** track. A forward deployed
 - **Python 3.12 or later**, from [python.org](https://www.python.org/downloads/).
 - **Node.js 22.13 or later**, with npm. You write Python; Node.js runs Icode Workshop.
 - **Git.**
+- **Java 17 or later, for step 4.5 only**, from [Adoptium](https://adoptium.net/) (free). PySpark runs on it; `java -version` checks it. Without it, step 4.5's tests are skipped and every other step works. The dev container for GitHub Codespaces includes Java 21.
 - **Optional: [Ollama](https://ollama.com/download)**, to try the capstone's model step on a real model for free. `npm run local-model` checks it and prepares the course's model. No test needs it.
 
 ## Start

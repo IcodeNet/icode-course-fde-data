@@ -184,3 +184,48 @@ def test_duckdb_row_number_settles_a_tie_by_the_order_the_rows_arrive_in():
     con.execute("CREATE TABLE r AS SELECT * FROM t ORDER BY n DESC")
     query = "SELECT val FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY k ORDER BY ts DESC) AS rn FROM {}) WHERE rn = 1"
     assert con.execute(query.format("t")).fetchall() != con.execute(query.format("r")).fetchall()
+
+
+# Module 4: what steps 4.3 to 4.5 say about dbt, dbt-duckdb and PySpark.
+
+
+def test_dbt_relationships_test_skips_a_null_key_and_accepted_values_skips_null():
+    # Step 4.4: the relationship test reads only rows whose key is not NULL, and accepted_values compares with NOT IN,
+    # which is never true for NULL. Read from the pinned dbt's own macros.
+    from importlib.resources import files
+
+    macros = files("dbt.include.global_project") / "macros" / "generic_test_sql"
+    relationships = (macros / "relationships.sql").read_text(encoding="utf-8")
+    accepted = (macros / "accepted_values.sql").read_text(encoding="utf-8")
+    assert "where {{ column_name }} is not null" in relationships
+    assert "where parent.to_field is null" in relationships
+    assert "where value_field not in (" in accepted
+
+
+def test_dbt_honours_do_not_track():
+    # Step 4.3: DO_NOT_TRACK=1 switches off dbt's anonymous usage statistics, in the pinned dbt-core's flags.
+    import inspect
+
+    import dbt.cli.flags
+
+    source = inspect.getsource(dbt.cli.flags)
+    assert 'os.getenv("DO_NOT_TRACK", "")' in source
+    assert 'object.__setattr__(self, "SEND_ANONYMOUS_USAGE_STATS", False)' in source
+
+
+def test_spark_4_3_is_built_for_java_17_or_later():
+    # Step 4.5: the class files in PySpark's Spark jars carry class-file version 61, which is Java 17's.
+    import zipfile
+    from importlib.resources import files
+
+    jars = files("pyspark") / "jars"
+    [core] = [path for path in jars.iterdir() if path.name.startswith("spark-core_") and path.name.endswith(".jar")]
+    with zipfile.ZipFile(str(core)) as jar:
+        header = jar.read("org/apache/spark/SparkContext.class")[:8]
+    assert header[:4] == b"\xca\xfe\xba\xbe" and int.from_bytes(header[6:8], "big") == 61
+
+
+def test_pysparks_last_says_it_depends_on_row_order():
+    from pyspark.sql import functions as F
+
+    assert "non-deterministic because its results depends on the order of the\nrows" in (F.last.__doc__ or "")

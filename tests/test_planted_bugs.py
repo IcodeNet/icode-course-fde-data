@@ -4,6 +4,7 @@ Every case copies a step's solution, plants one bug in its main.py, runs the ste
 them to fail. A planted bug that the tests do not catch is a gap in the specification.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,8 @@ from pathlib import Path
 import pytest
 
 EXERCISES = Path(__file__).resolve().parents[1] / "course" / "exercises"
+# Steps whose tests skip without a Java runtime (PySpark runs on Java): their planted bugs are caught only with one.
+NEEDS_JAVA = {"48"}
 
 # (step, what the bug is, text in the solution's main.py, the text that replaces it)
 PLANTED = [
@@ -854,18 +857,136 @@ PLANTED = [
         "            GROUP BY consignment_ref\n",
         "            GROUP BY consignment_ref, updated_at\n",
     ),
+    (
+        "44",
+        "the mart reads the source directly, so a fix made in staging does not reach it",
+        "from {{ ref('stg_lines') }} as l\n",
+        "from (\n    select carrier, invoice_no, cast(line_no as integer) as line_no, consignment_ref, ref_key, charge,"
+        " currency, cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint) as billed_minor\n"
+        "    from {{ source('acme', 'lines') }}\n) as l\n",
+    ),
+    (
+        "44",
+        "the lines are joined to the shipments with an inner join, so the unmatched lines vanish from the mart",
+        "left join {{ ref('shipments') }} as s\n",
+        "join {{ ref('shipments') }} as s\n",
+    ),
+    (
+        "44",
+        "a weight exactly on a tier's bound is priced in the tier above",
+        "    and s.weight_kg > t.over_kg\n    and (s.weight_kg <= t.up_to_kg or t.up_to_kg is null)\n",
+        "    and s.weight_kg >= t.over_kg\n    and (s.weight_kg < t.up_to_kg or t.up_to_kg is null)\n",
+    ),
+    (
+        "44",
+        "the last tier, which has no upper bound, never matches",
+        "    and (s.weight_kg <= t.up_to_kg or t.up_to_kg is null)\n",
+        "    and s.weight_kg <= t.up_to_kg\n",
+    ),
+    (
+        "44",
+        "the difference is taken as agreed minus billed",
+        "    l.billed_minor - t.price_minor as difference_minor\n",
+        "    t.price_minor - l.billed_minor as difference_minor\n",
+    ),
+    (
+        "44",
+        "a line in euros is priced against a card in pounds",
+        "    and l.currency = t.currency\n",
+        "",
+    ),
+    (
+        "44",
+        "the earliest update of each consignment is kept instead of the latest",
+        "order by updated_at desc, update_no desc) as n",
+        "order by updated_at asc, update_no asc) as n",
+    ),
+    (
+        "46",
+        "the relationship test points at the lines' own key instead of the shipments', so unmatched lines pass",
+        """"arguments": {"to": "ref('shipments')", "field": "consignment_ref"},""",
+        """"arguments": {"to": "ref('stg_lines')", "field": "ref_key"},""",
+    ),
+    (
+        "46",
+        "the key's tests are on the reference as typed, so lines that match once normalised are reported",
+        '                "name": "ref_key",\n',
+        '                "name": "consignment_ref",\n',
+    ),
+    (
+        "46",
+        "the key has no not_null test, so the line with no key passes the relationship test unseen",
+        '                    {"not_null": {"config": {"severity": "warn"}}},\n',
+        "",
+    ),
+    (
+        "46",
+        "the relationship test is an error, so one unmatched line stops the mart",
+        """                            "config": {"severity": "warn"},\n""",
+        """                            "config": {"severity": "error"},\n""",
+    ),
+    (
+        "46",
+        "the line's key has no unique test, so a line sent twice reaches the mart",
+        '{"name": "line_key", "data_tests": ["unique", "not_null"]}',
+        '{"name": "line_key", "data_tests": ["not_null"]}',
+    ),
+    (
+        "46",
+        "the shipments have no unique test, so a consignment with two rows reaches the join",
+        '{"name": "consignment_ref", "data_type": "varchar", "data_tests": ["unique", "not_null"]}',
+        '{"name": "consignment_ref", "data_type": "varchar", "data_tests": ["not_null"]}',
+    ),
+    (
+        "46",
+        "the contract is not enforced, so a weight stored as text is built",
+        '"config": {"contract": {"enforced": True}},',
+        '"config": {"contract": {"enforced": False}},',
+    ),
+    (
+        "48",
+        "the latest update is the last row met, which relies on the order Spark does not keep",
+        '    newest_first = Window.partitionBy("consignment_ref").orderBy(F.desc("updated_at"), F.desc("update_no"))\n'
+        '    numbered = updates.withColumn("n", F.row_number().over(newest_first))\n'
+        '    return numbered.where(F.col("n") == 1).select("consignment_ref", "customer", "weight_kg", "delivered_on")'
+        "\n",
+        '    return updates.groupBy("consignment_ref").agg(\n'
+        '        *(F.last(column).alias(column) for column in ("customer", "weight_kg", "delivered_on"))\n'
+        "    )\n",
+    ),
+    (
+        "48",
+        "the rows are collected without an order, so they come back in the order the partitions finish",
+        'frame.orderBy("invoice_no", "line_no").collect()',
+        "frame.collect()",
+    ),
+    (
+        "48",
+        "the lines are joined to the shipments with an inner join, so the unmatched lines vanish",
+        'F.col("line.ref_key") == F.col("shipment.consignment_ref"), "left")',
+        'F.col("line.ref_key") == F.col("shipment.consignment_ref"), "inner")',
+    ),
+    (
+        "48",
+        "a weight exactly on a tier's bound also matches the tier above",
+        '(F.col("shipment.weight_kg") > F.col("tier.over_kg"))',
+        '(F.col("shipment.weight_kg") >= F.col("tier.over_kg"))',
+    ),
 ]
 
 
 @pytest.mark.parametrize(("step", "bug", "old", "new"), PLANTED, ids=[f"{step}: {bug}" for step, bug, _, _ in PLANTED])
 def test_the_steps_tests_catch_the_planted_bug(step, bug, old, new, tmp_path):
+    if step in NEEDS_JAVA and shutil.which("java") is None and not os.environ.get("JAVA_HOME"):
+        pytest.skip(f"step {step} runs PySpark, which needs a Java runtime, and none is installed")
     copy = tmp_path / step
     shutil.copytree(EXERCISES / step / "solution", copy, ignore=shutil.ignore_patterns("__pycache__", ".*"))
     source = (copy / "main.py").read_text(encoding="utf-8")
     assert source.count(old) == 1, f"the text to replace is not in the solution once: {old!r}"
     (copy / "main.py").write_text(source.replace(old, new), encoding="utf-8")
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+        # -x: the first failing test is enough, and the dbt and PySpark steps take seconds per test.
+        [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"],
         cwd=copy,
         capture_output=True,
         text=True,

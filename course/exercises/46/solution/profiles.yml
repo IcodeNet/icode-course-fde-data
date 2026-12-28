@@ -1,0 +1,10 @@
+# Invented: where dbt builds acme-logistics' tables. One DuckDB file, with no server and no password. build() in
+# main.py points dbt at this folder with --profiles-dir, so dbt reads no profile from your home folder, and it sets
+# ACME_DUCKDB_PATH to acme.duckdb in the build folder.
+acme_freight:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('ACME_DUCKDB_PATH') }}"
+      threads: 1

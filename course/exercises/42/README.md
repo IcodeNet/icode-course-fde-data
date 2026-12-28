@@ -90,4 +90,4 @@ It prints the latest update of each consignment, which is step 0.2's shipments f
 
 ## Recap and next
 
-Each consignment now has one row, chosen by a written order with no ties, whatever order the rows arrive in. **Next:** the recap of Module 4. The steps that build the same tables as dbt models and as a PySpark job are coming soon.
+Each consignment now has one row, chosen by a written order with no ties, whatever order the rows arrive in. **Next:** step 4.3 builds the same tables as a dbt project, with staging models and a mart, in the order `ref` gives.

@@ -196,6 +196,27 @@
           ]
         },
         {
+          "id": "dbt-models",
+          "title": "Models in dbt: staging, then marts",
+          "steps": [
+            "44"
+          ]
+        },
+        {
+          "id": "dbt-tests-and-contracts",
+          "title": "Tests and contracts in dbt",
+          "steps": [
+            "46"
+          ]
+        },
+        {
+          "id": "pyspark",
+          "title": "The same job in PySpark, and when you need it",
+          "steps": [
+            "48"
+          ]
+        },
+        {
           "id": "module-04-recap",
           "title": "Recap: what we learned",
           "steps": [

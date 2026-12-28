@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Models in dbt: staging, then marts",
+  "description": "Build steps 4.1 and 4.2's tables again as a dbt project on DuckDB: a staging model per source that types each column once, the shipments from their updates, and a mart of every line priced by its weight tier, which reads only models with ref. dbt runs on this computer with no network, and its profile is in the step's folder.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement stg_lines_sql, shipments_sql and priced_lines_sql in main.py, then run the tests."
+}
