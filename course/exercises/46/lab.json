@@ -4,5 +4,6 @@
   "description": "Add dbt's tests to step 4.3's project: unique and not_null on each line's key, accepted_values on its currency, and a relationships test from the lines to the shipments that names every unmatched line without stopping the mart. Then enforce a contract on the shipments, so dbt refuses a column of the wrong type before anything reads it.",
   "runtime": "python",
   "entry": "main.py",
-  "task": "Implement line_tests and shipments_contract in main.py, then run the tests."
+  "task": "Implement line_tests and shipments_contract in main.py, then run the tests.",
+  "testTimeoutSeconds": 120
 }
