@@ -149,7 +149,7 @@ explanation: >-
 
 ## Hands-on
 
-Before the lessons, check acme-logistics' contracts. `main.py` holds `Field` and `Contract`, Pydantic models of a contract's parts, `CONTRACTS`, the four contracts written so far, and `SAMPLE`, six rows from a draft of Acme Haulage's October file, before the file was sent and sent again, as text. Write two functions, and read `test_main.py` first:
+Before the lessons, check acme-logistics' contracts. `main.py` holds `Field` and `Contract`, Pydantic models of a contract's parts, `CONTRACTS`, the four contracts written so far, and `SAMPLE`, six rows from a draft of Acme Haulage's October file, before it was sent, as text. Write two functions, and read `test_main.py` first:
 
 - `contract_problems(contract)` returns one line for each problem, in the order of its docstring, and an empty list for a contract that is ready.
 - `key_problems(rows, key)` returns one line for each row that lacks part of the key, then one for each key that more than one row shares.

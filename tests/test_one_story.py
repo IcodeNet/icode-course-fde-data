@@ -3,7 +3,7 @@ lines of Modules 0 and 1, and the only differences are the ones the lessons name
 
 Step 0.2 says the finance team's check is not evidence yet, and why: copies, references that match nothing, euro
 lines and late events. This test removes what step 0.2 finds, prices every line that is left with step 2.5's
-`agreed_price`, and expects one difference only: INV-7002 line 1, which the carrier corrects in step 1.1's second file.
+`agreed_price`, and expects one difference only: INV-7002 line 1, which the carrier corrects in step 1.1's `sent-2.csv`.
 """
 
 import csv
@@ -114,3 +114,31 @@ def test_module_3s_steps_hand_each_other_the_same_lines():
     assert [tuple(str(row[f]) for f in LINE) for row in unmatched.iter_rows(named=True)] == [
         tuple(row[f] for f in LINE) for row in rows("36", "unmatched.csv")
     ]
+
+
+def test_step_1_1_lands_the_same_files_as_steps_0_2_and_3_1():
+    invoices, landed = rows("02", "invoices.csv"), rows("30", "landed.csv")
+
+    def lines(source: list[dict[str, str]]) -> list[tuple[str, ...]]:
+        return [tuple(row[field] for field in LINE) for row in source]
+
+    october = [row for row in invoices if row["source_file"] == "acme-haulage-2026-10.csv"]
+    resent = [row for row in invoices if row["source_file"] == "acme-haulage-2026-10-resent.csv"]
+    version_2 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "2"]
+    assert lines(rows("10", "sent-1.csv")) == lines(october)
+    assert lines(rows("10", "sent-resent.csv")) == lines(resent)
+    assert lines(rows("10", "sent-2.csv")) == lines(version_2)
+
+
+def test_step_1_1s_arrivals_land_when_step_3_1_says():
+    import json
+
+    arrivals = json.loads((EXERCISES / "10" / "solution" / "arrivals.json").read_text(encoding="utf-8"))["arrivals"]
+    landed = {(row["file"], row["version"], row["landed_at"]) for row in rows("30", "landed.csv")}
+    versions: dict[str, int] = {}
+    expected = set()
+    for arrival in arrivals[:3]:  # the fourth is a byte copy of the first, so it lands nothing
+        versions[arrival["name"]] = versions.get(arrival["name"], 0) + 1
+        expected.add((arrival["name"], str(versions[arrival["name"]]), arrival["arrived_at"]))
+    assert expected <= landed
+    assert arrivals[3]["bytes_in"] == arrivals[0]["bytes_in"]

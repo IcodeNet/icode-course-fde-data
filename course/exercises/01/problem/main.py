@@ -110,7 +110,7 @@ CONTRACTS = [
     ),
 ]
 
-# Six rows from a draft of Acme Haulage's October file, before the file was sent and sent again, as text, the way a
+# Six rows from a draft of Acme Haulage's October file, before it was sent, as text, the way a
 # CSV reader gives them. Invented.
 SAMPLE = [
     {"invoice_no": "INV-7001", "line_no": "1", "consignment_ref": "ACM-104231", "amount": "412.50", "weight": "820"},

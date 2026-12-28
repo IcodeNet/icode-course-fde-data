@@ -8,7 +8,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ### 1.1 · Land each file once
 
-- **The problem.** Carriers send the same file under another name, and a corrected file under the same name. File names cannot tell a copy from a correction, so a pipeline that knows files by name either counts a copy twice or ignores a correction.
+- **The problem.** Carriers send the same file again, and a corrected file under the same name. (Files under new names that repeat lines already landed are Module 3's work, which removes copies of lines by their key.) File names cannot tell a copy from a correction, so a pipeline that knows files by name either counts a copy twice or ignores a correction.
 - **Our approach.** Know a file by the SHA-256 hash of its bytes, taken before any parsing. Store the bytes once, under their hash, and record each landed file in a manifest on disk, replaced in one step so a crash never leaves half a line: name, source, hash, size, arrival time and version. The same bytes again are a copy; new bytes under a known name are the next version; the file to read is the highest version of each name.
 - **In production?** Yes. The landing area is usually object storage, such as a cloud bucket, with the manifest in a table, and nothing may write to the landing area except the landing job. Files are kept for as long as the customer's retention rules say (Module 7), because a dispute needs the original.
 

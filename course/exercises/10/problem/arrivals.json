@@ -10,7 +10,7 @@
     {
       "name": "acme-haulage-2026-10-resent.csv",
       "source": "haulage-invoices",
-      "bytes_in": "sent-1.csv",
+      "bytes_in": "sent-resent.csv",
       "arrived_at": "2026-11-03T09:02:00Z"
     },
     {
