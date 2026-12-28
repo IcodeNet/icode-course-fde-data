@@ -80,6 +80,13 @@ def test_a_shipment_row_is_the_shipments_own_row_not_the_lines():
     assert (lineage.shipment_file, lineage.shipment_row) == ("reversed.csv", 5)
 
 
+def test_a_line_priced_twice_is_named_as_such():
+    lines = load_lines()
+    twice = priced(pl.concat([lines, lines.filter(pl.col("line_row") == 4)]), load_shipments(), RULE)
+    with pytest.raises(LookupError, match="INV-7002 line 1 was priced 2 times"):
+        trace(twice, "INV-7002", 1)
+
+
 # trace
 
 

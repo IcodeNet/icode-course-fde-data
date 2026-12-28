@@ -122,7 +122,8 @@ def priced(lines: pl.DataFrame, shipments: pl.DataFrame, rule: Rule) -> pl.DataF
 
 def trace(priced_lines: pl.DataFrame, invoice_no: str, line_no: int) -> Lineage:
     """Where the priced line `invoice_no` / `line_no` came from. A line that is not in `priced_lines` raises
-    LookupError: "<invoice_no> line <line_no> was not priced"."""
+    LookupError: "<invoice_no> line <line_no> was not priced". Each line is expected once, as Module 3 leaves them; a
+    line priced twice raises LookupError: "<invoice_no> line <line_no> was priced <n> times"."""
     raise NotImplementedError("Not implemented: trace")
 
 

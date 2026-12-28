@@ -96,12 +96,27 @@ def test_a_reference_of_only_spaces_is_missing():
     assert run_check(COMPLETE, rows("ACM-104231", "   ")).rows == [2]
 
 
+def test_completeness_on_two_columns_counts_a_row_missing_either():
+    both = Check(
+        name="both",
+        kind="completeness",
+        columns=["consignment_ref", "carrier"],
+        max_missing_share="0.01",
+        severity="stop",
+        owner="o",
+    )
+    found = rows("ACM-104231", "ACM-104232")
+    found[1]["carrier"] = ""
+    result = run_check(both, found)
+    assert (result.passed, result.rows) == (False, [2])
+
+
 # run_check: validity, uniqueness and range
 
 
 def test_validity_compares_values_exactly():
-    result = run_check(VALID, [line(currency="GBP"), line(currency="gbp"), line(currency="USD")])
-    assert (result.passed, result.rows) == (False, [2, 3])
+    result = run_check(VALID, [line(currency="GBP"), line(currency="gbp"), line(currency="USD"), line(currency="GBP ")])
+    assert (result.passed, result.rows) == (False, [2, 3, 4])
 
 
 def test_uniqueness_lists_every_row_of_a_repeated_key_and_ignores_spaces_around_values():

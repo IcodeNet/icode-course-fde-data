@@ -24,8 +24,8 @@ AMOUNT = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?")
 class Check(BaseModel):
     """One quality check, as agreed with the person who answers for it. Given.
 
-    - completeness: at most `max_missing_share` of the rows (a fraction, 0.01 for one in a hundred) may leave any of
-      `columns` empty; the check fails when the share missing reaches it.
+    - completeness: less than `max_missing_share` of the rows (a fraction, 0.01 for one in a hundred) may leave any
+      of `columns` empty; the check fails when the share missing reaches it.
     - validity: every value of the column is one of `allowed`, exactly as written.
     - uniqueness: no two rows share the values of `columns`.
     - range: every value of the column is an amount between `min_minor` and `max_minor` pence, both included.

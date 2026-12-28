@@ -30,7 +30,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 - **The problem.** Without a gate, the next step reads "the latest load", which may be one that stopped.
 - **Our approach.** `admit` records every load's outcome and reasons; a load passes unless a stop check failed; `ai_input` gives the AI step the name of the newest load that passed, and refuses when none has.
-- **In production?** Yes. The gate's records are kept in a table beside the loads, every AI answer names the load it read, and a person may override a stop only with a recorded reason.
+- **In production?** Yes. The gate's records are kept in a table beside the loads, every AI answer names the load it read, and a person may override a stop only where the team's policy allows it, with a recorded reason.
 
 ## Check questions
 

@@ -193,6 +193,12 @@ def test_billed_minutes_are_exact():
     assert finding.status == "backed"
 
 
+def test_billed_minutes_are_exact_where_a_float_is_not():
+    # 70.10 has no exact binary fraction, so a float holds 70.0999999999999943..., which Decimal keeps.
+    [finding] = detention(line("70.10"), visits(events()), OPEN, TERMS)
+    assert finding.billed_minutes == Decimal("70.1")
+
+
 @pytest.mark.parametrize(("departed", "status"), [("10:59", "not backed"), ("11:00", "backed")])
 def test_a_line_is_backed_when_the_chargeable_minutes_are_at_least_the_billed_ones(departed: str, status: str):
     # Arrived at 09:00 and billed 60 minutes: 60 are free, so the visit must last 120 minutes.

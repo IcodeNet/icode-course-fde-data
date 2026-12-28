@@ -6,7 +6,7 @@
 
 Step 5.2 puts each event in the UK month it happened. It does not say when a month is finished. Events reach acme-logistics late and out of order: on 2 November at 08:00, a November arrival (EV-007) has already reached us, but EV-016, a departure on 29 October, is still on a handset with no signal. A report that closes October as soon as a November event appears misses it, and a report that waits "until everything has arrived" never goes out, because nobody can know that everything has.
 
-Step 0.1's contract for the delivery events had no lateness limit. Its owner, the fleet systems lead, has agreed one: version 2, in `contract.json`, promises that an event arrives within **72 hours** of happening. `events.jsonl` holds step 5.2's 16 events. Both files are invented.
+[Step 0.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/01/README.md)'s contract for the delivery events had no lateness limit. Its owner, the fleet systems lead, has agreed one: version 2, in `contract.json`, promises that an event arrives within **72 hours** of happening. `events.jsonl` holds step 5.2's 16 events. Both files are invented.
 
 ## Theory
 

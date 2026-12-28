@@ -19,7 +19,7 @@ All of it is invented.
 
 | Kind | The question | Here |
 |---|---|---|
-| Completeness | Is the field filled in on enough rows? | At most one row in a hundred may have no consignment reference |
+| Completeness | Is the field filled in on enough rows? | Fewer than one row in a hundred may have no consignment reference |
 | Validity | Is each value one that is agreed? | The currency is `GBP` or `EUR`, exactly as written |
 | Uniqueness | Does each key appear once? | One row per carrier, invoice and line |
 | Range | Is each value within the bounds? | No amount over £10,000.00 either way |

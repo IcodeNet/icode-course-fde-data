@@ -1381,6 +1381,42 @@ PLANTED = [
         "        if False:\n",
     ),
     (
+        "50",
+        "the commit does not wait until Kafka has recorded it (asynchronous=True)",
+        "        consumer.commit(message=message, asynchronous=False)\n",
+        "        consumer.commit(message=message, asynchronous=True)  # type: ignore[arg-type]\n",
+    ),
+    (
+        "54",
+        "the closed months are left in the order their events came",
+        "        closed={month: month_of(found) for month, found in sorted(on_time.items())},\n",
+        "        closed={month: month_of(found) for month, found in on_time.items()},\n",
+    ),
+    (
+        "56",
+        "the new version's event ids are not sorted",
+        "                event_ids=tuple(sorted([*before.event_ids, *new])),\n",
+        "                event_ids=(*before.event_ids, *new),\n",
+    ),
+    (
+        "56",
+        "the reason lists late events by id, not in the order they arrived",
+        "        for event in sorted(events, key=lambda event: (event.received_time, event.event_id)):\n",
+        "        for event in sorted(events, key=lambda event: event.event_id):\n",
+    ),
+    (
+        "58",
+        "the billed minutes are worked out with floats",
+        '        billed = Decimal(line["amount"]) * 60 / terms.per_hour\n',
+        '        billed = Decimal(float(line["amount"]) * 60 / float(terms.per_hour))\n',
+    ),
+    (
+        "58",
+        "the amount is divided by the hourly price before it is multiplied by 60, so 70.10 gives 70.0999...",
+        '        billed = Decimal(line["amount"]) * 60 / terms.per_hour\n',
+        '        billed = Decimal(line["amount"]) / terms.per_hour * 60\n',
+    ),
+    (
         "60",
         "the shipment's lineage is dropped in the join",
         "        *[pl.col(name) for name in LINEAGE_COLUMNS],\n",
@@ -1402,8 +1438,26 @@ PLANTED = [
         "60",
         "a line that was not priced is traced to another line of the same invoice",
         '    found = priced_lines.filter((pl.col("invoice_no") == invoice_no) & (pl.col("line_no") == line_no))\n'
-        "    if found.height != 1:\n",
+        "    if found.height == 0:\n",
         '    found = priced_lines.filter(pl.col("invoice_no") == invoice_no)\n    if found.height == 0:\n',
+    ),
+    (
+        "60",
+        "a line priced twice is traced as if it were once",
+        "    if found.height > 1:\n",
+        "    if False:\n",
+    ),
+    (
+        "62",
+        "completeness looks at the first column only",
+        'any(not row.get(column, "").strip() for column in check.columns)',
+        'not row.get(check.columns[0], "").strip()',
+    ),
+    (
+        "62",
+        "validity strips the spaces around a value, so GBP with a space passes",
+        'row.get(check.columns[0], "") not in check.allowed]',
+        'row.get(check.columns[0], "").strip() not in check.allowed]',
     ),
     (
         "62",

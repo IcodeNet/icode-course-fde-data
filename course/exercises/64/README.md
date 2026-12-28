@@ -15,7 +15,7 @@ The step looks at the sources at 09:00 UTC on 3 November. Everything is invented
 
 ## Theory
 
-**Judge the newest load, found by its time.** Freshness and volume are about what the pipeline would read now: the newest load of each source. The newest is the one that **landed** last, not the last line of the log: a load re-logged after a retry, like `shipments-2026-11-01` here, is written last and is two days old. Taking the last entry would call the shipments fresh and full, when the newest load holds two rows.
+**Judge the newest load, found by its time.** Freshness and volume are about what the pipeline would read now: the newest load of each source. The newest is the one that **landed** last, not the last line of the log: a load re-logged after a retry, like `shipments-2026-11-01` here, is written last and is two days old. Taking the last entry would judge a load that landed 54.8 hours ago, against a limit of 26: the shipments would show as late but full, and nobody would see that the newest load holds two rows.
 
 **Late, thin, missing.** For each source, at `now`:
 
@@ -25,7 +25,7 @@ The step looks at the sources at 09:00 UTC on 3 November. Everything is invented
 | thin | The newest load holds fewer than `min_rows` rows | shipments: 2 rows, against 5 (a nightly export that stopped half-way) |
 | missing | The source has never sent a load | northern-invoices: Acme Northern Freight has sent nothing |
 
-A load exactly at the limit is on time, and a load with exactly `min_rows` rows is not thin; each limit says on which side its boundary falls, as step 6.2's do.
+A load exactly at the limit is on time, and a load with exactly `min_rows` rows is not thin; each limit says on which side its boundary falls, as step 6.2's do. A load dated after `now` (a clock set wrong at the source) has a negative age and is never late; this step does not check for one.
 
 **Silence must raise an alert.** The easy code loops over the loads that arrived, and so says nothing about a source with none. That is the worst case: a carrier whose invoices never reach the pipeline is never checked, and every report looks complete. So `alerts` loops over the **sources** in their contracts, and a source with no load is an alert of its own. [Course 4's step 4.5](https://github.com/IcodeNet/icode-course-fde-retrieval/blob/main/course/exercises/48/README.md) makes the same point for documents: "a source that has never synced has no lag at all", and it must still alert. This step adds volume to course 4's freshness, because a file can arrive on time and still be wrong.
 

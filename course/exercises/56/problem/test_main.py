@@ -124,6 +124,16 @@ def test_several_late_events_are_one_version_with_every_change():
     assert second.reason.index("EV-901 (arrived") < second.reason.index("EV-902 (signed")
 
 
+def test_the_ids_are_sorted_and_the_reason_lists_late_events_in_the_order_they_arrived():
+    late = [
+        event("EV-001A", "signed", "2026-10-20T10:00:00+01:00", "2026-11-08T09:00:00+00:00"),
+        event("EV-999", "arrived", "2026-10-20T09:00:00+01:00", "2026-11-07T09:00:00+00:00"),
+    ]
+    [_, second] = correct(REPORTED, late, LATER)
+    assert list(second.event_ids) == sorted(second.event_ids)
+    assert second.reason.index("EV-999 (arrived") < second.reason.index("EV-001A (signed")
+
+
 def test_a_late_event_for_a_month_never_reported_is_refused():
     november = event("EV-903", "arrived", "2026-11-02T09:00:00+00:00", "2026-11-09T09:00:00+00:00")
     with pytest.raises(ValueError, match=r"2026-11 has not been reported, so EV-903 are not late: they count when"):

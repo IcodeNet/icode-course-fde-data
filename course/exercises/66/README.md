@@ -4,7 +4,7 @@
 
 **The goal of this step:** put a gate between the loads and the AI step, so that a load that failed a stop check is never read, and the AI step reads the newest load that **passed**, named by its version, whatever else has landed since.
 
-Step 6.2 decides each load's outcome and step 6.3 watches each source. Neither stops anything: the next step still reads "the latest load". In January that is a load that arrived empty, and in December it was a file with a line sent twice, a reference missing and a currency nobody agreed. An AI step that reads either answers as confidently as on a good load, which is the problem this course starts from ([step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md)).
+Step 6.2 decides each load's outcome and step 6.3 watches each source. Neither stops anything: the next step still reads "the latest load". Now that is January's load, which arrived empty; before it, December's first file, with a line sent twice, a reference missing and a currency nobody agreed. An AI step that reads either answers as confidently as on a good load, which is the problem this course starts from ([step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md)).
 
 `loads.json` holds Acme Haulage's loads as they landed, with when each landed: step 6.2's four recorded loads, and version 2 of December's file, which the carrier sent on 6 January after version 1 was stopped. `checks.json` is step 6.2's. Both are invented.
 
@@ -18,7 +18,7 @@ Step 6.2 decides each load's outcome and step 6.3 watches each source. Neither s
 
 **The same idea as a gate in CI, applied to data.** [Course 5's step 3.4](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/36/README.md) gates a change to the AI system on its evals, before it is merged. This gate checks the data the system reads, before the model sees it. A team needs both: a good model on a bad load is still wrong, and so is a bad model on a good load.
 
-**What the step does not do.** It gates one table, by the outcome of step 6.2's checks; a real gate also waits for step 6.3's freshness, and may require every table a run reads to have passed together. It records its decisions in memory; a real pipeline writes them to a table, with the time, beside the loads. It does not let a person override a stop: course 5's step 3.4 shows how a named owner may, with a record.
+**What the step does not do.** It gates one table, by the outcome of step 6.2's checks; a real gate also waits for step 6.3's freshness, and may require every table a run reads to have passed together. It records its decisions in memory; a real pipeline writes them to a table, with the time, beside the loads. It does not let a person override a stop, and neither does course 5: in [its step 3.4](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/36/README.md) a gate-policy owner may accept an inconclusive result, with a recorded reason, and "An override never lets a block through". When two passed loads landed at the same moment, `ai_input` takes either; a real gate breaks the tie by a written rule, such as the higher version.
 
 ## Check questions
 

@@ -137,10 +137,13 @@ def priced(lines: pl.DataFrame, shipments: pl.DataFrame, rule: Rule) -> pl.DataF
 
 def trace(priced_lines: pl.DataFrame, invoice_no: str, line_no: int) -> Lineage:
     """Where the priced line `invoice_no` / `line_no` came from. A line that is not in `priced_lines` raises
-    LookupError: "<invoice_no> line <line_no> was not priced"."""
+    LookupError: "<invoice_no> line <line_no> was not priced". Each line is expected once, as Module 3 leaves them; a
+    line priced twice raises LookupError: "<invoice_no> line <line_no> was priced <n> times"."""
     found = priced_lines.filter((pl.col("invoice_no") == invoice_no) & (pl.col("line_no") == line_no))
-    if found.height != 1:
+    if found.height == 0:
         raise LookupError(f"{invoice_no} line {line_no} was not priced")
+    if found.height > 1:
+        raise LookupError(f"{invoice_no} line {line_no} was priced {found.height} times")
     return Lineage.model_validate(found.row(0, named=True))
 
 
