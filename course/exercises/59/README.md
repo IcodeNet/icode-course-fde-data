@@ -89,4 +89,4 @@ explanation: >-
 - [Apache Flink on event time and watermarks](https://github.com/apache/flink/blob/release-2.2/docs/content/docs/concepts/time.md)
 - [Polars' `Expr.over`](https://docs.polars.io/api/python/stable/reference/expressions/api/polars.Expr.over.html), window expressions over groups
 
-**Next:** Module 6, lineage and data quality, is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).
+**Next:** Module 6, lineage and data quality, starts with [step 6.1, lineage on every number](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/60/README.md).

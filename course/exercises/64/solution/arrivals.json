@@ -1,0 +1,10 @@
+{
+  "_about": "Invented: every load that has landed so far, by source, with when it landed and how many rows it held, in the order the landing log wrote them. No real company.",
+  "arrivals": [
+    {"source": "haulage-invoices", "load": "acme-haulage-2026-10 v1", "landed_at": "2026-11-01T09:00:00+00:00", "rows": 11},
+    {"source": "shipments", "load": "shipments-2026-11-02", "landed_at": "2026-11-02T02:05:00+00:00", "rows": 7},
+    {"source": "delivery-events", "load": "events-2026-11-02T22", "landed_at": "2026-11-02T22:40:00+00:00", "rows": 3},
+    {"source": "shipments", "load": "shipments-2026-11-03", "landed_at": "2026-11-03T02:05:00+00:00", "rows": 2},
+    {"source": "shipments", "load": "shipments-2026-11-01", "landed_at": "2026-11-01T02:10:00+00:00", "rows": 7}
+  ]
+}

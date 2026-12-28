@@ -1,0 +1,286 @@
+{
+  "_about": "Invented: Acme Haulage's invoice loads as they landed, with when each landed: step 6.2's four recorded loads, and version 2 of December's file, which the carrier sent after version 1 was stopped. No real company, invoice or price.",
+  "loads": [
+    {
+      "load": "acme-haulage-2026-10 v1",
+      "landed_at": "2026-11-01T09:00:00+00:00",
+      "rows": [
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7001",
+          "line_no": "1",
+          "consignment_ref": "ACM-104231",
+          "charge": "delivery",
+          "amount": "412.50",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7001",
+          "line_no": "2",
+          "consignment_ref": "ACM-104231",
+          "charge": "fuel surcharge",
+          "amount": "37.13",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7001",
+          "line_no": "3",
+          "consignment_ref": "acm 104232",
+          "charge": "delivery",
+          "amount": "388.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7002",
+          "line_no": "1",
+          "consignment_ref": "ACM-104233",
+          "charge": "delivery",
+          "amount": "1,204.50",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7002",
+          "line_no": "2",
+          "consignment_ref": "ACM-104233",
+          "charge": "detention",
+          "amount": "90.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7002",
+          "line_no": "3",
+          "consignment_ref": "104234",
+          "charge": "delivery",
+          "amount": "295.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7003",
+          "line_no": "1",
+          "consignment_ref": "ACM-104235",
+          "charge": "delivery",
+          "amount": "640.00",
+          "currency": "EUR"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7003",
+          "line_no": "2",
+          "consignment_ref": "ACM-104235",
+          "charge": "fuel surcharge",
+          "amount": "57.60",
+          "currency": "EUR"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7003",
+          "line_no": "3",
+          "consignment_ref": "ACM-104299",
+          "charge": "delivery",
+          "amount": "515.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7004",
+          "line_no": "1",
+          "consignment_ref": "ACM-1O4236",
+          "charge": "delivery",
+          "amount": "330.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7004",
+          "line_no": "2",
+          "consignment_ref": "ACM-104236",
+          "charge": "tail lift",
+          "amount": "45.00",
+          "currency": "GBP"
+        }
+      ]
+    },
+    {
+      "load": "acme-haulage-2026-11 v1",
+      "landed_at": "2026-12-01T09:00:00+00:00",
+      "rows": [
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7101",
+          "line_no": "1",
+          "consignment_ref": "ACM-104301",
+          "charge": "delivery",
+          "amount": "412.50",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7101",
+          "line_no": "2",
+          "consignment_ref": "ACM-104301",
+          "charge": "fuel surcharge",
+          "amount": "39.19",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7102",
+          "line_no": "1",
+          "consignment_ref": "ACM-104302",
+          "charge": "delivery",
+          "amount": "820.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7102",
+          "line_no": "2",
+          "consignment_ref": "ACM-104303",
+          "charge": "delivery",
+          "amount": "12,500.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7103",
+          "line_no": "1",
+          "consignment_ref": "ACM-104304",
+          "charge": "delivery",
+          "amount": "295.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7103",
+          "line_no": "2",
+          "consignment_ref": "ACM-104304",
+          "charge": "tail lift",
+          "amount": "45.00",
+          "currency": "GBP"
+        }
+      ]
+    },
+    {
+      "load": "acme-haulage-2026-12 v1",
+      "landed_at": "2027-01-04T09:00:00+00:00",
+      "rows": [
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7201",
+          "line_no": "1",
+          "consignment_ref": "ACM-104401",
+          "charge": "delivery",
+          "amount": "388.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7201",
+          "line_no": "2",
+          "consignment_ref": "",
+          "charge": "detention",
+          "amount": "60.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7202",
+          "line_no": "1",
+          "consignment_ref": "ACM-104402",
+          "charge": "delivery",
+          "amount": "455.00",
+          "currency": "gbp"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7202",
+          "line_no": "2",
+          "consignment_ref": "ACM-104403",
+          "charge": "delivery",
+          "amount": "240.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7202",
+          "line_no": "2",
+          "consignment_ref": "ACM-104403",
+          "charge": "delivery",
+          "amount": "240.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7203",
+          "line_no": "1",
+          "consignment_ref": "ACM-104404",
+          "charge": "delivery",
+          "amount": "140.00",
+          "currency": "GBP"
+        }
+      ]
+    },
+    {
+      "load": "acme-haulage-2026-12 v2",
+      "landed_at": "2027-01-06T10:30:00+00:00",
+      "rows": [
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7201",
+          "line_no": "1",
+          "consignment_ref": "ACM-104401",
+          "charge": "delivery",
+          "amount": "388.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7201",
+          "line_no": "2",
+          "consignment_ref": "ACM-104401",
+          "charge": "detention",
+          "amount": "60.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7202",
+          "line_no": "1",
+          "consignment_ref": "ACM-104402",
+          "charge": "delivery",
+          "amount": "455.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7202",
+          "line_no": "2",
+          "consignment_ref": "ACM-104403",
+          "charge": "delivery",
+          "amount": "240.00",
+          "currency": "GBP"
+        },
+        {
+          "carrier": "Acme Haulage",
+          "invoice_no": "INV-7203",
+          "line_no": "1",
+          "consignment_ref": "ACM-104404",
+          "charge": "delivery",
+          "amount": "140.00",
+          "currency": "GBP"
+        }
+      ]
+    },
+    {
+      "load": "acme-haulage-2027-01 v1",
+      "landed_at": "2027-02-01T09:00:00+00:00",
+      "rows": []
+    }
+  ]
+}

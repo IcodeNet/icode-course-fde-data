@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Lineage on every number",
+  "description": "Finance asks where INV-7002 line 1's £100.00 overcharge came from. Give every row its lineage as it is read (the file, the row and the contract version), keep the lineage of both sides through the join to the shipments, stamp each priced line with the version of the rule that priced it, and trace any priced line back in one call.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement with_lineage, priced and trace in main.py, then run the tests."
+}

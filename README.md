@@ -49,7 +49,11 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 5.4 | Late events: corrections, not silence | A late event adds a new version of its month's report, with what changed and why; no version finance has seen is changed | Versioned reports and corrections that are safe to repeat | Written |
 | 5.5 | Detention from events, joined to invoices | A visit is an arrival and the departure that follows it at the same address; free time per visit; a missing departure waits while its month is open | Each detention line backed, not backed, or waiting for evidence, with its reason | Written |
 | 5.6 | Recap | What Module 5 solved | | Written |
-| 6 | Lineage and data quality | Lineage on every number, quality checks with severities and owners, freshness per source, and a gate before any AI step | Traceable outputs and a load that stops when a check fails | Coming soon |
+| 6.1 | Lineage on every number | Lineage added as each file is read, kept for both sides through a join, and the rule's version on every priced line | Priced lines that trace back to their file, row, contract and rule in one call | Written |
+| 6.2 | Quality checks as code | Completeness, validity, uniqueness and range checks, each with a severity (warn or stop) and an owner; an empty load proves nothing | Checks run on whole loads, tested on recorded loads | Written |
+| 6.3 | Freshness and volume per source | The newest load of each source against its contract: on time, big enough, and an alert for a source that sends nothing | Late, thin and missing alerts for each source's owner | Written |
+| 6.4 | A quality gate before any AI step | A load that fails a stop check is never read; the AI step reads the newest load that passed, by its name and version | The gate's record of every load, and the AI step's input | Written |
+| 6.5 | Recap | What Module 6 solved | | Written |
 | 7 | Reconciliation and personal data | Control totals, the report for finance, personal data kept out of the model, and keeping and deleting | A reconciliation report that ties out, and pseudonymised, redacted data | Coming soon |
 | 8 | Capstone (advanced) | The [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) | Three carriers, the event stream, one model step, every difference to the penny, gated by course 5 | Coming soon |
 

@@ -272,6 +272,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-06-lineage-quality",
+      "title": "Module 6 · Lineage and data quality",
+      "exercises": [
+        {
+          "id": "lineage",
+          "title": "Lineage on every number",
+          "steps": [
+            "60"
+          ]
+        },
+        {
+          "id": "quality-checks",
+          "title": "Quality checks as code",
+          "steps": [
+            "62"
+          ]
+        },
+        {
+          "id": "freshness-volume",
+          "title": "Freshness and volume per source",
+          "steps": [
+            "64"
+          ]
+        },
+        {
+          "id": "quality-gate",
+          "title": "A quality gate before any AI step",
+          "steps": [
+            "66"
+          ]
+        },
+        {
+          "id": "module-06-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "69"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -47,6 +47,10 @@ LEARNER_FUNCTIONS = {
     "54": {"watermark", "status"},
     "56": {"latest", "correct"},
     "58": {"visits", "detention"},
+    "60": {"with_lineage", "priced", "trace"},
+    "62": {"run_check", "run_checks"},
+    "64": {"newest", "alerts"},
+    "66": {"admit", "ai_input"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.
