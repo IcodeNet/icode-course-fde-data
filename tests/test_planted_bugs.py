@@ -875,6 +875,12 @@ PLANTED = [
     ),
     (
         "40",
+        "the Parquet file is moved with shutil.move, which copies it under the final name when the rename fails",
+        "        os.replace(temporary, target)\n",
+        "        __import__('shutil').move(temporary, target)\n",
+    ),
+    (
+        "40",
         "a path is put into the SQL as it is, so a folder with an apostrophe in its name ends the text early",
         """    return "'" + path.as_posix().replace("'", "''") + "'"\n""",
         """    return "'" + path.as_posix() + "'"\n""",

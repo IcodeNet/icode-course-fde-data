@@ -33,9 +33,8 @@ DBT = Path(sys.executable).with_name("dbt.exe" if sys.platform == "win32" else "
 # written as JSON text (`to_json`): in double quotes, with any quote inside it escaped, so a "/" inside a carrier's
 # name or an invoice number (`INV/2026/001`) is never taken for the "/" between the parts. A part that is empty or
 # only spaces becomes NULL (`nullif`), and `||` with a NULL gives NULL, so that line has no key and `not_null` stops
-# the build. An amount that
-# step 2.1 refuses (commas that are not between groups of three digits, or a third decimal place) stops the build, as
-# in step 4.3.
+# the build. An amount that step 2.1 refuses (commas that are not between groups of three digits, or a third decimal
+# place) stops the build, as in step 4.3.
 STG_LINES = """
 select
     to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/'
