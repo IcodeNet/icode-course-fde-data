@@ -66,6 +66,22 @@ describe("java", () => {
     }
   });
 
+  it.skipIf(process.platform === "win32")("stops a Java that ignores SIGTERM, within the limit", () => {
+    // A stand-in Java that ignores the polite stop (SIGTERM): the check sends SIGKILL, which no program can ignore,
+    // so it answers soon after timeoutMs instead of waiting the full 30 s. An ignored signal stays ignored after exec.
+    const folder = mkdtempSync(join(tmpdir(), "java-ignores-term-"));
+    try {
+      writeFileSync(join(folder, "java"), '#!/bin/sh\ntrap "" TERM\nexec sleep 30\n');
+      chmodSync(join(folder, "java"), 0o755);
+      const started = Date.now();
+      const problem = javaProblem({ env: { PATH: `${folder}:/usr/bin:/bin` }, timeoutMs: 300 });
+      expect(problem).toMatch(/`java -version` did not answer within 0\.3 s\./);
+      expect(Date.now() - started).toBeLessThan(5000);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it("reads the steps that need Java from the course's package.json", () => {
     expect(javaConfig(fileURLToPath(new URL("..", import.meta.url)))).toEqual({ minVersion: 17, steps: ["48"] });
   });
