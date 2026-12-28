@@ -62,8 +62,8 @@ options:
   - Because the watermark is the newest event time plus three days
 answer: Because the contract lets an event arrive up to 72 hours after it happens, so October is complete only 72 hours after its end, at midnight UTC on 1 November
 explanation: >-
-  The watermark is now minus the lateness limit. October's end in UK time is midnight UTC on 1 November, because the
-  clocks went back on 25 October.
+  The watermark is now minus the lateness limit. In UK time, October ends at midnight UTC on 1 November: the clocks
+  went back on 25 October, so the UK is on GMT again.
 ```
 
 ```question
