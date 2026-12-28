@@ -227,6 +227,24 @@ def test_an_amount_with_a_third_decimal_place_is_refused_not_rounded(spark: Spar
         staged_lines(spark, lines).collect()
 
 
+@pytest.mark.parametrize("amount", ["4,35", "1,04.50"])
+def test_an_amount_whose_commas_are_not_between_groups_of_three_digits_is_refused(
+    spark: SparkSession, tmp_path: Path, amount: str
+):
+    # Step 2.1 refuses both. 4,35 is a decimal comma (four euros thirty-five): with the commas removed before the
+    # check, it would be 43500 cents, a hundred times too much.
+    lines = write(
+        tmp_path / "lines.csv", LINE_HEADER, f'Acme Euro Transport,INV-1,1,ACM-1,ACM-1,delivery,"{amount}",EUR'
+    )
+    with pytest.raises(Exception, match=f"the amount {amount} is not an amount"):
+        staged_lines(spark, lines).collect()
+
+
+def test_an_amount_with_commas_between_groups_of_three_digits_is_read(spark: SparkSession, tmp_path: Path):
+    lines = write(tmp_path / "lines.csv", LINE_HEADER, 'Acme Haulage,INV-1,1,ACM-1,ACM-1,delivery,"1,204.50",GBP')
+    assert [row.billed_minor for row in staged_lines(spark, lines).collect()] == [120450]
+
+
 def test_joins_move_rows_into_4_partitions_as_on_a_cluster(spark: SparkSession):
     # Adaptive execution's merging of small partitions is switched off, so the 4 partitions are really used.
     assert october(spark).rdd.getNumPartitions() == 4

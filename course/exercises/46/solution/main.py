@@ -26,14 +26,20 @@ SOURCES = ("lines", "shipment_updates", "rate_tiers")
 DBT = Path(sys.executable).with_name("dbt.exe" if sys.platform == "win32" else "dbt")
 
 # Step 4.3's models, given. `stg_lines` adds `line_key`, step 0.2's key of a line written as one value: the carrier,
-# the invoice number and the line number ("Acme Haulage/INV-7001/1"), because dbt's built-in `unique` test checks one
-# column. The carrier is part of the key, because two carriers may both send an invoice INV-7001. Each part is
+# the invoice number and the line number (`"Acme Haulage"/"INV-7001"/1`), because dbt's built-in `unique` test checks
+# one column. The carrier is part of the key, because two carriers may both send an invoice INV-7001. Each part is
 # normalised first, as step 0.1 compares key values: the spaces around the text removed, and the line number read as
-# a whole number, so " 1" and "1" give the same key and a line sent twice cannot slip past `unique`. An amount with a
-# third decimal place is refused, as in step 4.3.
+# a whole number, so " 1" and "1" give the same key and a line sent twice cannot slip past `unique`. Each text part is
+# written as JSON text (`to_json`): in double quotes, with any quote inside it escaped, so a "/" inside a carrier's
+# name or an invoice number (`INV/2026/001`) is never taken for the "/" between the parts. A part that is empty or
+# only spaces becomes NULL (`nullif`), and `||` with a NULL gives NULL, so that line has no key and `not_null` stops
+# the build. An amount that
+# step 2.1 refuses (commas that are not between groups of three digits, or a third decimal place) stops the build, as
+# in step 4.3.
 STG_LINES = """
 select
-    trim(carrier) || '/' || trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,
+    to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/'
+        || cast(cast(line_no as integer) as varchar) as line_key,
     carrier,
     invoice_no,
     cast(line_no as integer) as line_no,
@@ -43,9 +49,9 @@ select
     currency,
     case
         when amount is null then null
-        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')
+        when regexp_full_match(amount, '-?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)([.][0-9]{1,2})?')
             then cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint)
-        else error('the amount ' || amount || ' is not money with at most two decimal places')
+        else error('the amount ' || amount || ' is not an amount step 2.1 can read')
     end as billed_minor
 from {{ source('acme', 'lines') }}
 """

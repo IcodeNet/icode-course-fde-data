@@ -81,6 +81,8 @@ describe("help", () => {
     const none = render(await steps({ root, run: versions(null), fetchImpl: closed, exists: () => true, env: {} }));
     expect(none).toContain("[optional] Java 17 or later, for step 4.3 (PySpark)");
     expect(none).toContain("https://adoptium.net/");
+    // `npm run doctor` prints a one-line summary without its warnings; `npm run doctor:python` shows the Java line.
+    expect(none).toContain("`npm run doctor:python` checks it too");
     expect(none).toContain("Next: run `npm start`");
   });
 

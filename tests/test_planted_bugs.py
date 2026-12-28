@@ -34,10 +34,15 @@ def java_problem() -> str | None:
     return problem
 
 
-# Step 4.4's line key, which two planted bugs replace.
+# Step 4.4's line key, which four planted bugs replace.
 LINE_KEY_46 = (
-    "    trim(carrier) || '/' || trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n"
+    "    to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/'\n"
+    "        || cast(cast(line_no as integer) as varchar) as line_key,\n"
 )
+# Step 2.1's rule for an amount, matched on the text as written, in DuckDB's SQL (steps 4.3 and 4.4), and the same
+# rule checked only after the commas are removed, which lets 4,35 through as 435.00.
+AMOUNT_CHECK = "when regexp_full_match(amount, '-?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)([.][0-9]{1,2})?')\n"
+STRIPPED_CHECK = "when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')\n"
 # Step 4.5's latest, written with a window: the text that two planted bugs replace.
 LATEST_48 = (
     '    newest_first = Window.partitionBy("consignment_ref").orderBy(\n'
@@ -887,6 +892,18 @@ PLANTED = [
         "        SELECT 'GBP' AS currency, SUM(l.minor)",
     ),
     (
+        "40",
+        "the view casts every amount, so a third decimal place is rounded instead of refused",
+        "           WHEN regexp_full_match(amount, '-?([0-9]{{1,3}}(,[0-9]{{3}})+|[0-9]+)([.][0-9]{{1,2}})?')\n",
+        "           WHEN true\n",
+    ),
+    (
+        "40",
+        "the view checks the amount after removing its commas, so 4,35 is read as 435.00",
+        "           WHEN regexp_full_match(amount, '-?([0-9]{{1,3}}(,[0-9]{{3}})+|[0-9]+)([.][0-9]{{1,2}})?')\n",
+        "           WHEN regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{{1,2}})?')\n",
+    ),
+    (
         "42",
         "the window is ordered by time alone, so a tie lets the kept row change from run to run",
         "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
@@ -923,6 +940,12 @@ PLANTED = [
     ),
     (
         "42",
+        "NULLS LAST is left out, so where NULLs go first under DESC an update with no time is the latest",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC, update_no DESC\n",
+    ),
+    (
+        "42",
         "a tie on any earlier time is reported, not only on the latest",
         "            WHERE (consignment_ref, updated_at) IN (\n"
         "                SELECT consignment_ref, MAX(updated_at) FROM updates GROUP BY consignment_ref\n"
@@ -941,8 +964,20 @@ PLANTED = [
     (
         "44",
         "an amount with a third decimal place is rounded by the cast instead of refused",
-        "        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')\n",
+        "        " + AMOUNT_CHECK,
         "        when true\n",
+    ),
+    (
+        "44",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 pence",
+        "        " + AMOUNT_CHECK,
+        "        " + STRIPPED_CHECK,
+    ),
+    (
+        "44",
+        "nulls last is left out, so where NULLs go first under desc an update with no time is the latest",
+        "partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n",
+        "partition by consignment_ref order by updated_at desc, update_no desc\n",
     ),
     (
         "44",
@@ -1050,13 +1085,34 @@ PLANTED = [
         "46",
         "the carrier is left out of the line's key, so two carriers' INV-7001 line 1 stop the whole month's mart",
         LINE_KEY_46,
-        "    trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n",
+        "    to_json(nullif(trim(invoice_no), '')) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n",
     ),
     (
         "46",
         "the line's key is built from the line number as text, so a line sent again as ' 1' slips past unique",
         LINE_KEY_46,
-        "    trim(carrier) || '/' || trim(invoice_no) || '/' || line_no as line_key,\n",
+        "    to_json(nullif(trim(carrier), '')) || '/' || to_json(nullif(trim(invoice_no), '')) || '/' || line_no"
+        " as line_key,\n",
+    ),
+    (
+        "46",
+        "the key's parts are joined with a bare '/', so Acme/North's INV-1 and Acme's North/INV-1 share one",
+        LINE_KEY_46,
+        "    nullif(trim(carrier), '') || '/' || nullif(trim(invoice_no), '') || '/'"
+        " || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "a part of only spaces is kept as empty text, so a line with no invoice number gets a key and passes not_null",
+        LINE_KEY_46,
+        "    to_json(trim(carrier)) || '/' || to_json(trim(invoice_no)) || '/'"
+        " || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 pence",
+        "        " + AMOUNT_CHECK,
+        "        " + STRIPPED_CHECK,
     ),
     (
         "48",
@@ -1097,6 +1153,12 @@ PLANTED = [
         "a weight exactly on a tier's bound also matches the tier above",
         '(F.col("shipment.weight_kg") > F.col("tier.over_kg"))',
         '(F.col("shipment.weight_kg") >= F.col("tier.over_kg"))',
+    ),
+    (
+        "48",
+        "the amount is checked after its commas are removed, so 4,35 becomes 43500 cents",
+        '.when(F.col("amount").rlike(AMOUNT),',
+        '.when(exact.rlike("^-?[0-9]+([.][0-9]{1,2})?$"),',
     ),
 ]
 

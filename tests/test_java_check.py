@@ -66,6 +66,22 @@ def test_the_java_on_path_is_checked_when_java_home_is_not_set(tmp_path: Path):
     assert problem is not None and "is Java 11." in problem
 
 
+@posix_only
+def test_a_java_that_does_not_answer_is_named_instead_of_waited_for(tmp_path: Path):
+    # A stand-in Java that hangs: the check gives up after `seconds` (10 by default) and says so, so a learner sees
+    # the message, not a test run that waits until the workshop stops it.
+    java = tmp_path / "jdk" / "bin" / "java"
+    java.parent.mkdir(parents=True)
+    java.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+    java.chmod(0o755)
+    problem = step_main().java_problem({"JAVA_HOME": str(tmp_path / "jdk"), "PATH": "/usr/bin:/bin"}, seconds=0.5)
+    assert problem is not None and "did not answer within 0.5 s" in problem and "https://adoptium.net/" in problem
+
+
+def test_the_check_waits_10_seconds_by_default():
+    assert step_main().JAVA_ANSWER_SECONDS == 10
+
+
 def test_a_java_home_that_points_at_a_removed_java_is_named(tmp_path: Path):
     problem = step_main().java_problem({"JAVA_HOME": str(tmp_path / "removed-jdk"), "PATH": "/nonexistent"})
     assert problem is not None and "removed-jdk, which holds no bin/java" in problem and "adoptium" in problem

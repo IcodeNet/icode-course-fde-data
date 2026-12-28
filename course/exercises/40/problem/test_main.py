@@ -1,15 +1,15 @@
 """Tests for step 4.1. They read the invented files beside main.py, and ask Polars the same questions to compare."""
 
 import csv
+import os
 import shutil
 from pathlib import Path
-from typing import Any
 
 import duckdb
 import polars as pl
 import pytest
 
-from main import HERE, connect, fingerprint, matched_totals, to_parquet, unmatched
+from main import HERE, connect, fingerprint, matched_totals, sql_path, to_parquet, unmatched
 
 NORTHERN = HERE / "northern-2026-10.csv"
 LINE_HEADER = "carrier,invoice_no,line_no,consignment_ref,ref_key,charge,amount,currency\n"
@@ -81,6 +81,26 @@ def test_an_amount_with_a_third_decimal_place_is_refused_not_rounded(tmp_path: P
         matched_totals(connect(lines=lines))
 
 
+@pytest.mark.parametrize("amount", ["4,35", "1,04.50"])
+def test_an_amount_whose_commas_are_not_between_groups_of_three_digits_is_refused(tmp_path: Path, amount: str):
+    # Step 2.1 refuses both. 4,35 is a decimal comma (four euros thirty-five): with the commas removed first, it would
+    # be read as 435.00, a hundred times too much.
+    lines = tmp_path / "lines.csv"
+    lines.write_text(
+        LINE_HEADER + f'Acme Euro Transport,INV-1,1,ACM-104231,ACM-104231,delivery,"{amount}",EUR\n', encoding="utf-8"
+    )
+    with pytest.raises(duckdb.InvalidInputException, match=f"the amount {amount} is not an amount"):
+        matched_totals(connect(lines=lines))
+
+
+def test_an_amount_with_commas_between_groups_of_three_digits_is_read(tmp_path: Path):
+    lines = tmp_path / "lines.csv"
+    lines.write_text(
+        LINE_HEADER + 'Acme Haulage,INV-1,1,ACM-104231,ACM-104231,delivery,"1,204.50",GBP\n', encoding="utf-8"
+    )
+    assert matched_totals(connect(lines=lines)) == {"GBP": 120450}
+
+
 def test_a_line_matches_when_every_shipment_is_there(tmp_path: Path):
     lines = tmp_path / "lines.csv"
     lines.write_text(
@@ -125,11 +145,11 @@ def test_the_parquet_file_is_named_by_the_csvs_fingerprint(tmp_path: Path):
 
 def test_every_column_is_text_and_every_value_is_what_the_csv_holds(tmp_path: Path):
     target = to_parquet(NORTHERN, tmp_path)
-    types = {name: kind for name, kind, *_ in duckdb.sql(f"DESCRIBE SELECT * FROM '{target.as_posix()}'").fetchall()}
+    types = {name: kind for name, kind, *_ in duckdb.sql(f"DESCRIBE SELECT * FROM {sql_path(target)}").fetchall()}
     assert set(types.values()) == {"VARCHAR"}
     with NORTHERN.open(encoding="utf-8", newline="") as file:
         written = [tuple(value or None for value in row.values()) for row in csv.DictReader(file)]
-    assert duckdb.sql(f"SELECT * FROM '{target.as_posix()}'").fetchall() == written
+    assert duckdb.sql(f"SELECT * FROM {sql_path(target)}").fetchall() == written
 
 
 def test_leading_zeros_and_odd_values_survive(tmp_path: Path):
@@ -155,48 +175,31 @@ def test_a_csv_in_a_folder_with_an_apostrophe_in_its_name_is_written(tmp_path: P
     assert pl.read_parquet(target).height == 7
 
 
-class CrashingConnection:
-    """A DuckDB connection whose COPY stops half way, as when the computer stops in the middle of a write: it writes
-    the file, cuts it to half its size and raises."""
-
-    def __init__(self, folder: Path) -> None:
-        self.real, self.folder = REAL_CONNECT(), folder
-
-    def __enter__(self) -> "CrashingConnection":
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        self.real.close()
-
-    def close(self) -> None:
-        self.real.close()
-
-    def execute(self, sql: str, *args: Any) -> Any:
-        result = self.real.execute(sql, *args)
-        if sql.lstrip().upper().startswith("COPY"):
-            for written in self.folder.iterdir():
-                written.write_bytes(written.read_bytes()[: written.stat().st_size // 2])
-            raise duckdb.IOException("the computer stopped in the middle of the write")
-        return result
+def crash(*args: object, **kwargs: object) -> None:
+    """A stand-in for `os.replace` and `os.rename` (which `Path.replace` and `Path.rename` call): the computer stops
+    just before the rename, after the Parquet file is written under its temporary name."""
+    raise OSError("the computer stopped before the rename")
 
 
-REAL_CONNECT = duckdb.connect
-
-
-def test_a_crash_in_the_middle_of_the_write_leaves_no_file_under_the_final_name(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-):
+def test_a_crash_before_the_rename_leaves_no_file_under_the_final_name(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # However the COPY is run (a connection, duckdb.sql, duckdb.execute), a crash-safe to_parquet writes under a
+    # temporary name and renames last, so a crash before the rename leaves nothing under the final name.
     folder = tmp_path / "out"
-    folder.mkdir()
-    monkeypatch.setattr(duckdb, "connect", lambda *args, **kwargs: CrashingConnection(folder))
-    with pytest.raises(duckdb.IOException):
+    monkeypatch.setattr(os, "replace", crash)
+    monkeypatch.setattr(os, "rename", crash)
+    with pytest.raises(OSError, match="stopped before the rename"):
         to_parquet(NORTHERN, folder)
     target = folder / (fingerprint(NORTHERN.read_bytes()).removeprefix("sha256:") + ".parquet")
     assert not target.exists()
-    # The next call does not take the half-written file as "already written": it writes the whole file again.
+    # The next call does not take a part-written file as "already written": it writes the whole file.
     monkeypatch.undo()
     assert to_parquet(NORTHERN, folder) == target
     assert pl.read_parquet(target).height == 7
+
+
+def test_a_write_that_finishes_leaves_only_the_parquet_file(tmp_path: Path):
+    target = to_parquet(NORTHERN, tmp_path / "out")
+    assert [path.name for path in (tmp_path / "out").iterdir()] == [target.name]
 
 
 def test_a_changed_csv_is_a_new_parquet_file(tmp_path: Path):

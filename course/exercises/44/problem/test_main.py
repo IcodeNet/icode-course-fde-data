@@ -2,11 +2,13 @@
 in a folder of its own, and the tests read the tables it built."""
 
 import csv
+import re
 import shutil
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from main import HERE, Build, build, depends_on, models, query, run_order, stg_lines_sql
@@ -172,6 +174,37 @@ def test_a_project_whose_files_are_in_a_folder_with_an_apostrophe_builds(correct
     assert corrections.ok, corrections.output[-3000:]
     assert "O'Brien" in str(corrections.folder)
     assert len(priced(corrections.folder)) == 8
+
+
+def sql_path(path: Path) -> str:
+    """A path as SQL text in single quotes, each apostrophe doubled."""
+    return "'" + path.as_posix().replace("'", "''") + "'"
+
+
+def staged_amounts(tmp_path: Path, amount: str) -> list[tuple[object, ...]]:
+    """`stg_lines_sql()` run straight on DuckDB, with its `source('acme', 'lines')` replaced by a file of one line with
+    this amount. Seconds faster than a dbt build, and the same DuckDB."""
+    lines = tmp_path / "lines.csv"
+    lines.write_text(
+        LINE_HEADER + f'Acme Euro Transport,INV-1,1,ACM-1,ACM-1,delivery,"{amount}",EUR\n', encoding="utf-8"
+    )
+    source = re.compile(r"\{\{\s*source\(\s*['\"]acme['\"]\s*,\s*['\"]lines['\"]\s*\)\s*\}\}")
+    sql, found = source.subn(f"read_csv({sql_path(lines)}, all_varchar = true)", stg_lines_sql())
+    assert found == 1, "stg_lines reads the source with {{ source('acme', 'lines') }}"
+    return duckdb.sql(f"select billed_minor from ({sql})").fetchall()
+
+
+@pytest.mark.parametrize("amount", ["4,35", "1,04.50"])
+def test_an_amount_whose_commas_are_not_between_groups_of_three_digits_is_refused(tmp_path: Path, amount: str):
+    # Step 2.1 refuses both. 4,35 is a decimal comma (four euros thirty-five): with the commas removed before the
+    # check, it would become 43500 pence, a hundred times too much, and 1,04.50 would become 10450.
+    with pytest.raises(duckdb.Error, match=re.escape(amount)):
+        staged_amounts(tmp_path, amount)
+
+
+@pytest.mark.parametrize(("amount", "pence"), [("1,204.50", 120450), ("1204.50", 120450), ("-45.00", -4500)])
+def test_an_amount_step_2_1_reads_is_read_as_exact_pence(tmp_path: Path, amount: str, pence: int):
+    assert staged_amounts(tmp_path, amount) == [(pence,)]
 
 
 def test_an_amount_with_a_third_decimal_place_stops_the_build_instead_of_being_rounded(tmp_path: Path):

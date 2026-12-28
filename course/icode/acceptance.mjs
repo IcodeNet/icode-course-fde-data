@@ -129,6 +129,9 @@ for (const step of steps) {
         assert.match(output, /adoptium\.net/, `${step.id} ${variant} must say how to install Java when it is missing`);
         assert.match(output, /\b1 failed\b/, `${step.id} ${variant} must fail only its Java test when Java is missing`);
         assert.doesNotMatch(output, /\d+ passed/, `${step.id} ${variant} must skip every other test when Java is missing`);
+        assert.match(output, /\b\d+ skipped\b/, `${step.id} ${variant} must skip its other tests when Java is missing`);
+        // A fixture that errors (a Spark session started with no Java, say) must not hide behind "needs Java".
+        assert.doesNotMatch(output, /\b\d+ errors?\b/, `${step.id} ${variant} must have no set-up errors when Java is missing`);
       } else if (variant === "problem") assert.match(result.output, /Not implemented/, `${step.id} starter must fail on the unimplemented code, not on setup`);
     } finally {
       await workspace.cleanup();

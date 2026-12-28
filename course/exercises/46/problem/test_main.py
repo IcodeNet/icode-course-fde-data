@@ -11,6 +11,7 @@ import pytest
 from main import (
     HERE,
     SHIPMENTS,
+    STG_LINES,
     Build,
     Outcome,
     build,
@@ -83,13 +84,13 @@ def test_the_line_with_no_key_is_found_by_not_null_not_by_the_relationship(octob
     # The relationship test skips a NULL key, as SQL's comparisons do (step 4.1). not_null finds ACM-1O4236's line.
     missing = the(october.folder, "stg_lines", "ref_key", "not_null")
     [row] = failing_rows(october.folder, missing)
-    assert row[0] == "Acme Haulage/INV-7004/1" and row[4] == "ACM-1O4236" and row[5] is None
+    assert row[0] == '"Acme Haulage"/"INV-7004"/1' and row[4] == "ACM-1O4236" and row[5] is None
     assert warned_lines(october.folder, missing) == [("Acme Haulage", "INV-7004", 1, "ACM-1O4236")]
 
 
 def test_each_lines_key_is_its_carrier_invoice_and_line(october: Build):
     [row] = failing_rows(october.folder, the(october.folder, "stg_lines", "ref_key", "not_null"))
-    assert row[0] == "Acme Haulage/INV-7004/1"
+    assert row[0] == '"Acme Haulage"/"INV-7004"/1'
 
 
 # Each build below runs dbt, which takes seconds, so one build holds several mistakes that dbt reports separately.
@@ -105,6 +106,7 @@ def bad_load(tmp_path_factory: pytest.TempPathFactory) -> Build:
         OCTOBER_LINES[0],  # INV-7001 line 1, sent twice
         OCTOBER_LINES[1].replace(",INV-7001,2,", ",INV-7001, 2,"),  # line 2 again, written " 2" (step 0.1)
         OCTOBER_LINES[2].replace(",INV-7001,3,", ",,3,"),  # no invoice number, so no line_key
+        OCTOBER_LINES[3].replace(",INV-7002,1,", ",   ,1,"),  # an invoice number of spaces only: no line_key either
         "Acme Haulage,INV-7006,1,ACM-104237,ACM-104237,delivery,455.00,gbp",  # a currency no contract names
         "Acme Haulage,INV-7007,1,ACM-104300,ACM-104300,delivery,455.00,GBP",  # two lines of two invoices that
         "Acme Haulage,INV-7008,2,acm 104300,ACM-104300,delivery,455.00,GBP",  # share one unknown reference
@@ -124,8 +126,9 @@ def test_a_line_sent_twice_even_with_its_line_number_written_with_a_space_stops_
 
 
 def test_a_line_with_no_key_of_its_own_stops_the_build(bad_load: Build):
-    # An empty invoice number leaves the line with no line_key: not_null on line_key is an error.
-    assert statuses(bad_load.folder)[("stg_lines", "line_key", "not_null")] == ("fail", 1)
+    # An empty invoice number, and one of spaces only, leave each line with no line_key: not_null on line_key is an
+    # error. A key built from the spaces would pass not_null and unique, and the line would reach the mart.
+    assert statuses(bad_load.folder)[("stg_lines", "line_key", "not_null")] == ("fail", 2)
 
 
 def test_a_line_in_a_currency_no_contract_names_stops_the_build(bad_load: Build):
@@ -153,11 +156,17 @@ def test_new_unmatched_lines_are_reported_each_by_its_line(bad_load: Build):
 
 @pytest.fixture(scope="module")
 def matched(tmp_path_factory: pytest.TempPathFactory) -> Build:
-    """Lines that all match a shipment, with Acme Northern Freight's INV-7001 line 1 beside Acme Haulage's."""
+    """Lines that all match a shipment, with Acme Northern Freight's INV-7001 line 1 beside Acme Haulage's, and two
+    invented lines whose parts hold a "/": carrier "Acme/North" with invoice "INV-1", and carrier "Acme" with invoice
+    "North/INV-1". Written with "/" between the parts and nothing more, both would be Acme/North/INV-1/1."""
     tmp_path = tmp_path_factory.mktemp("matched")
     lines = [line for line in OCTOBER_LINES if "ACM-104299" not in line and "ACM-1O4236" not in line]
     northern = OCTOBER_LINES[0].replace("Acme Haulage,", "Acme Northern Freight,")
-    return build(tmp_path / "build", data=with_lines(tmp_path, [*lines, northern]))
+    slashes = [OCTOBER_LINES[0].replace("Acme Haulage,INV-7001,", parts) for parts in SLASHES]
+    return build(tmp_path / "build", data=with_lines(tmp_path, [*lines, northern, *slashes]))
+
+
+SLASHES = ("Acme/North,INV-1,", "Acme,North/INV-1,")
 
 
 def test_lines_that_all_match_pass_every_test_and_the_mart_is_built(matched: Build):
@@ -171,7 +180,13 @@ def test_two_carriers_may_both_send_an_invoice_with_the_same_number(matched: Bui
     assert statuses(matched.folder)[("stg_lines", "line_key", "unique")] == ("pass", 0)
     with duckdb.connect(str(matched.folder / "acme.duckdb"), read_only=True) as con:
         keys = con.execute("select line_key from stg_lines where invoice_no = 'INV-7001' and line_no = 1").fetchall()
-    assert sorted(keys) == [("Acme Haulage/INV-7001/1",), ("Acme Northern Freight/INV-7001/1",)]
+    assert sorted(keys) == [('"Acme Haulage"/"INV-7001"/1',), ('"Acme Northern Freight"/"INV-7001"/1',)]
+
+
+def test_a_slash_inside_a_carrier_or_an_invoice_number_does_not_make_two_lines_share_a_key(matched: Build):
+    with duckdb.connect(str(matched.folder / "acme.duckdb"), read_only=True) as con:
+        keys = con.execute("select line_key from stg_lines where carrier in ('Acme/North', 'Acme')").fetchall()
+    assert sorted(keys) == [('"Acme"/"North/INV-1"/1',), ('"Acme/North"/"INV-1"/1',)]
 
 
 # Models that dbt refuses to build
@@ -199,6 +214,29 @@ def test_the_contract_refuses_a_wrong_type_a_missing_column_and_a_column_it_does
     assert re.search(r"\|\s*weight_kg\s*\|\s*VARCHAR\s*\|\s*INTEGER\s*\|\s*data type mismatch", refused.output)
     assert re.search(r"\|\s*status\s*\|\s*VARCHAR\s*\|\s*\|\s*missing in contract", refused.output)
     assert re.search(r"\|\s*delivered_on\s*\|\s*\|\s*DATE\s*\|\s*missing in definition", refused.output)
+
+
+def sql_path(path: Path) -> str:
+    """A path as SQL text in single quotes, each apostrophe doubled."""
+    return "'" + path.as_posix().replace("'", "''") + "'"
+
+
+@pytest.mark.parametrize(("amount", "pence"), [("4,35", None), ("1,04.50", None), ("1,204.50", 120450)])
+def test_an_amount_is_read_only_when_its_commas_are_between_groups_of_three_digits(
+    tmp_path: Path, amount: str, pence: int | None
+):
+    # The given stg_lines run straight on DuckDB, faster than a build. 4,35 is a decimal comma (four euros
+    # thirty-five): with the commas removed before the check, it would be 43500 pence. Step 2.1 refuses it.
+    lines = tmp_path / "lines.csv"
+    lines.write_text(
+        LINE_HEADER + f'Acme Euro Transport,INV-1,1,ACM-1,ACM-1,delivery,"{amount}",EUR\n', encoding="utf-8"
+    )
+    sql = STG_LINES.replace("{{ source('acme', 'lines') }}", f"read_csv({sql_path(lines)}, all_varchar = true)")
+    if pence is None:
+        with pytest.raises(duckdb.Error, match=re.escape(amount)):
+            duckdb.sql(sql).fetchall()
+    else:
+        assert duckdb.sql(f"select billed_minor from ({sql})").fetchall() == [(pence,)]
 
 
 def test_an_amount_with_a_third_decimal_place_stops_the_build_instead_of_being_rounded(refused: Build):

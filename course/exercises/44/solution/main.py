@@ -54,10 +54,14 @@ from {{ source('acme', 'rate_tiers') }}
 
 def stg_lines_sql() -> str:
     """The staging model of the invoice lines, read from the source `lines` with `source()`: one row per line, with
-    `line_no` as a whole number and the amount as exact pence in `billed_minor`, the commas removed (step 2.1).
+    `line_no` as a whole number and the amount as exact pence in `billed_minor`.
 
-    An amount with a third decimal place (`41.255`) is refused, not rounded: a cast to `decimal(12, 2)` alone would
-    make it 4126 pence without a word. Refuse it with DuckDB's `error('...')`, which stops the build with the
+    Read the amount as step 2.1 does. First check the text as the carrier wrote it against step 2.1's rule: an
+    optional minus, digits with a comma only between groups of three (`1,204.50`) or no commas at all (`1204.50`),
+    and at most two decimal places. Only an amount that matches has its commas removed and is cast. Check before you
+    remove the commas: `4,35` (a decimal comma, four euros thirty-five) would otherwise become 43500 pence, and
+    `1,04.50` would become 10450. A cast to `decimal(12, 2)` alone would also round `41.255` to 4126 pence without a
+    word. Refuse every amount that does not match with DuckDB's `error('...')`, which stops the build with the
     message, and name the amount in the message.
 
     Columns: carrier, invoice_no, line_no, consignment_ref, ref_key, charge, currency, billed_minor.
@@ -73,9 +77,9 @@ select
     currency,
     case
         when amount is null then null
-        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')
+        when regexp_full_match(amount, '-?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)([.][0-9]{1,2})?')
             then cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint)
-        else error('the amount ' || amount || ' is not money with at most two decimal places')
+        else error('the amount ' || amount || ' is not an amount step 2.1 can read')
     end as billed_minor
 from {{ source('acme', 'lines') }}
 """

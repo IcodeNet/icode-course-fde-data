@@ -127,7 +127,7 @@ export function render({ title, list }) {
       `  Watch it in 1 minute 24 seconds: ${VIDEO}`,
       "",
       ...(list.some((step) => step.state === "optional" && step.command === "npm run local-model") ? ["To try a real model later, run `npm run local-model`.", ""] : []),
-      ...(list.some((step) => step.state === "optional" && step.command === "java -version") ? [`For the PySpark step, install Java from ${ADOPTIUM}, then run \`java -version\`.`, ""] : []),
+      ...(list.some((step) => step.state === "optional" && step.command === "java -version") ? [`For the PySpark step, install Java from ${ADOPTIUM}, then run \`java -version\`. \`npm run doctor:python\` checks it too.`, ""] : []),
       "Something wrong? Run `npm run doctor`: it checks the set-up and names what to fix.",
     );
   return lines.join("\n");

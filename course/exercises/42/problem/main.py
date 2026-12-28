@@ -18,10 +18,13 @@ HERE = Path(__file__).parent
 # in the file's order, or in the reverse order when `reverse` is true, so a test can check that the answer does not
 # depend on the order the rows happen to be in. One thread, so DuckDB reads them in that order. The session's time
 # zone is UTC: a time written with no offset is then read as UTC, the same on every computer, instead of in the
-# computer's own time zone, which is DuckDB's default.
+# computer's own time zone, which is DuckDB's default. NULLs go where PostgreSQL and Snowflake put them when a query
+# does not say: last under ASC, first under DESC (DuckDB's own default is last under both). So a query that leaves out
+# NULLS LAST gets here what it would get on those databases.
 TABLE = """
 SET threads = 1;
 SET TimeZone = 'UTC';
+SET default_null_order = 'nulls_last_on_asc_first_on_desc';
 CREATE TABLE updates AS
 SELECT consignment_ref, CAST(update_no AS INTEGER) AS update_no, CAST(updated_at AS TIMESTAMPTZ) AS updated_at,
        status, customer, CAST(weight_kg AS INTEGER) AS weight_kg, CAST(delivered_on AS DATE) AS delivered_on

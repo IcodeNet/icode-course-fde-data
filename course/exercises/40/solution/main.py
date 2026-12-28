@@ -19,17 +19,20 @@ HERE = Path(__file__).parent
 
 # The views the given `connect` creates. Every column is read as text first (as Module 1 reads files), then each one
 # that is not text is cast on purpose. An empty field is NULL: DuckDB's CSV reader reads it so when its NULL string is
-# the empty string, its default. `minor` is the amount in exact pence, as step 2.1 reads it: the commas removed, read
-# as a decimal with 2 places, times 100. A cast to DECIMAL(12, 2) would round 41.255 to 41.26 without a word, so an
-# amount with a third decimal place is refused first: DuckDB's `error` stops the query with the amount named.
+# the empty string, its default. `minor` is the amount in exact pence, as step 2.1 reads it. First the text as the
+# carrier wrote it must match step 2.1's rule: an optional minus, digits with a comma only between groups of three
+# (`1,204.50`) or no commas at all, and at most two decimal places. Only then are the commas removed and the rest read
+# as a decimal with 2 places, times 100. Anything else is refused: DuckDB's `error` stops the query with the amount
+# named. So `4,35` (a decimal comma: four euros thirty-five) is never read as 435.00, and `41.255` is never rounded to
+# 41.26, as a cast to DECIMAL(12, 2) alone would do without a word.
 VIEWS = """
 CREATE VIEW lines AS
 SELECT carrier, invoice_no, CAST(line_no AS INTEGER) AS line_no, consignment_ref, ref_key, charge, amount, currency,
        CASE
            WHEN amount IS NULL THEN NULL
-           WHEN regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{{1,2}})?')
+           WHEN regexp_full_match(amount, '-?([0-9]{{1,3}}(,[0-9]{{3}})+|[0-9]+)([.][0-9]{{1,2}})?')
                THEN CAST(CAST(replace(amount, ',', '') AS DECIMAL(12, 2)) * 100 AS BIGINT)
-           ELSE error('the amount ' || amount || ' is not money with at most two decimal places')
+           ELSE error('the amount ' || amount || ' is not an amount step 2.1 can read')
        END AS minor
 FROM read_csv({lines}, all_varchar = true);
 

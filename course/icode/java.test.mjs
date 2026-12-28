@@ -1,6 +1,9 @@
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { javaConfig, javaMajor, javaProblem } from "./java.mjs";
+import { JAVA_ANSWER_MS, javaConfig, javaMajor, javaProblem } from "./java.mjs";
 
 // A stand-in for spawnSync: `java -version` prints its version on stderr, as Java does.
 const java = (version) => () => ({ status: 0, stdout: "", stderr: `openjdk version "${version}" 2026-10-20\nOpenJDK Runtime Environment\n` });
@@ -40,6 +43,26 @@ describe("java", () => {
     const run = (command) => (seen.push(command), java("21.0.5")());
     expect(javaProblem({ env: { JAVA_HOME: "/opt/jdk-21" }, exists: () => true, run, platform: "linux" })).toBeNull();
     expect(seen).toEqual(["/opt/jdk-21/bin/java"]);
+  });
+
+  it("gives `java -version` 10 seconds to answer by default", () => {
+    let options;
+    javaProblem({ env: {}, run: (command, args, given) => ((options = given), java("21")()) });
+    expect(JAVA_ANSWER_MS).toBe(10000);
+    expect(options.timeout).toBe(10000);
+  });
+
+  it.skipIf(process.platform === "win32")("names a Java that hangs instead of waiting for it", () => {
+    // A stand-in Java, a shell script that sleeps: spawnSync stops it after timeoutMs, and the check names the wait.
+    const folder = mkdtempSync(join(tmpdir(), "java-hangs-"));
+    try {
+      writeFileSync(join(folder, "java"), "#!/bin/sh\nexec sleep 30\n");
+      chmodSync(join(folder, "java"), 0o755);
+      const problem = javaProblem({ env: { PATH: `${folder}:/usr/bin:/bin` }, timeoutMs: 300 });
+      expect(problem).toMatch(/`java -version` did not answer within 0\.3 s\. Install .*adoptium/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("reads the steps that need Java from the course's package.json", () => {

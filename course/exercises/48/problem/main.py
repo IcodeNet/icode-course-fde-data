@@ -25,6 +25,14 @@ HERE = Path(__file__).parent
 # Spark 4.3's own files are built for Java 17 (class-file version 61), so an older Java cannot run them.
 MIN_JAVA = 17
 INSTALL_JAVA = "Install a free Java 17 or 21 from https://adoptium.net/, then run `java -version` to check it."
+# How long `java -version` may take before the check gives up on it: a real Java answers in well under a second.
+JAVA_ANSWER_SECONDS = 10
+# Step 2.1's rule for an amount, matched on the text as the carrier wrote it: an optional minus, then digits with a
+# comma only between groups of three (`1,204.50`) or no commas at all (`1204.50`), then at most two decimal places.
+# The commas are removed only after the amount matches, so `4,35` (a decimal comma: four euros thirty-five) is
+# refused, never read as 435.00.
+AMOUNT = "^-?([0-9]{1,3}(,[0-9]{3})+|[0-9]+)([.][0-9]{1,2})?$"
+REFUSED = " is not an amount step 2.1 can read"
 
 
 def java_major(version_text: str) -> int | None:
@@ -37,12 +45,13 @@ def java_major(version_text: str) -> int | None:
     return int(second) if first == 1 and second is not None else first
 
 
-def java_problem(environ: Mapping[str, str] = os.environ) -> str | None:
+def java_problem(environ: Mapping[str, str] = os.environ, seconds: float = JAVA_ANSWER_SECONDS) -> str | None:
     """None when PySpark can start Java 17 or later on this computer; otherwise what is wrong and how to fix it. Given.
 
     PySpark starts `bin/java` in the folder that `JAVA_HOME` names when it is set, and the `java` on `PATH` when it
     is not, so this checks that same program: it runs `java -version` and reads the major version. A `JAVA_HOME`
-    that names a removed Java is found here, not by a Spark error later.
+    that names a removed Java is found here, not by a Spark error later. A Java that does not answer within
+    `seconds` (10 by default) is reported as such, so the check never hangs.
     """
     home = environ.get("JAVA_HOME")
     if home:
@@ -58,8 +67,13 @@ def java_problem(environ: Mapping[str, str] = os.environ) -> str | None:
             return f"PySpark needs Java {MIN_JAVA} or later, and no Java was found. {INSTALL_JAVA}"
         java = on_path
     try:
-        ran = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=60, env=dict(environ))
-    except (OSError, subprocess.TimeoutExpired) as error:
+        ran = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=seconds, env=dict(environ))
+    except subprocess.TimeoutExpired:
+        return (
+            f"PySpark needs Java {MIN_JAVA} or later, and `{java} -version` did not answer within "
+            f"{seconds:g} s. {INSTALL_JAVA}"
+        )
+    except OSError as error:
         return f"PySpark needs Java {MIN_JAVA} or later, and `{java} -version` did not run ({error}). {INSTALL_JAVA}"
     major = java_major(ran.stderr + ran.stdout)
     if ran.returncode != 0 or major is None:
@@ -103,13 +117,14 @@ def read_text(spark: SparkSession, path: Path) -> DataFrame:
 
 
 def staged_lines(spark: SparkSession, path: Path = HERE / "lines.csv") -> DataFrame:
-    """Step 4.3's `stg_lines`: the lines, `line_no` as a whole number and the amount as exact pence, an amount with a
-    third decimal place refused (`raise_error` stops the job with the amount named), not rounded. Given."""
+    """Step 4.3's `stg_lines`: the lines, `line_no` as a whole number and the amount as exact pence. An amount that
+    step 2.1 refuses (`AMOUNT`) stops the job with the amount named (`raise_error`): it is never rounded or
+    misread. Given."""
     exact = F.regexp_replace("amount", ",", "")
-    refused = F.concat(F.lit("the amount "), F.col("amount"), F.lit(" is not money with at most two decimal places"))
+    refused = F.concat(F.lit("the amount "), F.col("amount"), F.lit(REFUSED))
     pence = (
         F.when(F.col("amount").isNull(), F.lit(None))
-        .when(exact.rlike("^-?[0-9]+([.][0-9]{1,2})?$"), (exact.cast("decimal(12,2)") * 100).cast("long"))
+        .when(F.col("amount").rlike(AMOUNT), (exact.cast("decimal(12,2)") * 100).cast("long"))
         .otherwise(F.raise_error(refused))
     )
     return read_text(spark, path).select(

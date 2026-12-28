@@ -1,7 +1,10 @@
 # Invented: where dbt builds acme-logistics' tables. One DuckDB file, with no server and no password. build() in
 # main.py points dbt at this folder with --profiles-dir, so dbt reads no profile from your home folder, and it sets
 # ACME_DUCKDB_PATH to acme.duckdb in the build folder. `settings` sets DuckDB's time zone to UTC, so a time written
-# with no offset is read as UTC on every computer, not in the computer's own time zone.
+# with no offset is read as UTC on every computer, not in the computer's own time zone. It also sets where DuckDB puts
+# NULLs when a query does not say: last under `asc` and first under `desc`, as PostgreSQL and Snowflake do (DuckDB's
+# own default is last under both). So a model that leaves out `nulls last` gets here what it would get on those
+# warehouses, and the tests catch it.
 acme_freight:
   target: local
   outputs:
@@ -11,3 +14,4 @@ acme_freight:
       threads: 1
       settings:
         TimeZone: UTC
+        default_null_order: nulls_last_on_asc_first_on_desc
