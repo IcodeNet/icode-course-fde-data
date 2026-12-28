@@ -91,12 +91,15 @@ def test_step_3_1_lands_step_0_2s_files_and_step_1_1s_correction():
     version_1 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "1"]
     version_2 = [row for row in landed if row["file"] == "acme-haulage-2026-10.csv" and row["version"] == "2"]
     changed = [
-        (old["invoice_no"], old["line_no"], new["amount"])
+        (old, new)
         for old, new in zip(version_1, version_2, strict=True)
         if old != {**new, "version": "1", "landed_at": old["landed_at"]}
     ]
-    corrected = [row for row in rows("10", "sent-2.csv") if (row["invoice_no"], row["line_no"]) == ("INV-7002", "1")]
-    assert changed == [("INV-7002", "1", corrected[0]["amount"])]
+    [(old, new)] = changed
+    assert (old["invoice_no"], old["line_no"]) == ("INV-7002", "1")
+    assert [field for field in LINE if old[field] != new[field]] == ["amount"]
+    [corrected] = [row for row in rows("10", "sent-2.csv") if (row["invoice_no"], row["line_no"]) == ("INV-7002", "1")]
+    assert tuple(new[field] for field in LINE) == tuple(corrected[field] for field in LINE)
 
 
 def test_module_3s_steps_hand_each_other_the_same_lines():

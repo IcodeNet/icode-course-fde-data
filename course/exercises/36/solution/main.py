@@ -110,11 +110,12 @@ def candidates(written: str, refs: list[str]) -> list[Candidate]:
 
     The score is rapidfuzz's `fuzz.ratio` of the two references after `clean`. It is compared with THRESHOLD as it
     is, then rounded to PLACES decimal places.
-    Candidates with the same score come in alphabetical order of the reference, never in the order of `refs`.
+    Each reference in `refs` is scored on its own, even when two clean to the same text. Candidates with the same
+    score come in alphabetical order of the reference, never in the order of `refs`.
     """
-    cleaned = {clean(ref): ref for ref in refs}
-    scored = process.extract(clean(written), list(cleaned), scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)
-    found = [Candidate(ref=cleaned[choice], score=round(score, PLACES)) for choice, score, _ in scored]
+    cleaned = [clean(ref) for ref in refs]
+    scored = process.extract(clean(written), cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)
+    found = [Candidate(ref=refs[index], score=round(score, PLACES)) for _, score, index in scored]
     return sorted(found, key=lambda candidate: (-candidate.score, candidate.ref))
 
 
@@ -152,9 +153,11 @@ def decide(line: Line, refs: list[str]) -> Review:
 
 
 def queue(reviews: list[Review]) -> pl.DataFrame:
-    """The reviews for a person, as a table, one row per line, in the order given. Given."""
+    """The reviews for a person, as a table, one row per line, in the order given. The carrier, invoice number and
+    line number together identify the line, because two carriers may use the same invoice number. Given."""
     rows = [
         {
+            "carrier": item.line.carrier,
             "invoice_no": item.line.invoice_no,
             "line_no": item.line.line_no,
             "written": item.line.consignment_ref,
@@ -166,6 +169,7 @@ def queue(reviews: list[Review]) -> pl.DataFrame:
         if item.decision == "for a person"
     ]
     schema = {
+        "carrier": pl.String,
         "invoice_no": pl.String,
         "line_no": pl.Int64,
         **dict.fromkeys(["written", "amount", "best", "reason"], pl.String),

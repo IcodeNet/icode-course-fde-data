@@ -14,7 +14,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ### 3.2 · Keys written many ways
 
-- **The problem.** One reference is written `ACM-104231`, `acm 104232` and `104234`; postcodes and carrier names vary as much. A join on the text as written matches none of them, and a rule that repairs typing mistakes matches the wrong shipment.
+- **The problem.** One shipment, ACM-104232, is written `ACM-104232`, `acm 104232` and `104232`; postcodes and carrier names vary as much. A join on the text as written matches only `ACM-104232` and misses the other two spellings, and a rule that repairs typing mistakes matches the wrong shipment.
 - **Our approach.** Rules remove only differences that do not matter (case, spaces, separators, a legal-form word) and give no key to a value that does not fit. The key sits beside the value as written. Every variant seen has a test with its expected key.
 - **In production?** Yes. The variants come from the real files, each new one is added to the tests before the rule changes, and the list of known carriers is reference data that a person owns.
 
@@ -88,6 +88,6 @@ explanation: >-
 - [Polars: `DataFrame.join`](https://docs.polars.io/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html), its join strategies, `validate`, `nulls_equal` and `maintain_order`
 - [Office for National Statistics: postal geography](https://www.ons.gov.uk/methodology/geography/ukgeographies/postalgeography), the outward and inward parts of a UK postcode
 - [Python: regular expression syntax](https://docs.python.org/3/library/re.html#regular-expression-syntax), including what `\d` matches in text
-- [RapidFuzz: `fuzz.ratio`](https://rapidfuzz.github.io/RapidFuzz/Usage/fuzz.html) and [`process.extract`](https://rapidfuzz.github.io/RapidFuzz/Usage/process.html), the score and the search step 3.4 uses
+- [RapidFuzz 4.0.1 on PyPI](https://pypi.org/project/rapidfuzz/4.0.1/), the library behind `fuzz.ratio` and `process.extract`, the score and the search step 3.4 uses; `help(fuzz.ratio)` and `help(process.extract)` in the course's Python show their docstrings
 
 **Next:** Module 4 does the same work in SQL with DuckDB, in dbt and in PySpark, and says when each is the right tool. It is [coming soon](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md).

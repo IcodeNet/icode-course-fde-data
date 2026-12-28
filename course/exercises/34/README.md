@@ -24,9 +24,9 @@ Joined to the pallets, INV-7002's £1,104.50 delivery and its £90.00 detention 
 
 A key that is missing (`null`, as for `ACM-1O4236`) is not counted on either side, because it never matches anything in a join: Polars' [`join`](https://docs.polars.io/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html) documents that "by default null values will never produce matches". Polars can also check the relationship itself, with `validate="m:1"`, and raise an error when the right side's keys are not unique. Its error does not say which key, which is what a person needs, so this step counts the keys itself.
 
-**An anti join keeps what matched nothing.** An **inner join** keeps only the lines that found a row. An **anti join** is its opposite: the lines that found none, with only the lines' own columns. Together they hold every line exactly once. `ACM-104299` (shaped like a reference, but no shipment has it) and `ACM-1O4236` (no key at all) are the two unmatched lines of October. They are a result to report, not rows to drop: they hold £845.00 that nobody can yet check. Step 3.4 sends them to a person.
+**An anti join keeps what matched nothing.** An **inner join** keeps only the lines that found a row. An **anti join** is its opposite: the lines that found none, with only the lines' own columns. Each line is in one of the two, never both: an inner join keeps a line only if it found a row, an anti join only if it found none. `ACM-104299` (shaped like a reference, but no shipment has it) and `ACM-1O4236` (no key at all) are the two unmatched lines of October. They are a result to report, not rows to drop: they hold £845.00 that nobody can yet check. Step 3.4 sends them to a person.
 
-**Check the money after the join.** Even with the relationship checked, a pipeline compares the lines before the join with the lines after: matched plus unmatched must hold the same number of rows and the same pence in each currency. If they do not, the join is refused with both counts. This is the check that still stops a bad join when an earlier check is wrong, and it costs one sum. For October: £3,627.13 and €697.60 before; £2,782.13 and €697.60 matched, and £845.00 unmatched.
+**Reconcile the join.** Even with the relationship checked, a pipeline compares the lines before the join with the lines after: matched plus unmatched must hold the same number of rows and the same pence in each currency. If they do not, the join is refused with both counts. These are **reconciliation checks**: they catch a difference in the count or the totals, such as a line counted twice or one lost, when an earlier check is wrong, and they cost one sum. They do not prove every line is right on its own: a lost £100.00 line and a doubled £100.00 line would cancel out. The relationship check and the inner and anti joins are what make each line come out once; the reconciliation catches the mistakes that show in the totals. For October: £3,627.13 and €697.60 before; £2,782.13 and €697.60 matched, and £845.00 unmatched.
 
 **Say which order you want.** Polars' join documentation says the order of rows after a join "might differ across Polars versions or even between different runs" unless `maintain_order` is set. `join_lines` sets `maintain_order="left"`, so the lines come out in their own order every time, and a report or a test that reads them gets the same answer on every run.
 
@@ -58,7 +58,7 @@ options:
   - Neither, because such lines cannot be kept
 answer: An anti join, which keeps exactly the lines that found no row
 explanation: >-
-  An inner join silently leaves them out. Inner plus anti holds every line exactly once.
+  An inner join silently leaves them out. With the relationship checked, inner plus anti gives each line once.
 ```
 
 ```question
@@ -79,10 +79,11 @@ id: why-money-check
 prompt: In your own words, why check the totals after the join, when the relationship was already checked before it?
 answer: >-
   Because the relationship check is one piece of code and can be wrong, or a later change can break it. Comparing the
-  rows and the pence per currency before and after the join is a second, independent check of the one thing that
-  matters: no line was lost and none was counted twice.
+  rows and the pence per currency before and after the join is a second, independent reconciliation: it catches a
+  line lost or counted twice whenever that changes the count or a total.
 explanation: >-
-  A cheap check of the result catches mistakes in the steps that produced it, whatever they were.
+  A cheap check of the result catches many mistakes in the steps that produced it. It cannot catch two mistakes that
+  cancel out, so it sits beside the relationship check, not in place of it.
 ```
 
 ## Hands-on

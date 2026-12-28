@@ -743,6 +743,17 @@ PLANTED = [
         "    if len(best) > 1:\n",
         "    if len(best) > 1 and abs(minor) < LIMIT_MINOR:\n",
     ),
+    (
+        "36",
+        "references that clean to the same text are scored once, so the order of the references decides",
+        "    cleaned = [clean(ref) for ref in refs]\n"
+        "    scored = process.extract(clean(written), cleaned, scorer=fuzz.ratio, limit=None, score_cutoff=THRESHOLD)\n"
+        "    found = [Candidate(ref=refs[index], score=round(score, PLACES)) for _, score, index in scored]",
+        "    by_text = {clean(ref): ref for ref in refs}\n"
+        "    scored = process.extract(clean(written), list(by_text), scorer=fuzz.ratio, limit=None,"
+        " score_cutoff=THRESHOLD)\n"
+        "    found = [Candidate(ref=by_text[text], score=round(score, PLACES)) for text, score, _ in scored]",
+    ),
 ]
 
 

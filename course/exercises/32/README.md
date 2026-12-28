@@ -2,7 +2,7 @@
 
 ## Concept
 
-Step 3.1 leaves 13 lines, each once. To price a line, it must be joined to its shipment, and the join compares the consignment reference on both sides. Acme Haulage writes acme-logistics' references in its own ways: `ACM-104231`, `acm 104232`, `104234`. Postcodes and carrier names arrive just as varied. A join on the text as written matches none of the variants, and the lines quietly go unchecked, which is step 0.2's second finding.
+Step 3.1 leaves 13 lines, each once. To price a line, it must be joined to its shipment, and the join compares the consignment reference on both sides. Acme Haulage writes acme-logistics' references in its own ways: shipment ACM-104232 arrives as `ACM-104232`, `acm 104232` or `104232`. Postcodes and carrier names arrive just as varied. A join on the text as written matches only the spelling that is already acme-logistics' own, and misses every other, and the lines quietly go unchecked, which is step 0.2's second finding.
 
 Step 0.2's `normalise_ref` showed the idea in one line: letters and digits only, in capitals, with `ACM` in front of a reference of digits only. This step makes it a set of rules a team can trust, for three kinds of key. `variants.json` holds every way each was written in October's files (invented): 15 references, 12 postcodes and 12 carrier names, including the ones that must **not** be turned into a key.
 

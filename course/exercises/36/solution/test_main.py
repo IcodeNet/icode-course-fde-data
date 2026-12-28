@@ -112,6 +112,14 @@ def test_a_tie_between_two_is_reported_whatever_the_order_of_the_references():
     assert review.reason == "ACM-104231, ACM-104235 share the best score, 94.1"
 
 
+@pytest.mark.parametrize("refs", [["ACM-104236", "acm 104236"], ["acm 104236", "ACM-104236"]])
+def test_two_spellings_of_a_reference_are_scored_apart_and_tie(refs):
+    review = decide(line("ACM-1O4236"), refs)
+    assert (review.decision, review.matched_to) == ("for a person", None)
+    assert review.candidates == [Candidate(ref="ACM-104236", score=88.9), Candidate(ref="acm 104236", score=88.9)]
+    assert review.reason == "ACM-104236, acm 104236 share the best score, 88.9"
+
+
 def test_a_tie_is_reported_before_the_money_limit():
     review = decide(line("ACM-10423", amount="500.00"), REFS)
     assert review.reason.endswith("share the best score, 94.1")
@@ -122,10 +130,19 @@ def test_a_tie_is_reported_before_the_money_limit():
 
 def test_the_queue_holds_octobers_two_lines_as_a_table():
     table = queue([decide(item, REFS) for item in LINES.values()])
-    assert table.columns == ["invoice_no", "line_no", "written", "amount", "best", "reason"]
-    assert table.select("invoice_no", "written", "amount", "best").rows() == [
-        ("INV-7003", "ACM-104299", "£515.00", "none"),
-        ("INV-7004", "ACM-1O4236", "£330.00", "ACM-104236 (88.9)"),
+    assert table.columns == ["carrier", "invoice_no", "line_no", "written", "amount", "best", "reason"]
+    assert table.select("carrier", "invoice_no", "written", "amount", "best").rows() == [
+        ("Acme Haulage", "INV-7003", "ACM-104299", "£515.00", "none"),
+        ("Acme Haulage", "INV-7004", "ACM-1O4236", "£330.00", "ACM-104236 (88.9)"),
+    ]
+
+
+def test_the_queue_keeps_two_carriers_lines_with_the_same_invoice_number_apart():
+    other = line("ACM-10423", amount="12.00").model_copy(update={"carrier": "Acme Northern Freight"})
+    table = queue([decide(line("ACM-10423", amount="12.00"), REFS), decide(other, REFS)])
+    assert table.select("carrier", "invoice_no", "line_no").rows() == [
+        ("Acme Haulage", "INV-1", 1),
+        ("Acme Northern Freight", "INV-1", 1),
     ]
 
 
