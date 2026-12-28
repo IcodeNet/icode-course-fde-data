@@ -1,14 +1,18 @@
 """Tests for step 4.1. They read the invented files beside main.py, and ask Polars the same questions to compare."""
 
 import csv
+import shutil
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import polars as pl
+import pytest
 
 from main import HERE, connect, fingerprint, matched_totals, to_parquet, unmatched
 
 NORTHERN = HERE / "northern-2026-10.csv"
+LINE_HEADER = "carrier,invoice_no,line_no,consignment_ref,ref_key,charge,amount,currency\n"
 
 
 def polars_lines() -> pl.DataFrame:
@@ -40,6 +44,41 @@ def test_sql_and_polars_find_the_same_unmatched_lines():
     anti = polars_lines().join(polars_shipments(), on="ref_key", how="anti").sort("invoice_no", "line_no")
     expected = anti.select("carrier", "invoice_no", "line_no", "consignment_ref").rows()
     assert unmatched(connect()) == expected
+
+
+def test_the_unmatched_lines_come_back_in_invoice_and_line_order_whatever_the_files_order(tmp_path: Path):
+    lines = tmp_path / "lines.csv"
+    lines.write_text(
+        LINE_HEADER
+        + "Acme Haulage,INV-9,2,ACM-9,ACM-9,delivery,1.00,GBP\n"
+        + "Acme Haulage,INV-9,1,ACM-8,ACM-8,delivery,1.00,GBP\n"
+        + "Acme Haulage,INV-1,1,ACM-7,ACM-7,delivery,1.00,GBP\n",
+        encoding="utf-8",
+    )
+    assert unmatched(connect(lines=lines)) == [
+        ("Acme Haulage", "INV-1", 1, "ACM-7"),
+        ("Acme Haulage", "INV-9", 1, "ACM-8"),
+        ("Acme Haulage", "INV-9", 2, "ACM-9"),
+    ]
+
+
+def test_files_in_a_folder_with_an_apostrophe_in_its_name_are_read(tmp_path: Path):
+    # The path goes into the SQL as text in single quotes: the apostrophe in O'Brien is doubled, so it does not end it.
+    folder = tmp_path / "O'Brien"
+    folder.mkdir()
+    for name in ("lines.csv", "shipments.csv"):
+        shutil.copyfile(HERE / name, folder / name)
+    con = connect(lines=folder / "lines.csv", shipments=folder / "shipments.csv")
+    assert matched_totals(con) == {"EUR": 69760, "GBP": 278213}
+    assert len(unmatched(con)) == 2
+
+
+def test_an_amount_with_a_third_decimal_place_is_refused_not_rounded(tmp_path: Path):
+    # DECIMAL(12, 2) would round 41.255 to 41.26 without a word; step 2.1 refuses it, and so does the given view.
+    lines = tmp_path / "lines.csv"
+    lines.write_text(LINE_HEADER + "Acme Haulage,INV-1,1,ACM-104231,ACM-104231,delivery,41.255,GBP\n", encoding="utf-8")
+    with pytest.raises(duckdb.InvalidInputException, match="41.255"):
+        matched_totals(connect(lines=lines))
 
 
 def test_a_line_matches_when_every_shipment_is_there(tmp_path: Path):
@@ -106,6 +145,58 @@ def test_the_same_csv_is_written_only_once(tmp_path: Path):
     target.write_bytes(b"already written")
     assert to_parquet(NORTHERN, tmp_path) == target
     assert target.read_bytes() == b"already written"
+
+
+def test_a_csv_in_a_folder_with_an_apostrophe_in_its_name_is_written(tmp_path: Path):
+    source = tmp_path / "O'Brien" / "northern.csv"
+    source.parent.mkdir()
+    shutil.copyfile(NORTHERN, source)
+    target = to_parquet(source, tmp_path / "it's here")
+    assert pl.read_parquet(target).height == 7
+
+
+class CrashingConnection:
+    """A DuckDB connection whose COPY stops half way, as when the computer stops in the middle of a write: it writes
+    the file, cuts it to half its size and raises."""
+
+    def __init__(self, folder: Path) -> None:
+        self.real, self.folder = REAL_CONNECT(), folder
+
+    def __enter__(self) -> "CrashingConnection":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.real.close()
+
+    def close(self) -> None:
+        self.real.close()
+
+    def execute(self, sql: str, *args: Any) -> Any:
+        result = self.real.execute(sql, *args)
+        if sql.lstrip().upper().startswith("COPY"):
+            for written in self.folder.iterdir():
+                written.write_bytes(written.read_bytes()[: written.stat().st_size // 2])
+            raise duckdb.IOException("the computer stopped in the middle of the write")
+        return result
+
+
+REAL_CONNECT = duckdb.connect
+
+
+def test_a_crash_in_the_middle_of_the_write_leaves_no_file_under_the_final_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    folder = tmp_path / "out"
+    folder.mkdir()
+    monkeypatch.setattr(duckdb, "connect", lambda *args, **kwargs: CrashingConnection(folder))
+    with pytest.raises(duckdb.IOException):
+        to_parquet(NORTHERN, folder)
+    target = folder / (fingerprint(NORTHERN.read_bytes()).removeprefix("sha256:") + ".parquet")
+    assert not target.exists()
+    # The next call does not take the half-written file as "already written": it writes the whole file again.
+    monkeypatch.undo()
+    assert to_parquet(NORTHERN, folder) == target
+    assert pl.read_parquet(target).height == 7
 
 
 def test_a_changed_csv_is_a_new_parquet_file(tmp_path: Path):

@@ -282,7 +282,7 @@ describe("the launcher", () => {
   const launcher = () => {
     const course = join(dir, "launcher-course");
     mkdirSync(join(course, "icode"), { recursive: true });
-    for (const name of ["run.mjs", "engine-lib.mjs", "python-env.mjs"]) writeFileSync(join(course, "icode", name), readFileSync(join(here, name)));
+    for (const name of ["run.mjs", "engine-lib.mjs", "python-env.mjs", "java.mjs"]) writeFileSync(join(course, "icode", name), readFileSync(join(here, name)));
     writeFileSync(join(course, "icode", "engine.json"), JSON.stringify({ repository: join(dir, "missing-engine"), commit: second }));
     return course;
   };

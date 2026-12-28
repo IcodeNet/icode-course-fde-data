@@ -23,7 +23,7 @@ A customer's AI is only as right as the data under it. This course teaches the w
 
 **Before you start:** you need course 1, or the same skills, and Python 3.12 or later from [python.org](https://www.python.org/downloads/) (`python3 --version` checks it). `npm run setup` installs the course's packages into its own environment, and `npm run doctor` checks them. No API key, broker or warehouse is needed. Step 0.1, **Start here**, explains everything in full.
 
-**Java, for step 4.5 only.** PySpark runs on Java 17 or later, which `npm run setup` does not install. `java -version` checks it; if it is missing, install a free one from [Adoptium](https://adoptium.net/). Without it, step 4.5's tests are skipped and every other step works.
+**Java, for step 4.5 only.** PySpark runs on Java 17 or later, which `npm run setup` does not install. `java -version` checks it; if it is missing, install a free one from [Adoptium](https://adoptium.net/). Without it, step 4.5's first test fails with a message that says how to install Java, its other tests are skipped, and every other step works without it.
 
 **Optional, free: a real model on your computer.** [Ollama](https://ollama.com/download) runs open models locally, for a learner who wants to try the capstone's one model step on a real model. No test needs it. `npm run local-model` checks it, starts it, and downloads the course's model, llama3.2; if Ollama is missing, it says how to install it.
 

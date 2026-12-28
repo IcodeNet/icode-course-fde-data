@@ -1,6 +1,9 @@
 """Tests for step 4.2. They read the invented updates and shipments beside main.py, and updates written in code."""
 
 import csv
+import shutil
+import time
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -44,6 +47,59 @@ def test_the_latest_time_wins_over_a_higher_update_number(tmp_path: Path):
         "ACM-1,1,2026-10-02T09:00:00Z,delivered,acme-a,120,2026-10-02",
     )
     assert latest(connect(path)) == [("ACM-1", "acme-a", 120, date(2026, 10, 2))]
+
+
+def test_the_latest_update_is_kept_whole_even_when_its_weight_and_date_are_lower(tmp_path: Path):
+    # A depot's re-weighing can bring a weight down and correct a date. The latest update is kept whole: not the
+    # largest of each column, which a GROUP BY with max() would give.
+    path = updates(
+        tmp_path,
+        "ACM-1,1,2026-10-01T09:00:00Z,delivered,acme-a,120,2026-10-02",
+        "ACM-1,2,2026-10-01T10:00:00Z,re-weighed,acme-a,100,2026-10-01",
+        "ACM-2,3,2026-10-01T09:00:00Z,delivered,acme-b,50,2026-10-02",
+        "ACM-2,4,2026-10-01T10:00:00Z,booked,acme-b,40,",
+    )
+    assert latest(connect(path)) == [("ACM-1", "acme-a", 100, date(2026, 10, 1)), ("ACM-2", "acme-b", 40, None)]
+
+
+def test_an_update_with_no_time_is_never_the_latest(tmp_path: Path):
+    # NULL sorts first under DESC in some databases (PostgreSQL, Snowflake) and last in others: nulls last says it.
+    path = updates(
+        tmp_path,
+        "ACM-1,1,2026-10-01T09:00:00Z,delivered,acme-a,120,2026-10-01",
+        "ACM-1,2,,re-weighed,acme-a,100,2026-10-01",
+    )
+    assert latest(connect(path)) == [("ACM-1", "acme-a", 120, date(2026, 10, 1))]
+
+
+@pytest.fixture
+def tokyo(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """This computer's time zone set to Tokyo (UTC+09:00) for one test, as a learner's computer might be."""
+    monkeypatch.setenv("TZ", "Asia/Tokyo")
+    tzset = getattr(time, "tzset", None)  # Windows has no tzset
+    if tzset:
+        tzset()
+    yield
+    monkeypatch.undo()
+    if tzset:
+        tzset()
+
+
+def test_a_time_with_no_offset_is_read_as_utc_whatever_the_computers_time_zone(tmp_path: Path, tokyo: None):
+    # 10:00 with no offset is 10:00 UTC, later than 09:30 UTC. Read in Tokyo's time, it would be 01:00 UTC.
+    path = updates(
+        tmp_path,
+        "ACM-1,1,2026-10-01T10:00:00,delivered,acme-a,120,2026-10-01",
+        "ACM-1,2,2026-10-01T10:30:00+01:00,booked,acme-a,100,",
+    )
+    assert latest(connect(path))[0][2] == 120
+
+
+def test_updates_in_a_folder_with_an_apostrophe_in_its_name_are_read(tmp_path: Path):
+    folder = tmp_path / "O'Brien"
+    folder.mkdir()
+    shutil.copyfile(HERE / "shipment_updates.csv", folder / "shipment_updates.csv")
+    assert ties(connect(folder / "shipment_updates.csv")) == ["ACM-104233"]
 
 
 def test_times_are_compared_as_moments_with_their_offset(tmp_path: Path):

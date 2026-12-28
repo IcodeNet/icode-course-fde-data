@@ -1,5 +1,7 @@
 # Recap: what we learned
 
+**The goal of this step:** go back over Module 4, step by step, so that you can say what each step solved, how, and what a team does at work, and can explain to a customer's data team why the SQL, dbt and PySpark versions of the job give the same numbers.
+
 Module 4 does Module 3's work again where a customer's data team works: in SQL, in dbt and in PySpark, so that the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) gives the same numbers whichever tool runs it. Module 3 joins October's lines to their shipments in Python; after this module, the same unmatched lines and the same totals come out of DuckDB's SQL, the shipments table is built from the transport system's updates with an order that has no ties, the whole job is a dbt project that tests itself on every build, and the same job runs in PySpark with DuckDB's answers, row for row. This recap goes back over each step: the problem, our approach, and what a team does at work.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
@@ -9,13 +11,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 4.1 · SQL over the files with DuckDB, and Parquet
 
 - **The problem.** A data team asks its questions in SQL and compares the answers with the pipeline's. In SQL, a comparison with `NULL` is never true, so `= NULL` and `NOT IN` quietly lose the line whose key is missing. A Parquet file written with guessed types changes values for every later reader.
-- **Our approach.** DuckDB runs SQL inside the program over the files where they are. Unmatched lines come from a left join with `IS NULL`, totals from `GROUP BY currency`, and the tests compare every answer with Polars'. Each landed CSV is written once as Parquet, every column as text, named by its fingerprint.
+- **Our approach.** DuckDB runs SQL inside the program over the files where they are. Unmatched lines come from a left join with `IS NULL`, in an order `ORDER BY` writes, totals from `GROUP BY currency`, and the tests compare every answer with Polars'. An amount with a third decimal place is refused, not rounded by the cast. Each landed CSV is written once as Parquet, every column as text, named by its fingerprint, through a temporary file that is renamed, so a crash leaves no part-written file under the final name.
 - **In production?** Yes. Teams keep landed files as Parquet (often in a cloud store), query them with DuckDB or a warehouse, and keep a test that the SQL and the Python agree on the numbers finance sees.
 
 ### 4.2 · Window functions: one row per key
 
-- **The problem.** The shipments table is built from many updates per consignment. An order with ties lets the database choose which update is kept, so a weight can change from run to run.
-- **Our approach.** `ROW_NUMBER` over each consignment, ordered by the written rule (latest time, then the highest update number), keeps row 1. The tests load the updates in two orders and expect the same answer, and `ties` names the consignments where time alone would not decide.
+- **The problem.** The shipments table is built from many updates per consignment. An order with ties lets the database choose which update is kept, so a weight can change from run to run. `GROUP BY` with `max()` keeps the largest value of each column, not the latest update, so a re-weighing that brings a weight down is lost.
+- **Our approach.** `ROW_NUMBER` over each consignment, ordered by the written rule (latest time, then the highest update number, both with `NULLS LAST` written out, and a time with no offset read as UTC), keeps row 1 whole. The tests load the updates in two orders and expect the same answer, and `ties` names the consignments where time alone would not decide.
 - **In production?** Yes. Every "latest row per key" query states a full order, and a check for ties runs on each load, because a new source can bring ties the old one never had.
 
 ### 4.3 · Models in dbt: staging, then marts
@@ -27,13 +29,13 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 4.4 · Tests and contracts in dbt
 
 - **The problem.** dbt builds wrong tables as happily as right ones: a line sent twice, a currency nobody agreed or a shipment with two rows reaches finance with a green build.
-- **Our approach.** `unique` and `not_null` on each line's key, `accepted_values` on its currency, and `unique` on each shipment, with severity `error`, so they stop every model after them. A `relationships` test from the lines to the shipments, and `not_null` on the key, with severity `warn`, so every unmatched line is named for a person and the rest are still priced. An enforced contract on the shipments refuses a column of the wrong type or one it does not name.
+- **Our approach.** `unique` and `not_null` on each line's key (its carrier, invoice and line number, each normalised, as step 0.2 defines it), `accepted_values` on its currency, and `unique` on each shipment, with severity `error`, so they stop every model after them. A `relationships` test from the lines to the shipments, and `not_null` on the key, with severity `warn`, so every unmatched line is named for a person, by its carrier, invoice and line, and the rest are still priced. An enforced contract on the shipments refuses a column of the wrong type, a missing one or one it does not name.
 - **In production?** Yes. Each test's severity is agreed with the people who use the table, the failing rows are kept for a person to see, and the same project moves to a cloud warehouse with its tests and contracts unchanged.
 
 ### 4.5 · The same job in PySpark, and when you need it
 
 - **The problem.** On Spark, the work is spread over partitions and rows move between them in every join and window, so code that relies on row order (the last row in the file, the order rows come back in) gives different answers on different runs.
-- **Our approach.** The same staging and mart in PySpark, in local mode: the latest update with `row_number` over a window with a written order, and the rows sorted before they are collected. The tests compare every row with DuckDB's answer, with the updates reversed and spread over partitions. Without Java, the tests are skipped with a message.
+- **Our approach.** The same staging and mart in PySpark, in local mode: the latest update with `row_number` over a window with a written order, and the rows sorted before they are collected. The tests compare every row with DuckDB's answer, with the updates reversed and spread over 4 partitions that adaptive execution may not merge. Without Java 17 or later, the first test fails with how to install it, and the others are skipped.
 - **In production?** Only when the data outgrows one computer or the customer's platform runs on Spark. acme-logistics' few thousand lines a month do not need it yet, and the job is written so that moving it changes the engine, not the answers.
 
 ## Check questions

@@ -25,11 +25,15 @@ SOURCES = ("lines", "shipment_updates", "rate_tiers")
 # The dbt command that `npm run setup` installs, in the same folder as this Python.
 DBT = Path(sys.executable).with_name("dbt.exe" if sys.platform == "win32" else "dbt")
 
-# Step 4.3's models, given. `stg_lines` adds `line_key`, the invoice number and the line number together ("INV-7001/1"),
-# because dbt's built-in `unique` test checks one column: one line, one key.
+# Step 4.3's models, given. `stg_lines` adds `line_key`, step 0.2's key of a line written as one value: the carrier,
+# the invoice number and the line number ("Acme Haulage/INV-7001/1"), because dbt's built-in `unique` test checks one
+# column. The carrier is part of the key, because two carriers may both send an invoice INV-7001. Each part is
+# normalised first, as step 0.1 compares key values: the spaces around the text removed, and the line number read as
+# a whole number, so " 1" and "1" give the same key and a line sent twice cannot slip past `unique`. An amount with a
+# third decimal place is refused, as in step 4.3.
 STG_LINES = """
 select
-    invoice_no || '/' || line_no as line_key,
+    trim(carrier) || '/' || trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,
     carrier,
     invoice_no,
     cast(line_no as integer) as line_no,
@@ -37,7 +41,12 @@ select
     ref_key,
     charge,
     currency,
-    cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint) as billed_minor
+    case
+        when amount is null then null
+        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')
+            then cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint)
+        else error('the amount ' || amount || ' is not money with at most two decimal places')
+    end as billed_minor
 from {{ source('acme', 'lines') }}
 """
 
@@ -67,7 +76,9 @@ select consignment_ref, customer, weight_kg, delivered_on
 from (
     select
         *,
-        row_number() over (partition by consignment_ref order by updated_at desc, update_no desc) as n
+        row_number() over (
+            partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last
+        ) as n
     from {{ ref('stg_shipment_updates') }}
 )
 where n = 1
@@ -158,7 +169,8 @@ def models() -> dict[str, str]:
 
 def sources_yml(data: Path) -> str:
     """The project's sources, each CSV file in `data` read with every column as text, as in step 4.3. Given."""
-    location = f"read_csv('{data.as_posix()}/{{name}}.csv', all_varchar = true)"
+    folder = data.as_posix().replace("'", "''")  # SQL text in single quotes: each apostrophe doubled
+    location = f"read_csv('{folder}/{{name}}.csv', all_varchar = true)"
     sources = [{"name": "acme", "meta": {"external_location": location}, "tables": [{"name": n} for n in SOURCES]}]
     return json.dumps({"version": 2, "sources": sources}, indent=2)
 
@@ -262,6 +274,22 @@ def failing_rows(folder: Path, outcome: Outcome) -> list[tuple[Any, ...]]:
         return con.execute(f"select * from {outcome.relation} order by all").fetchall()
 
 
+def warned_lines(folder: Path, outcome: Outcome) -> list[tuple[str, str, int, str | None]]:
+    """The invoice lines behind a test on `stg_lines.ref_key`, each as (carrier, invoice_no, line_no, consignment_ref),
+    so a person sees which line of which carrier's invoice to settle. The `not_null` test keeps whole rows. The
+    `relationships` test keeps only the keys it found (one row per line, in a column named `from_field`), so the
+    lines are read back from `stg_lines` by key. Given."""
+    if outcome.relation is None:
+        return []
+    if outcome.test == "relationships":
+        rows = f"select * from stg_lines where ref_key in (select from_field from {outcome.relation})"
+    else:
+        rows = f"select * from {outcome.relation}"
+    with duckdb.connect(str(folder / "acme.duckdb"), read_only=True) as con:
+        found = con.execute(f"select carrier, invoice_no, line_no, consignment_ref from ({rows}) order by all")
+        return [(carrier, invoice_no, line_no, ref) for carrier, invoice_no, line_no, ref in found.fetchall()]
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
@@ -269,6 +297,9 @@ if __name__ == "__main__":
         print(done.output[-1200:])
         print("Models:", ", ".join(f"{name} {status}" for name, status in model_status(folder).items()))
         for outcome in outcomes(folder):
-            rows = failing_rows(folder, outcome) if outcome.failures else []
-            found = f": {rows}" if rows else ""
-            print(f"    {outcome.status:5} {outcome.test} on {outcome.model}.{outcome.column}{found}")
+            print(f"    {outcome.status:5} {outcome.test} on {outcome.model}.{outcome.column}")
+            if outcome.failures and (outcome.model, outcome.column) == ("stg_lines", "ref_key"):
+                for carrier, invoice_no, line_no, ref in warned_lines(folder, outcome):
+                    print(f"          {carrier} {invoice_no} line {line_no}: {ref!r}")
+            elif outcome.failures:
+                print(f"          {failing_rows(folder, outcome)}")

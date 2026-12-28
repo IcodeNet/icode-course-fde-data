@@ -68,7 +68,7 @@ It is course 6 of the **forward deployed AI engineer** track. A forward deployed
 - **Python 3.12 or later**, from [python.org](https://www.python.org/downloads/).
 - **Node.js 22.13 or later**, with npm. You write Python; Node.js runs Icode Workshop.
 - **Git.**
-- **Java 17 or later, for step 4.5 only**, from [Adoptium](https://adoptium.net/) (free). PySpark runs on it; `java -version` checks it. Without it, step 4.5's tests are skipped and every other step works. The dev container for GitHub Codespaces includes Java 21.
+- **Java 17 or later, for step 4.5 only**, from [Adoptium](https://adoptium.net/) (free). PySpark runs on it; `java -version` checks it. Without it, step 4.5's first test fails with a message that says how to install Java, its other tests are skipped, and every other step works without Java. `npm run help` and `npm run doctor` check it too. The dev container for GitHub Codespaces includes Java 21.
 - **Optional: [Ollama](https://ollama.com/download)**, to try the capstone's model step on a real model for free. `npm run local-model` checks it and prepares the course's model. No test needs it.
 
 ## Start
@@ -78,7 +78,7 @@ git clone https://github.com/IcodeNet/icode-course-fde-data.git
 cd icode-course-fde-data/course
 npm run help     # shows the set-up step by step; it only looks, so run it whenever you are unsure
 npm run setup    # installs the course engine and a private Python environment in course/.venv
-npm run doctor   # checks the engine, Node.js, Python, the packages, and whether Ollama runs (optional)
+npm run doctor   # checks the engine, Node.js, Python, the packages, and whether Java (for step 4.5) and Ollama run (both optional)
 npm start        # opens the workshop at http://127.0.0.1:5173
 ```
 
@@ -111,12 +111,12 @@ From `course/`:
 |---|---|
 | `npm run help` | A set-up tutorial in the terminal: shows what is done, explains each step and gives the next command. It changes nothing |
 | `npm run setup` | Installs the engine and the Python environment, with Pydantic, packaging, pytest, uv, ruff and mypy |
-| `npm run doctor` | Checks the engine, Node.js, Python, the packages and the uv, ruff and mypy commands, and says whether Ollama runs |
+| `npm run doctor` | Checks the engine, Node.js, Python, the packages and the uv, ruff and mypy commands, and says whether Java 17 or later (for step 4.5) and Ollama run |
 | `npm run local-model` | Optional: checks Ollama, starts it, and downloads the course's free model, llama3.2. It installs no program itself |
 | `npm start` | Starts the workshop |
 | `npm run validate` | Checks the course structure and the check questions |
 | `npm run typecheck` | mypy in strict mode on each solution's code, then `ruff check` and `ruff format --check` |
-| `npm test` | Checks that every starter fails, every solution passes, and the learner journey works |
+| `npm test` | Checks that every starter fails, every solution passes, and the learner journey works. On a computer without Java 17 or later, it checks step 4.5 for the failing Java test and its message instead |
 | `npm run test:tools` | Unit tests for the course's runner scripts, then the repository's own tests |
 | `npm run test:browser` | The learner journey in the real workshop, in a headless browser (`npx playwright install chromium` once first) |
 | `npm run certificate -- --name "Your name"` | Issues a certificate once every coding task passes |

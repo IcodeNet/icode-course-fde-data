@@ -2,6 +2,8 @@
 
 ## Concept
 
+**The goal of this step:** ask two of step 3.3's questions again in SQL, with DuckDB, and get exactly Polars' answers, and keep each landed CSV once as Parquet without a guessed type changing a value, so that a customer's data team can check the pipeline's numbers in the language it uses.
+
 Module 3 removes copies and joins October's lines to their shipments in Python, with Polars. Many customers' data teams do not work in Python: they ask their questions in SQL, the language of databases, and they will ask whether the pipeline's numbers agree with theirs. This module does Module 3's work again in the tools such teams use. It starts with the smallest step: the same questions in SQL, over the same files, with no server to install.
 
 [DuckDB](https://duckdb.org/docs/2.0/data/csv/overview.html) is a SQL database that runs inside the Python program, like a library, and reads CSV and Parquet files where they are. This step asks two of step 3.3's questions in SQL and checks, in the tests, that the answers are the ones Polars gives:
@@ -14,7 +16,7 @@ Module 3 removes copies and joins October's lines to their shipments in Python, 
 
 ## Theory
 
-**Read as text, then cast on purpose.** The given `connect` creates two **views** (saved queries that read the files each time they are used). Both read every column as text, with DuckDB's `all_varchar` option, which DuckDB's documentation describes as "skip type detection and assume all columns are of type `VARCHAR`" (VARCHAR is SQL's word for text). Then each column that is not text is cast on purpose, as Module 1 does: `line_no` to a whole number, the amount to exact pence. An empty field is `NULL`, SQL's word for a missing value, because the reader's NULL string is the empty string by default.
+**Read as text, then cast on purpose.** The given `connect` creates two **views** (saved queries that read the files each time they are used). Both read every column as text, with DuckDB's `all_varchar` option, which DuckDB's documentation describes as "skip type detection and assume all columns are of type `VARCHAR`" (VARCHAR is SQL's word for text). Then each column that is not text is cast on purpose, as Module 1 does: `line_no` to a whole number, the amount to exact pence. An empty field is `NULL`, SQL's word for a missing value, because the reader's NULL string is the empty string by default. A cast to `DECIMAL(12, 2)` (a number with exactly two decimal places) would round `41.255` to `41.26` without a word, so the view refuses an amount with a third decimal place first, as step 2.1 does: DuckDB's `error` function stops the query with the amount named.
 
 **`NULL` is not equal to anything, not even `NULL`.** In SQL, `x = NULL` is neither true nor false: it is `NULL`, and a `WHERE` keeps only rows where the condition is true. So `WHERE s.consignment_ref = NULL` keeps nothing, and the unmatched lines vanish without an error. Ask `IS NULL` instead. The usual way to find lines with no match is a **left join** (every line, with the shipment's columns where one matched and `NULL` where none did), then `WHERE s.consignment_ref IS NULL`. This is step 3.3's anti join, written in SQL.
 
@@ -26,7 +28,9 @@ Module 3 removes copies and joins October's lines to their shipments in Python, 
 
 **A guessed type changes values for good.** Parquet keeps a column's type, so the type chosen when the file is written is the one every reader gets. Written with DuckDB's type detection, Acme Northern Freight's file loses information: `weight_kg` becomes a number, so `1.5e3` (scientific notation for 1.5 × 1,000) is stored as 1500.0, and `consignment_ref` becomes a number, which a reference is not. So `to_parquet` writes every column as text, exactly as the landed CSV holds it, and Module 1's contract casts it later. Leading zeros (`0007012`) and values that do not fit (`12O.00`) survive, to be checked or refused with their reasons.
 
-**Written once, by its bytes.** `to_parquet` names the Parquet file by the CSV's SHA-256 fingerprint (step 1.1), so the same landed bytes are written once, and a corrected file, whose bytes differ, is written as a new Parquet file beside the old one.
+**Written once, by its bytes, and never half-written.** `to_parquet` names the Parquet file by the CSV's SHA-256 fingerprint (step 1.1), so the same landed bytes are written once, and a corrected file, whose bytes differ, is written as a new Parquet file beside the old one. Because a file that exists counts as written, a crash in the middle of the write must never leave a part-written file under the final name. So `to_parquet` writes to `<64 digits>.parquet.tmp` and then renames it with `os.replace`, which on one disk either happens whole or not at all, step 1.1's rule for a landed file. The tests stop a write half way and expect no file under the final name.
+
+**A path in SQL is text in quotes.** A path goes into a query between single quotes, so an apostrophe in a folder's name, as in `O'Brien`, would end the text early. The given `sql_path` writes a path as SQL text, with each apostrophe doubled (`''`), which is how SQL writes one; use it for every path you put into a query.
 
 **What the step does not do.** It does not move the whole pipeline to SQL. Step 4.2 keeps one row per key with a window function, and the rest of this module builds the same work as dbt models and as a PySpark job.
 
@@ -82,11 +86,11 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `connect`, which creates the views `lines` and `shipments`, and `fingerprint` from step 1.1. Write three functions, and read `test_main.py` first:
+`main.py` holds `connect`, which creates the views `lines` and `shipments`, `sql_path`, which writes a path as SQL text, and `fingerprint` from step 1.1. Write three functions, and read `test_main.py` first:
 
-- `unmatched(con)` returns the lines that match no shipment, a missing key included, in SQL.
+- `unmatched(con)` returns the lines that match no shipment, a missing key included, in SQL, ordered by invoice and line number with `ORDER BY` (SQL promises no order without one).
 - `matched_totals(con)` returns the pence of the matched lines per currency, in SQL.
-- `to_parquet(csv_path, folder)` writes a CSV once as Parquet, every column as text, named by the CSV's fingerprint.
+- `to_parquet(csv_path, folder)` writes a CSV once as Parquet, every column as text, named by the CSV's fingerprint, through a temporary file that it then renames.
 
 `con.execute(sql).fetchall()` runs a query and returns its rows as tuples. Press **Run tests**. Red at the start is normal.
 

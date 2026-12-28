@@ -56,6 +56,10 @@ def stg_lines_sql() -> str:
     """The staging model of the invoice lines, read from the source `lines` with `source()`: one row per line, with
     `line_no` as a whole number and the amount as exact pence in `billed_minor`, the commas removed (step 2.1).
 
+    An amount with a third decimal place (`41.255`) is refused, not rounded: a cast to `decimal(12, 2)` alone would
+    make it 4126 pence without a word. Refuse it with DuckDB's `error('...')`, which stops the build with the
+    message, and name the amount in the message.
+
     Columns: carrier, invoice_no, line_no, consignment_ref, ref_key, charge, currency, billed_minor.
     """
     return """
@@ -67,7 +71,12 @@ select
     ref_key,
     charge,
     currency,
-    cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint) as billed_minor
+    case
+        when amount is null then null
+        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')
+            then cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint)
+        else error('the amount ' || amount || ' is not money with at most two decimal places')
+    end as billed_minor
 from {{ source('acme', 'lines') }}
 """
 
@@ -75,7 +84,8 @@ from {{ source('acme', 'lines') }}
 def shipments_sql() -> str:
     """The model `shipments`: the latest update of each consignment, read from the staging model
     `stg_shipment_updates` with `ref()`, by step 4.2's written rule (the latest `updated_at`, then the higher
-    `update_no`).
+    `update_no`), with `nulls last` written out, so an update with no time is never the latest on any database.
+    The latest update is kept whole, never the largest value of each column.
 
     Columns: consignment_ref, customer, weight_kg, delivered_on.
     """
@@ -84,7 +94,9 @@ select consignment_ref, customer, weight_kg, delivered_on
 from (
     select
         *,
-        row_number() over (partition by consignment_ref order by updated_at desc, update_no desc) as n
+        row_number() over (
+            partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last
+        ) as n
     from {{ ref('stg_shipment_updates') }}
 )
 where n = 1
@@ -96,8 +108,10 @@ def priced_lines_sql() -> str:
     delivery line in the rate card's currency, the price of its weight tier. Read only from models, with `ref()`.
 
     Columns: carrier, invoice_no, line_no, consignment_ref, charge, currency, billed_minor, matched (true when a
-    shipment has the line's `ref_key`), weight_kg, agreed_minor and difference_minor (billed minus agreed). The last
-    three are NULL where they do not apply: no shipment, another charge, or another currency.
+    shipment has the line's `ref_key`), weight_kg, agreed_minor and difference_minor (billed minus agreed). A line
+    with no shipment has NULL in all three of weight_kg, agreed_minor and difference_minor. A matched line for
+    another charge or in another currency keeps its shipment's weight_kg, and only agreed_minor and difference_minor
+    are NULL.
     """
     return """
 select
@@ -138,7 +152,9 @@ def sources_yml(data: Path) -> str:
     """The project's sources: each CSV file in `data`, read by DuckDB with every column as text. dbt-duckdb reads a
     source from its `external_location`, with `{name}` replaced by the table's name. YAML accepts JSON, so it is
     written as JSON. Given."""
-    location = f"read_csv('{data.as_posix()}/{{name}}.csv', all_varchar = true)"
+    # The folder goes into SQL text in single quotes, so each apostrophe in it is doubled, as SQL writes one.
+    folder = data.as_posix().replace("'", "''")
+    location = f"read_csv('{folder}/{{name}}.csv', all_varchar = true)"
     sources = [{"name": "acme", "meta": {"external_location": location}, "tables": [{"name": n} for n in SOURCES]}]
     return json.dumps({"version": 2, "sources": sources}, indent=2)
 

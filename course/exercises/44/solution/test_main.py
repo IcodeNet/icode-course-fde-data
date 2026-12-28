@@ -3,6 +3,7 @@ in a folder of its own, and the tests read the tables it built."""
 
 import csv
 import shutil
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -26,6 +27,9 @@ def priced(folder: Path) -> dict[tuple[str, int], tuple[object, ...]]:
         folder,
         "select invoice_no, line_no, matched, weight_kg, agreed_minor, difference_minor from priced_lines",
     )
+    keys = [(invoice_no, line_no) for invoice_no, line_no, *_ in rows]
+    # A line in the mart twice would count its money twice: check it before the rows become a dict by their key.
+    assert len(keys) == len(set(keys)), f"a line is in the mart more than once: {sorted(keys)}"
     return {(invoice_no, line_no): tuple(rest) for invoice_no, line_no, *rest in rows}
 
 
@@ -105,6 +109,82 @@ def test_shipments_are_the_latest_update_of_each_consignment(october: Build):
     assert query(october.folder, "select * from shipments order by consignment_ref") == expected
 
 
+@pytest.fixture(scope="module")
+def corrections(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Build]:
+    """One build of made-up files, because each build takes seconds: updates that correct each other (ACM-1 to 4) and
+    weights on and past the tiers' bounds (ACM-11 to 14, invoice INV-2), from a folder with an apostrophe in its name,
+    on a computer whose time zone is Tokyo's (UTC+09:00), as a learner's might be."""
+    tmp_path = tmp_path_factory.mktemp("corrections") / "O'Brien"
+    tmp_path.mkdir()
+    updates = [
+        # A depot's re-weighing brings the weight down and corrects the date: the latest update is kept whole.
+        "ACM-1,1,2026-10-01T09:00:00Z,delivered,acme-a,820,2026-10-02",
+        "ACM-1,2,2026-10-01T10:00:00Z,re-weighed,acme-a,800,2026-10-01",
+        # The latest update has no delivery date yet.
+        "ACM-2,3,2026-10-01T09:00:00Z,delivered,acme-a,820,2026-10-02",
+        "ACM-2,4,2026-10-01T10:00:00Z,booked,acme-a,760,",
+        # An update with no time is never the latest.
+        "ACM-3,5,2026-10-01T09:00:00Z,delivered,acme-a,820,2026-10-01",
+        "ACM-3,6,,re-weighed,acme-a,760,2026-10-01",
+        # 10:00 with no offset is 10:00 UTC, later than 09:30 UTC; read in Tokyo's time it would be 01:00 UTC.
+        "ACM-4,7,2026-10-01T10:00:00,delivered,acme-a,820,2026-10-01",
+        "ACM-4,8,2026-10-01T10:30:00+01:00,booked,acme-a,760,",
+        # Weights on a tier's bound, past the last bound, and inside a tier.
+        "ACM-11,11,2026-10-01T09:00:00Z,delivered,acme-a,800,2026-10-01",
+        "ACM-12,12,2026-10-01T09:00:00Z,delivered,acme-a,2500,2026-10-01",
+        "ACM-13,13,2026-10-01T09:00:00Z,delivered,acme-a,3000,2026-10-01",
+        "ACM-14,14,2026-10-01T09:00:00Z,delivered,acme-a,820,2026-10-01",
+    ]
+    lines = [
+        *(f"Acme Haulage,INV-1,{n},ACM-{n},ACM-{n},delivery,412.50,GBP" for n in range(1, 5)),
+        "Acme Haulage,INV-2,1,ACM-11,ACM-11,delivery,388.00,GBP",
+        "Acme Haulage,INV-2,2,ACM-12,ACM-12,delivery,1104.50,GBP",
+        "Acme Haulage,INV-2,3,ACM-13,ACM-13,delivery,1450.00,GBP",
+        "Acme Haulage,INV-2,4,ACM-14,ACM-14,delivery,420.00,GBP",
+    ]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TZ", "Asia/Tokyo")
+        done = build(tmp_path / "build", data=data_folder(tmp_path, lines, updates))
+    yield done
+
+
+def corrected(done: Build) -> dict[str, tuple[object, ...]]:
+    assert done.ok, done.output[-3000:]
+    rows = query(done.folder, "select consignment_ref, weight_kg, delivered_on from shipments")
+    return {ref: (weight, delivered) for ref, weight, delivered in rows}
+
+
+def test_the_latest_update_is_kept_whole_even_when_its_weight_and_date_are_lower(corrections: Build):
+    # Not the largest of each column, which a GROUP BY with max() would give.
+    assert corrected(corrections)["ACM-1"] == (800, date(2026, 10, 1))
+    assert corrected(corrections)["ACM-2"] == (760, None)
+
+
+def test_an_update_with_no_time_is_never_the_latest(corrections: Build):
+    assert corrected(corrections)["ACM-3"] == (820, date(2026, 10, 1))
+
+
+def test_a_time_with_no_offset_is_read_as_utc_whatever_the_computers_time_zone(corrections: Build):
+    assert corrected(corrections)["ACM-4"] == (820, date(2026, 10, 1))
+
+
+def test_a_project_whose_files_are_in_a_folder_with_an_apostrophe_builds(corrections: Build):
+    assert corrections.ok, corrections.output[-3000:]
+    assert "O'Brien" in str(corrections.folder)
+    assert len(priced(corrections.folder)) == 8
+
+
+def test_an_amount_with_a_third_decimal_place_stops_the_build_instead_of_being_rounded(tmp_path: Path):
+    # Acme Northern Freight's file holds 41.255. decimal(12, 2) alone would make it 4126 pence without a word.
+    lines = ["Acme Haulage,INV-1,1,ACM-1,ACM-1,delivery,41.255,GBP"]
+    updates = ["ACM-1,1,2026-10-01T09:00:00Z,delivered,acme-a,800,2026-10-01"]
+    done = build(tmp_path / "build", data=data_folder(tmp_path, lines, updates))
+    assert not done.ok
+    assert "41.255" in done.output
+    built = {name for (name,) in query(done.folder, "select table_name from information_schema.tables")}
+    assert "stg_lines" not in built and "priced_lines" not in built
+
+
 # priced_lines
 
 
@@ -145,27 +225,14 @@ def test_the_matched_lines_add_up_to_step_4_1s_totals(october: Build):
     assert totals == [("EUR", 69760), ("GBP", 278213)]
 
 
-def test_bounds_the_last_tier_and_the_difference(tmp_path: Path):
+def test_bounds_the_last_tier_and_the_difference(corrections: Build):
     # A weight exactly on a bound is in the tier below it; the last tier has no upper bound; billed minus agreed.
-    lines = [
-        "Acme Haulage,INV-1,1,ACM-1,ACM-1,delivery,388.00,GBP",
-        "Acme Haulage,INV-1,2,ACM-2,ACM-2,delivery,1104.50,GBP",
-        "Acme Haulage,INV-1,3,ACM-3,ACM-3,delivery,1450.00,GBP",
-        "Acme Haulage,INV-1,4,ACM-4,ACM-4,delivery,420.00,GBP",
-    ]
-    updates = [
-        "ACM-1,1,2026-10-01T09:00:00Z,delivered,acme-a,800,2026-10-01",
-        "ACM-2,2,2026-10-01T09:00:00Z,delivered,acme-a,2500,2026-10-01",
-        "ACM-3,3,2026-10-01T09:00:00Z,delivered,acme-a,3000,2026-10-01",
-        "ACM-4,4,2026-10-01T09:00:00Z,delivered,acme-a,820,2026-10-01",
-    ]
-    done = build(tmp_path / "build", data=data_folder(tmp_path, lines, updates))
-    assert done.ok, done.output[-3000:]
-    rows = priced(done.folder)
-    assert rows[("INV-1", 1)] == (True, 800, 38800, 0)
-    assert rows[("INV-1", 2)] == (True, 2500, 110450, 0)
-    assert rows[("INV-1", 3)] == (True, 3000, 145000, 0)
-    assert rows[("INV-1", 4)] == (True, 820, 41250, 750)  # billed £7.50 over the card
+    assert corrections.ok, corrections.output[-3000:]
+    rows = priced(corrections.folder)
+    assert rows[("INV-2", 1)] == (True, 800, 38800, 0)
+    assert rows[("INV-2", 2)] == (True, 2500, 110450, 0)
+    assert rows[("INV-2", 3)] == (True, 3000, 145000, 0)
+    assert rows[("INV-2", 4)] == (True, 820, 41250, 750)  # billed £7.50 over the card
 
 
 def test_a_fix_made_in_staging_reaches_the_mart(tmp_path: Path):

@@ -4,10 +4,17 @@ Apache Spark spreads table work over many machines: each table is cut into parti
 some of them. PySpark is its Python interface. Here it runs in local mode, every partition on this computer, but it
 works the way it does on a cluster: rows move between partitions when a join or a window needs them together, and no
 row order survives that move. So the job never relies on row order: the latest update of each consignment comes from
-a window with a written order, and the rows come back in an order the code asks for. PySpark needs a Java runtime;
-the tests skip when there is none. Every file is invented. Run it with `python main.py`.
+a window with a written order, and the rows come back in an order the code asks for. PySpark needs Java 17 or later:
+without it, one test fails with how to install it, and the others are skipped. Every file is invented. Run it with
+`python main.py`.
 """
 
+import os
+import re
+import shutil
+import subprocess
+import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -15,21 +22,70 @@ from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 HERE = Path(__file__).parent
+# Spark 4.3's own files are built for Java 17 (class-file version 61), so an older Java cannot run them.
+MIN_JAVA = 17
+INSTALL_JAVA = "Install a free Java 17 or 21 from https://adoptium.net/, then run `java -version` to check it."
+
+
+def java_major(version_text: str) -> int | None:
+    """The major version in what `java -version` prints: 21 for `openjdk version "21.0.5"`, 8 for `"1.8.0_412"` (Java
+    8 and older wrote "1." first). None when there is no version in the text. Given."""
+    found = re.search(r'version "(\d+)(?:\.(\d+))?', version_text)
+    if found is None:
+        return None
+    first, second = int(found[1]), found[2]
+    return int(second) if first == 1 and second is not None else first
+
+
+def java_problem(environ: Mapping[str, str] = os.environ) -> str | None:
+    """None when PySpark can start Java 17 or later on this computer; otherwise what is wrong and how to fix it. Given.
+
+    PySpark starts `bin/java` in the folder that `JAVA_HOME` names when it is set, and the `java` on `PATH` when it
+    is not, so this checks that same program: it runs `java -version` and reads the major version. A `JAVA_HOME`
+    that names a removed Java is found here, not by a Spark error later.
+    """
+    home = environ.get("JAVA_HOME")
+    if home:
+        java = str(Path(home) / "bin" / ("java.exe" if sys.platform == "win32" else "java"))
+        if not Path(java).is_file():
+            return (
+                f"PySpark needs Java {MIN_JAVA} or later. JAVA_HOME is {home}, which holds no bin/java (was that Java "
+                f"removed?). Point JAVA_HOME at a Java {MIN_JAVA} or later, or unset it. {INSTALL_JAVA}"
+            )
+    else:
+        on_path = shutil.which("java", path=environ.get("PATH"))
+        if on_path is None:
+            return f"PySpark needs Java {MIN_JAVA} or later, and no Java was found. {INSTALL_JAVA}"
+        java = on_path
+    try:
+        ran = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=60, env=dict(environ))
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"PySpark needs Java {MIN_JAVA} or later, and `{java} -version` did not run ({error}). {INSTALL_JAVA}"
+    major = java_major(ran.stderr + ran.stdout)
+    if ran.returncode != 0 or major is None:
+        return f"PySpark needs Java {MIN_JAVA} or later, and `{java} -version` printed no version. {INSTALL_JAVA}"
+    if major < MIN_JAVA:
+        return f"PySpark needs Java {MIN_JAVA} or later, and {java} is Java {major}. {INSTALL_JAVA}"
+    return None
 
 
 def session() -> SparkSession:
     """A Spark session in local mode, on this computer only. Given.
 
-    `local[2]` runs two workers in this process's Java runtime. Each join and window moves rows into 4 partitions
+    `local[2]` runs Spark in this process's Java runtime with two threads, so two tasks (pieces of work, one per
+    partition) run at the same time. Each join and window moves rows into 4 partitions
     (`spark.sql.shuffle.partitions`), and no table is ever copied whole to every worker
-    (`spark.sql.autoBroadcastJoinThreshold` -1), so a join moves rows as it does on a cluster with large tables. No
-    web page for the job (`spark.ui.enabled`), every time in UTC, and every connection on this computer (127.0.0.1).
+    (`spark.sql.autoBroadcastJoinThreshold` -1), so a join moves rows as it does on a cluster with large tables.
+    Adaptive query execution (Spark changing its plan while the job runs) would merge those 4 small partitions into
+    1, so its merging is switched off (`spark.sql.adaptive.coalescePartitions.enabled`). No web page for the job
+    (`spark.ui.enabled`), every time in UTC, and every connection on this computer (127.0.0.1).
     """
     spark = (
         SparkSession.builder.master("local[2]")
         .appName("acme-freight-pricing")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.shuffle.partitions", "4")
+        .config("spark.sql.adaptive.coalescePartitions.enabled", "false")
         .config("spark.sql.autoBroadcastJoinThreshold", "-1")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.driver.host", "127.0.0.1")
@@ -47,8 +103,15 @@ def read_text(spark: SparkSession, path: Path) -> DataFrame:
 
 
 def staged_lines(spark: SparkSession, path: Path = HERE / "lines.csv") -> DataFrame:
-    """Step 4.3's `stg_lines`: the lines, `line_no` as a whole number and the amount as exact pence. Given."""
-    pence = F.regexp_replace("amount", ",", "").cast("decimal(12,2)") * 100
+    """Step 4.3's `stg_lines`: the lines, `line_no` as a whole number and the amount as exact pence, an amount with a
+    third decimal place refused (`raise_error` stops the job with the amount named), not rounded. Given."""
+    exact = F.regexp_replace("amount", ",", "")
+    refused = F.concat(F.lit("the amount "), F.col("amount"), F.lit(" is not money with at most two decimal places"))
+    pence = (
+        F.when(F.col("amount").isNull(), F.lit(None))
+        .when(exact.rlike("^-?[0-9]+([.][0-9]{1,2})?$"), (exact.cast("decimal(12,2)") * 100).cast("long"))
+        .otherwise(F.raise_error(refused))
+    )
     return read_text(spark, path).select(
         "carrier",
         "invoice_no",
@@ -86,7 +149,9 @@ def staged_tiers(spark: SparkSession, path: Path = HERE / "rate_tiers.csv") -> D
 
 def latest(updates: DataFrame) -> DataFrame:
     """The latest update of each consignment, by step 4.2's written rule (the latest `updated_at`, then the higher
-    `update_no`), with `row_number` over a window. Never by the order the rows happen to arrive in.
+    `update_no`), with `row_number` over a window. Never by the order the rows happen to arrive in. NULLs go last,
+    written out (`F.desc_nulls_last`), so an update with no time is never the latest. The latest row is kept whole,
+    never the largest value of each column.
 
     Columns: consignment_ref, customer, weight_kg, delivered_on.
     """
@@ -105,8 +170,9 @@ def priced(lines: DataFrame, shipments: DataFrame, tiers: DataFrame) -> DataFram
 
 
 def in_order(frame: DataFrame) -> list[tuple[Any, ...]]:
-    """The rows of a table of lines as tuples, ordered by invoice number and then line number. Spark keeps no row
-    order through a join, so the order is asked for before the rows are collected."""
+    """The rows of a table of lines as tuples, ordered by a line's key: carrier, then invoice number, then line number
+    (two carriers may both send an invoice INV-7001, step 0.2). Spark keeps no row order through a join, so the order
+    is asked for before the rows are collected."""
     raise NotImplementedError("Not implemented: in_order")
 
 

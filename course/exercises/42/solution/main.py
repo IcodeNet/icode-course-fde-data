@@ -16,21 +16,29 @@ HERE = Path(__file__).parent
 
 # The given table. Every column is read as text, then cast on purpose; an empty field is NULL. The rows are stored
 # in the file's order, or in the reverse order when `reverse` is true, so a test can check that the answer does not
-# depend on the order the rows happen to be in. One thread, so DuckDB reads them in that order.
+# depend on the order the rows happen to be in. One thread, so DuckDB reads them in that order. The session's time
+# zone is UTC: a time written with no offset is then read as UTC, the same on every computer, instead of in the
+# computer's own time zone, which is DuckDB's default.
 TABLE = """
 SET threads = 1;
+SET TimeZone = 'UTC';
 CREATE TABLE updates AS
 SELECT consignment_ref, CAST(update_no AS INTEGER) AS update_no, CAST(updated_at AS TIMESTAMPTZ) AS updated_at,
        status, customer, CAST(weight_kg AS INTEGER) AS weight_kg, CAST(delivered_on AS DATE) AS delivered_on
-FROM read_csv('{path}', all_varchar = true)
+FROM read_csv({path}, all_varchar = true)
 ORDER BY CAST(update_no AS INTEGER) {direction};
 """
+
+
+def sql_path(path: Path) -> str:
+    """A path written as a SQL text literal: in single quotes, with each apostrophe in it doubled. Given."""
+    return "'" + path.as_posix().replace("'", "''") + "'"
 
 
 def connect(path: Path = HERE / "shipment_updates.csv", reverse: bool = False) -> duckdb.DuckDBPyConnection:
     """A DuckDB database in memory with the table `updates`: one row per update to a shipment. Given."""
     con = duckdb.connect()
-    con.execute(TABLE.format(path=path.as_posix(), direction="DESC" if reverse else "ASC"))
+    con.execute(TABLE.format(path=sql_path(path), direction="DESC" if reverse else "ASC"))
     return con
 
 
@@ -40,14 +48,17 @@ def latest(con: duckdb.DuckDBPyConnection) -> list[tuple[str, str, int, date | N
 
     The written rule: the update with the latest `updated_at`; of two with the same time, the one with the higher
     `update_no`, which the transport system gives in the order it records updates. Nothing is left to chance: no two
-    updates of a consignment share both.
+    updates of a consignment share both. An update with no time is never the latest while another has one: write
+    `nulls last`, because where NULLs go under `desc` differs between databases.
     """
     return con.execute(
         """
         SELECT consignment_ref, customer, weight_kg, delivered_on
         FROM (
             SELECT *,
-                   ROW_NUMBER() OVER (PARTITION BY consignment_ref ORDER BY updated_at DESC, update_no DESC) AS n
+                   ROW_NUMBER() OVER (
+                       PARTITION BY consignment_ref ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST
+                   ) AS n
             FROM updates
         )
         WHERE n = 1

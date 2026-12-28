@@ -3,8 +3,8 @@
 // Windows) goes first on PATH for every course command (run.mjs, acceptance.mjs).
 //
 //   node icode/python-env.mjs setup       create .venv and install the pinned packages (the track's `setup` script)
-//   node icode/python-env.mjs doctor      check Python, the packages, the uv, ruff and mypy commands, and Ollama, which is
-//                                         optional (the track's `doctor` script)
+//   node icode/python-env.mjs doctor      check Python, the packages, the uv, ruff and mypy commands, and Java (for PySpark)
+//                                         and Ollama, which are optional (the track's `doctor` script)
 //   node icode/python-env.mjs typecheck   mypy in strict mode on every step's solution code, then ruff's lint and format checks
 //   node icode/python-env.mjs repo-tests  the repository's own tests (tests/ at the repository root)
 import { spawnSync } from "node:child_process";
@@ -12,6 +12,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { javaConfig, javaProblem } from "./java.mjs";
 
 export const MIN_PYTHON = [3, 12];
 // The command-line tools that the course uses, as in courses 1, 2 and 5. requirements.lock pins them, and setup installs them
@@ -187,6 +188,13 @@ async function doctor() {
       console.error(`FAIL  ${tool} does not run from course/.venv. Run \`npm run setup\`.`);
       failed = true;
     }
+  }
+  // Java is needed only by the steps that run PySpark (`config.java` in package.json), so its absence is a warning.
+  const java = javaConfig(courseRoot);
+  if (java) {
+    const problem = javaProblem({ minVersion: java.minVersion });
+    if (problem === null) console.log(`ok    Java ${java.minVersion} or later runs, for PySpark (\`java -version\`)`);
+    else console.log(`warn  ${problem} Only PySpark's step needs it: its first test fails with this message, and every other step works without it.`);
   }
   // Ollama is optional for the tests and needed only to try a real model for free, so its absence is a warning.
   try {

@@ -4,13 +4,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { atLeast, render, steps } from "./help.mjs";
 
-function course({ python = false, model } = {}) {
+function course({ python = false, model, java = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), "icode-help-"));
   const requires = python ? { tool: "Python", minVersion: "3.11", installUrl: "https://www.python.org/downloads/" } : { tool: "Node.js" };
-  writeFileSync(join(root, "course.json"), JSON.stringify({ title: "A course", tracks: [{ id: "one", requires }] }));
+  const modules = [{ title: "Module 4 · SQL, dbt and PySpark", exercises: [{ steps: ["40"] }, { steps: ["42"] }, { steps: ["48"] }] }];
+  writeFileSync(join(root, "course.json"), JSON.stringify({ title: "A course", tracks: [{ id: "one", requires }], modules }));
+  const config = { ...(model && { localModel: model }), ...(java && { java: { minVersion: 17, steps: ["48"] } }) };
   writeFileSync(
     join(root, "package.json"),
-    JSON.stringify({ engines: { node: ">=22.13.0" }, config: model && { localModel: model }, scripts: { ...(python && { "setup:python": "x" }), ...(model && { "local-model": "x" }) } }),
+    JSON.stringify({ engines: { node: ">=22.13.0" }, config, scripts: { ...(python && { "setup:python": "x" }), ...(model && { "local-model": "x" }) } }),
   );
   return root;
 }
@@ -65,6 +67,27 @@ describe("help", () => {
     const root = course({ model: "llama3.2" });
     const text = render(await steps({ root, run: installed(all), fetchImpl: closed, exists: () => true }));
     expect(text).toContain("https://ollama.com/download (skip this if you already have it)");
+  });
+
+  it("shows Java as optional for the PySpark step, by its step number, and done when Java 17 or later runs", async () => {
+    const root = course({ java: true });
+    const versions = (java) => (command, args) =>
+      command.endsWith("java") ? (java ? { status: 0, stdout: "", stderr: `openjdk version "${java}" 2026-10-20\n` } : { error: Object.assign(new Error("ENOENT"), { code: "ENOENT" }) }) : installed(all)(command, args);
+    const state = async (java) => (await steps({ root, run: versions(java), fetchImpl: closed, exists: () => true, env: {} })).list.find((step) => step.command === "java -version");
+    expect(await state("21.0.5")).toMatchObject({ state: "done", title: "Java 17 or later, for step 4.3 (PySpark)" });
+    const old = await state("11.0.24");
+    expect(old.state).toBe("optional");
+    expect(old.why).toContain("is Java 11");
+    const none = render(await steps({ root, run: versions(null), fetchImpl: closed, exists: () => true, env: {} }));
+    expect(none).toContain("[optional] Java 17 or later, for step 4.3 (PySpark)");
+    expect(none).toContain("https://adoptium.net/");
+    expect(none).toContain("Next: run `npm start`");
+  });
+
+  it("finds a JAVA_HOME that points at a removed Java", async () => {
+    const root = course({ java: true });
+    const { list } = await steps({ root, run: installed(all), fetchImpl: closed, exists: (path) => !path.includes("removed-jdk"), env: { JAVA_HOME: "/opt/removed-jdk" } });
+    expect(list.find((step) => step.command === "java -version").why).toContain("JAVA_HOME is /opt/removed-jdk");
   });
 
   it("shows no Python or model step in a course that needs neither", async () => {

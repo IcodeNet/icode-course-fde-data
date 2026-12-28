@@ -4,17 +4,48 @@ Every case copies a step's solution, plants one bug in its main.py, runs the ste
 them to fail. A planted bug that the tests do not catch is a gap in the specification.
 """
 
-import os
+import importlib.util
+import json
 import shutil
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 import pytest
 
-EXERCISES = Path(__file__).resolve().parents[1] / "course" / "exercises"
-# Steps whose tests skip without a Java runtime (PySpark runs on Java): their planted bugs are caught only with one.
-NEEDS_JAVA = {"48"}
+COURSE = Path(__file__).resolve().parents[1] / "course"
+EXERCISES = COURSE / "exercises"
+# Steps that run PySpark, which needs Java 17 or later, as `config.java.steps` in course/package.json lists them
+# (`npm test` and `npm run help` read the same list). Without such a Java, their tests fail on the Java check whatever
+# the code holds, so their planted bugs are caught only with one.
+NEEDS_JAVA = set(json.loads((COURSE / "package.json").read_text(encoding="utf-8"))["config"]["java"]["steps"])
+
+
+@cache
+def java_problem() -> str | None:
+    """What step 4.5's own check (`java_problem` in its main.py) says about this computer's Java: None when it is
+    Java 17 or later."""
+    spec = importlib.util.spec_from_file_location("step_48_main", EXERCISES / "48" / "solution" / "main.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    problem: str | None = module.java_problem()
+    return problem
+
+
+# Step 4.4's line key, which two planted bugs replace.
+LINE_KEY_46 = (
+    "    trim(carrier) || '/' || trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n"
+)
+# Step 4.5's latest, written with a window: the text that two planted bugs replace.
+LATEST_48 = (
+    '    newest_first = Window.partitionBy("consignment_ref").orderBy(\n'
+    '        F.desc_nulls_last("updated_at"), F.desc_nulls_last("update_no")\n'
+    "    )\n"
+    '    numbered = updates.withColumn("n", F.row_number().over(newest_first))\n'
+    '    return numbered.where(F.col("n") == 1).select("consignment_ref", "customer", "weight_kg", "delivered_on")\n'
+)
 
 # (step, what the bug is, text in the solution's main.py, the text that replaces it)
 PLANTED = [
@@ -821,8 +852,27 @@ PLANTED = [
     (
         "40",
         "the CSV is written to Parquet with guessed types, so references become numbers and 1.5e3 becomes 1500.0",
-        "            f\"COPY (SELECT * FROM read_csv('{csv_path.as_posix()}', all_varchar = true))\"",
-        "            f\"COPY (SELECT * FROM read_csv('{csv_path.as_posix()}'))\"",
+        '            f"COPY (SELECT * FROM read_csv({sql_path(csv_path)}, all_varchar = true))"',
+        '            f"COPY (SELECT * FROM read_csv({sql_path(csv_path)}))"',
+    ),
+    (
+        "40",
+        "the unmatched lines have no ORDER BY, so they come back in whatever order the file holds them",
+        "        WHERE s.consignment_ref IS NULL\n        ORDER BY l.invoice_no, l.line_no\n",
+        "        WHERE s.consignment_ref IS NULL\n",
+    ),
+    (
+        "40",
+        "the Parquet file is written straight under its final name, so a crash leaves a part-written file there",
+        '            f" TO {sql_path(temporary)} (FORMAT parquet)"\n        )\n        con.close()\n'
+        "        os.replace(temporary, target)\n",
+        '            f" TO {sql_path(target)} (FORMAT parquet)"\n        )\n        con.close()\n',
+    ),
+    (
+        "40",
+        "a path is put into the SQL as it is, so a folder with an apostrophe in its name ends the text early",
+        """    return "'" + path.as_posix().replace("'", "''") + "'"\n""",
+        """    return "'" + path.as_posix() + "'"\n""",
     ),
     (
         "40",
@@ -839,14 +889,37 @@ PLANTED = [
     (
         "42",
         "the window is ordered by time alone, so a tie lets the kept row change from run to run",
-        "ORDER BY updated_at DESC, update_no DESC) AS n",
-        "ORDER BY updated_at DESC) AS n",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC NULLS LAST\n",
     ),
     (
         "42",
         "the earliest update is kept instead of the latest",
-        "ORDER BY updated_at DESC, update_no DESC) AS n",
-        "ORDER BY updated_at ASC, update_no ASC) AS n",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at ASC, update_no ASC\n",
+    ),
+    (
+        "42",
+        "the largest of each column is kept with GROUP BY and max(), not the latest update",
+        "        SELECT consignment_ref, customer, weight_kg, delivered_on\n"
+        "        FROM (\n"
+        "            SELECT *,\n"
+        "                   ROW_NUMBER() OVER (\n"
+        "                       PARTITION BY consignment_ref ORDER BY updated_at DESC NULLS LAST,"
+        " update_no DESC NULLS LAST\n"
+        "                   ) AS n\n"
+        "            FROM updates\n"
+        "        )\n"
+        "        WHERE n = 1\n",
+        "        SELECT consignment_ref, max(customer), max(weight_kg), max(delivered_on)\n"
+        "        FROM updates\n"
+        "        GROUP BY consignment_ref\n",
+    ),
+    (
+        "42",
+        "an update with no time sorts first, as NULLs do under DESC in PostgreSQL and Snowflake",
+        "ORDER BY updated_at DESC NULLS LAST, update_no DESC NULLS LAST\n",
+        "ORDER BY updated_at DESC NULLS FIRST, update_no DESC NULLS LAST\n",
     ),
     (
         "42",
@@ -864,6 +937,12 @@ PLANTED = [
         "from (\n    select carrier, invoice_no, cast(line_no as integer) as line_no, consignment_ref, ref_key, charge,"
         " currency, cast(cast(replace(amount, ',', '') as decimal(12, 2)) * 100 as bigint) as billed_minor\n"
         "    from {{ source('acme', 'lines') }}\n) as l\n",
+    ),
+    (
+        "44",
+        "an amount with a third decimal place is rounded by the cast instead of refused",
+        "        when regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{1,2})?')\n",
+        "        when true\n",
     ),
     (
         "44",
@@ -898,8 +977,26 @@ PLANTED = [
     (
         "44",
         "the earliest update of each consignment is kept instead of the latest",
-        "order by updated_at desc, update_no desc) as n",
-        "order by updated_at asc, update_no asc) as n",
+        "partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n",
+        "partition by consignment_ref order by updated_at asc, update_no asc\n",
+    ),
+    (
+        "44",
+        "the largest of each column is kept with group by and max(), not the latest update",
+        "select consignment_ref, customer, weight_kg, delivered_on\n"
+        "from (\n"
+        "    select\n"
+        "        *,\n"
+        "        row_number() over (\n"
+        "            partition by consignment_ref order by updated_at desc nulls last, update_no desc nulls last\n"
+        "        ) as n\n"
+        "    from {{ ref('stg_shipment_updates') }}\n"
+        ")\n"
+        "where n = 1\n",
+        "select consignment_ref, max(customer) as customer, max(weight_kg) as weight_kg,"
+        " max(delivered_on) as delivered_on\n"
+        "from {{ ref('stg_shipment_updates') }}\n"
+        "group by consignment_ref\n",
     ),
     (
         "46",
@@ -944,21 +1041,50 @@ PLANTED = [
         '"config": {"contract": {"enforced": False}},',
     ),
     (
+        "46",
+        "a folder is put into the sources' SQL with its apostrophe as it is, so the text ends early",
+        """    folder = data.as_posix().replace("'", "''")  # SQL text in single quotes: each apostrophe doubled\n""",
+        "    folder = data.as_posix()\n",
+    ),
+    (
+        "46",
+        "the carrier is left out of the line's key, so two carriers' INV-7001 line 1 stop the whole month's mart",
+        LINE_KEY_46,
+        "    trim(invoice_no) || '/' || cast(cast(line_no as integer) as varchar) as line_key,\n",
+    ),
+    (
+        "46",
+        "the line's key is built from the line number as text, so a line sent again as ' 1' slips past unique",
+        LINE_KEY_46,
+        "    trim(carrier) || '/' || trim(invoice_no) || '/' || line_no as line_key,\n",
+    ),
+    (
         "48",
         "the latest update is the last row met, which relies on the order Spark does not keep",
-        '    newest_first = Window.partitionBy("consignment_ref").orderBy(F.desc("updated_at"), F.desc("update_no"))\n'
-        '    numbered = updates.withColumn("n", F.row_number().over(newest_first))\n'
-        '    return numbered.where(F.col("n") == 1).select("consignment_ref", "customer", "weight_kg", "delivered_on")'
-        "\n",
+        LATEST_48,
         '    return updates.groupBy("consignment_ref").agg(\n'
         '        *(F.last(column).alias(column) for column in ("customer", "weight_kg", "delivered_on"))\n'
         "    )\n",
     ),
     (
         "48",
+        "the largest of each column is kept with groupBy and F.max, not the latest update",
+        LATEST_48,
+        '    return updates.groupBy("consignment_ref").agg(\n'
+        '        *(F.max(column).alias(column) for column in ("customer", "weight_kg", "delivered_on"))\n'
+        "    )\n",
+    ),
+    (
+        "48",
         "the rows are collected without an order, so they come back in the order the partitions finish",
-        'frame.orderBy("invoice_no", "line_no").collect()',
+        'frame.orderBy("carrier", "invoice_no", "line_no").collect()',
         "frame.collect()",
+    ),
+    (
+        "48",
+        "the rows are ordered without the carrier, so two carriers' lines of one invoice number come back in any order",
+        'frame.orderBy("carrier", "invoice_no", "line_no").collect()',
+        'frame.orderBy("invoice_no", "line_no").collect()',
     ),
     (
         "48",
@@ -977,8 +1103,8 @@ PLANTED = [
 
 @pytest.mark.parametrize(("step", "bug", "old", "new"), PLANTED, ids=[f"{step}: {bug}" for step, bug, _, _ in PLANTED])
 def test_the_steps_tests_catch_the_planted_bug(step, bug, old, new, tmp_path):
-    if step in NEEDS_JAVA and shutil.which("java") is None and not os.environ.get("JAVA_HOME"):
-        pytest.skip(f"step {step} runs PySpark, which needs a Java runtime, and none is installed")
+    if step in NEEDS_JAVA and java_problem() is not None:
+        pytest.skip(f"step {step} runs PySpark: {java_problem()}")
     copy = tmp_path / step
     shutil.copytree(EXERCISES / step / "solution", copy, ignore=shutil.ignore_patterns("__pycache__", ".*"))
     source = (copy / "main.py").read_text(encoding="utf-8")

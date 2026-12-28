@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { ADOPTIUM, javaProblem } from "./java.mjs";
 
 const VIDEO = "https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-90s.mp4";
 const OLLAMA_URL = "http://127.0.0.1:11434";
@@ -43,8 +44,17 @@ async function ollamaModels(fetchImpl) {
   }
 }
 
+/** A step's number as learners see it ("4.5"), from its folder ID and course.json's modules ("Module 4 · ..."). */
+export function stepNumber(course, id) {
+  for (const module of course.modules ?? []) {
+    const index = module.exercises.flatMap((exercise) => exercise.steps).indexOf(id);
+    if (index >= 0) return `${/^Module (\d+)/.exec(module.title)?.[1] ?? "?"}.${index + 1}`;
+  }
+  return id;
+}
+
 /** The set-up steps in order: {title, state: "done" | "to do" | "optional", why, found?, command?, link?}. */
-export async function steps({ root, run = spawnSync, fetchImpl = fetch, node = process.version, exists = existsSync }) {
+export async function steps({ root, run = spawnSync, fetchImpl = fetch, node = process.version, exists = existsSync, env = process.env }) {
   const course = JSON.parse(readFileSync(join(root, "course.json"), "utf8"));
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   const needed = pkg.engines.node.replace(/^\D+/, "");
@@ -62,6 +72,20 @@ export async function steps({ root, run = spawnSync, fetchImpl = fetch, node = p
   const pytest = [join(root, ".venv", "bin", "pytest"), join(root, ".venv", "Scripts", "pytest.exe")];
   const installed = exists(join(root, ".icode/engine/package.json")) && (!pkg.scripts["setup:python"] || pytest.some((path) => exists(path)));
   list.push({ title: "The course's own files", state: installed ? "done" : "to do", why: "One command downloads the workshop and the packages into this course's folder. It takes a few minutes, once.", command: "npm run setup" });
+  // Java, for the steps that run PySpark (`config.java` in package.json). Those steps need it; every other step works
+  // without it, so it is optional, like the local model. Learners see step numbers (4.5), never folder IDs (48).
+  const java = pkg.config?.java;
+  if (java) {
+    const problem = javaProblem({ minVersion: Number(java.minVersion), env, run, exists });
+    const named = java.steps.map((id) => `step ${stepNumber(course, id)}`).join(" and ");
+    list.push({
+      title: `Java ${java.minVersion} or later, for ${named} (PySpark)`,
+      state: problem ? "optional" : "done",
+      why: `${problem ?? ""} PySpark runs on Java, which \`npm run setup\` does not install. Every other step works without it. Without it, the first test of ${named} fails with this message, and its other tests are skipped.`.trim(),
+      command: "java -version",
+      link: `${ADOPTIUM} (a free Java 17 or 21)`,
+    });
+  }
   const model = pkg.config?.localModel;
   if (pkg.scripts["local-model"] && model) {
     const models = await ollamaModels(fetchImpl);
@@ -102,7 +126,8 @@ export function render({ title, list }) {
       "  3. Stuck? \"Compare\" shows your code beside the solution.",
       `  Watch it in 1 minute 24 seconds: ${VIDEO}`,
       "",
-      ...(list.some((step) => step.state === "optional") ? ["To try a real model later, run `npm run local-model`.", ""] : []),
+      ...(list.some((step) => step.state === "optional" && step.command === "npm run local-model") ? ["To try a real model later, run `npm run local-model`.", ""] : []),
+      ...(list.some((step) => step.state === "optional" && step.command === "java -version") ? [`For the PySpark step, install Java from ${ADOPTIUM}, then run \`java -version\`.`, ""] : []),
       "Something wrong? Run `npm run doctor`: it checks the set-up and names what to fix.",
     );
   return lines.join("\n");

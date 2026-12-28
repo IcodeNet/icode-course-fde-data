@@ -28,6 +28,10 @@
     "vitest": "5.1.2"
   },
   "config": {
-    "localModel": "llama3.2"
+    "localModel": "llama3.2",
+    "java": {
+      "minVersion": 17,
+      "steps": ["48"]
+    }
   }
 }

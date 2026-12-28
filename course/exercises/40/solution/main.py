@@ -9,6 +9,7 @@ together with its type, without letting a guessed type change a single value. Ev
 """
 
 import hashlib
+import os
 import tempfile
 from pathlib import Path
 
@@ -19,24 +20,36 @@ HERE = Path(__file__).parent
 # The views the given `connect` creates. Every column is read as text first (as Module 1 reads files), then each one
 # that is not text is cast on purpose. An empty field is NULL: DuckDB's CSV reader reads it so when its NULL string is
 # the empty string, its default. `minor` is the amount in exact pence, as step 2.1 reads it: the commas removed, read
-# as a decimal with 2 places, times 100.
+# as a decimal with 2 places, times 100. A cast to DECIMAL(12, 2) would round 41.255 to 41.26 without a word, so an
+# amount with a third decimal place is refused first: DuckDB's `error` stops the query with the amount named.
 VIEWS = """
 CREATE VIEW lines AS
 SELECT carrier, invoice_no, CAST(line_no AS INTEGER) AS line_no, consignment_ref, ref_key, charge, amount, currency,
-       CAST(CAST(replace(amount, ',', '') AS DECIMAL(12, 2)) * 100 AS BIGINT) AS minor
-FROM read_csv('{lines}', all_varchar = true);
+       CASE
+           WHEN amount IS NULL THEN NULL
+           WHEN regexp_full_match(replace(amount, ',', ''), '-?[0-9]+([.][0-9]{{1,2}})?')
+               THEN CAST(CAST(replace(amount, ',', '') AS DECIMAL(12, 2)) * 100 AS BIGINT)
+           ELSE error('the amount ' || amount || ' is not money with at most two decimal places')
+       END AS minor
+FROM read_csv({lines}, all_varchar = true);
 
 CREATE VIEW shipments AS
 SELECT consignment_ref, customer, CAST(weight_kg AS INTEGER) AS weight_kg, CAST(delivered_on AS DATE) AS delivered_on
-FROM read_csv('{shipments}', all_varchar = true);
+FROM read_csv({shipments}, all_varchar = true);
 """
+
+
+def sql_path(path: Path) -> str:
+    """A path written as a SQL text literal: in single quotes, with each apostrophe in it doubled, as SQL writes one
+    (a folder such as `O'Brien` would otherwise end the text early). Given."""
+    return "'" + path.as_posix().replace("'", "''") + "'"
 
 
 def connect(lines: Path = HERE / "lines.csv", shipments: Path = HERE / "shipments.csv") -> duckdb.DuckDBPyConnection:
     """A DuckDB database in memory, with the views `lines` (step 3.3's lines, with step 3.2's `ref_key`) and
     `shipments` (acme-logistics' own, one row per consignment, as in step 0.2). Given."""
     con = duckdb.connect()
-    con.execute(VIEWS.format(lines=lines.as_posix(), shipments=shipments.as_posix()))
+    con.execute(VIEWS.format(lines=sql_path(lines), shipments=sql_path(shipments)))
     return con
 
 
@@ -78,17 +91,23 @@ def to_parquet(csv_path: Path, folder: Path) -> Path:
     """`csv_path` written once as Parquet in `folder`, named by the CSV's fingerprint: `<64 digits>.parquet`.
 
     Every column is written as text (VARCHAR), exactly as the CSV holds it, so no guessed type changes a value. If
-    the Parquet file for those bytes is already there, nothing is written, and its path is returned.
+    the Parquet file for those bytes is already there, nothing is written, and its path is returned. The file is
+    written under a temporary name (`<64 digits>.parquet.tmp`) and then renamed, as step 1.1 writes a landed file, so
+    a crash in the middle of the write never leaves a part-written file under the final name. Paths go into the SQL
+    through `sql_path`.
     """
     digits = fingerprint(csv_path.read_bytes()).removeprefix("sha256:")
     target = folder / f"{digits}.parquet"
     if not target.exists():
         folder.mkdir(parents=True, exist_ok=True)
+        temporary = folder / f"{digits}.parquet.tmp"
         con = duckdb.connect()
         con.execute(
-            f"COPY (SELECT * FROM read_csv('{csv_path.as_posix()}', all_varchar = true))"
-            f" TO '{target.as_posix()}' (FORMAT parquet)"
+            f"COPY (SELECT * FROM read_csv({sql_path(csv_path)}, all_varchar = true))"
+            f" TO {sql_path(temporary)} (FORMAT parquet)"
         )
+        con.close()
+        os.replace(temporary, target)
     return target
 
 
@@ -103,5 +122,5 @@ if __name__ == "__main__":
         parquet = to_parquet(csv_path, Path(folder))
         print(f"{csv_path.name}: {csv_path.stat().st_size} bytes as CSV, {parquet.stat().st_size} bytes as Parquet.")
         read = duckdb.connect()
-        print(read.execute(f"DESCRIBE SELECT * FROM '{parquet.as_posix()}'").fetchall()[:2])
-        print(read.execute(f"SELECT invoice_no, account_no, weight_kg FROM '{parquet.as_posix()}' LIMIT 3").fetchall())
+        print(read.execute(f"DESCRIBE SELECT * FROM {sql_path(parquet)}").fetchall()[:2])
+        print(read.execute(f"SELECT invoice_no, account_no, weight_kg FROM {sql_path(parquet)} LIMIT 3").fetchall())
