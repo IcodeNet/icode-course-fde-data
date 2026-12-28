@@ -42,6 +42,11 @@ LEARNER_FUNCTIONS = {
     "44": {"stg_lines_sql", "shipments_sql", "priced_lines_sql"},
     "46": {"line_tests", "shipments_contract"},
     "48": {"latest", "priced", "in_order"},
+    "50": {"open_store", "store_event", "consume"},
+    "52": {"period", "bounds", "by_period"},
+    "54": {"watermark", "status"},
+    "56": {"latest", "correct"},
+    "58": {"visits", "detention"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.

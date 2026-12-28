@@ -1166,6 +1166,220 @@ PLANTED = [
         '.when(F.col("amount").rlike(AMOUNT),',
         '.when(exact.rlike("^-?[0-9]+([.][0-9]{1,2})?$"),',
     ),
+    (
+        "50",
+        "the offset is committed before the event is stored, so a crash after the commit loses the event",
+        """        if store_event(con, read_event(value), message):
+            stored += 1
+        else:
+            repeated += 1
+        consumer.commit(message=message, asynchronous=False)
+""",
+        """        consumer.commit(message=message, asynchronous=False)
+        if store_event(con, read_event(value), message):
+            stored += 1
+        else:
+            repeated += 1
+""",
+    ),
+    (
+        "50",
+        "the table has no primary key, so a repeated event is stored twice",
+        "            event_id TEXT PRIMARY KEY,\n",
+        "            event_id TEXT NOT NULL,\n",
+    ),
+    (
+        "50",
+        "a repeat replaces the first row (INSERT OR REPLACE), so the row no longer says which message brought it first",
+        "        INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)\n        ON CONFLICT (event_id) DO NOTHING\n",
+        "        INSERT OR REPLACE INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)\n",
+    ),
+    (
+        "50",
+        "the row is never committed to the database, so a crash loses an event whose offset is committed",
+        "    con.commit()\n    return cursor.rowcount == 1\n",
+        "    return cursor.rowcount == 1\n",
+    ),
+    (
+        "50",
+        "a message's error is not checked",
+        "        if message.error() is not None:\n",
+        "        if False:\n",
+    ),
+    (
+        "52",
+        "events are grouped by the time they reached us",
+        "        grouped.setdefault(period(event.event_time), []).append(event.event_id)\n",
+        "        grouped.setdefault(period(event.received_time), []).append(event.event_id)\n",
+    ),
+    (
+        "52",
+        "the month is taken in UTC, so 00:40 on 1 October in summer time is September's",
+        '    return moment.astimezone(UK).strftime("%Y-%m")\n',
+        '    return moment.astimezone(UTC).strftime("%Y-%m")\n',
+    ),
+    (
+        "52",
+        "a month starts and ends at midnight UTC, an hour late in British Summer Time",
+        "    return (\n        datetime(start.year, start.month, 1, tzinfo=UK).astimezone(UTC),\n"
+        "        datetime(after.year, after.month, 1, tzinfo=UK).astimezone(UTC),\n    )\n",
+        "    return (\n        datetime(start.year, start.month, 1, tzinfo=UTC),\n"
+        "        datetime(after.year, after.month, 1, tzinfo=UTC),\n    )\n",
+    ),
+    (
+        "52",
+        "a time with no offset is read in this computer's time zone instead of refused",
+        "    if moment.tzinfo is None or moment.utcoffset() is None:\n",
+        "    if False:\n",
+    ),
+    (
+        "52",
+        "a month's events are listed by the time they reached us",
+        "    for event in sorted(events, key=lambda event: (event.event_time, event.event_id)):\n",
+        "    for event in sorted(events, key=lambda event: (event.received_time, event.event_id)):\n",
+    ),
+    (
+        "52",
+        "events at the same moment are left in the order given",
+        "    for event in sorted(events, key=lambda event: (event.event_time, event.event_id)):\n",
+        "    for event in sorted(events, key=lambda event: event.event_time):\n",
+    ),
+    (
+        "54",
+        "the watermark is the newest event time seen, so October closes as soon as a November event arrives",
+        "    mark = watermark(now, contract)\n",
+        "    mark = max((e.event_time for e in events if e.received_time <= now), default=now)\n",
+    ),
+    (
+        "54",
+        "the lateness limit is written in the code, so a new contract version changes nothing",
+        "    return now - timedelta(hours=contract.max_delay_hours)\n",
+        "    return now - timedelta(hours=72)\n",
+    ),
+    (
+        "54",
+        "a month whose end is exactly at the watermark is kept open",
+        "        if end > mark:\n",
+        "        if end >= mark:\n",
+    ),
+    (
+        "54",
+        "events not received yet are counted",
+        "        if event.received_time > now:\n            continue\n",
+        "",
+    ),
+    (
+        "54",
+        "an event is late if it arrives after its month ends, not after the month closes",
+        "        if event.received_time <= end + limit:\n",
+        "        if event.received_time <= end:\n",
+    ),
+    (
+        "54",
+        "a late event is added to its closed month",
+        "        if event.received_time <= end + limit:\n",
+        "        if True:\n",
+    ),
+    (
+        "56",
+        "a late event is dropped",
+        "        if not new:\n            continue\n",
+        "        continue\n",
+    ),
+    (
+        "56",
+        "the corrected month's earlier version is replaced, so the report finance saw is gone",
+        "    return [*reports, *added]\n",
+        "    return [*(r for r in reports if r.month not in {a.month for a in added}), *added]\n",
+    ),
+    (
+        "56",
+        "a late event already in the report is counted again",
+        "            if event.event_id not in before.event_ids and event.event_id not in new:\n",
+        "            if event.event_id not in new:\n",
+    ),
+    (
+        "56",
+        "the correction does not say what changed",
+        "for k in KINDS if counts[k] != before.counts[k]\n",
+        "for k in ()\n",
+    ),
+    (
+        "56",
+        "latest keeps the last version it reads, whatever its number",
+        "        if report.month not in newest or report.version > newest[report.month].version:\n",
+        "        if True:\n",
+    ),
+    (
+        "56",
+        "a late event for a month never reported is accepted",
+        "        if month not in current:\n",
+        "        if False:\n",
+    ),
+    (
+        "58",
+        "a departure is matched to the first arrival of the day, so two visits become one",
+        """    moves = events.filter(pl.col("kind").is_in(["arrived", "departed"]))
+    place, order = ["consignment_ref", "postcode"], ["event_time", "event_id"]
+    paired = moves.with_columns(
+        next_kind=pl.col("kind").shift(-1).over(place, order_by=order),
+        next_time=pl.col("event_time").shift(-1).over(place, order_by=order),
+    )
+    return (
+        paired.filter(pl.col("kind") == "arrived")
+        .select(
+            "consignment_ref",
+            "postcode",
+            arrived=pl.col("event_time"),
+            departed=pl.when(pl.col("next_kind") == "departed").then(pl.col("next_time")),
+        )
+""",
+        """    place = ["consignment_ref", "postcode"]
+    return (
+        events.group_by(place)
+        .agg(
+            arrived=pl.col("event_time").filter(pl.col("kind") == "arrived").min(),
+            departed=pl.col("event_time").filter(pl.col("kind") == "departed").max(),
+        )
+        .filter(pl.col("arrived").is_not_null())
+""",
+    ),
+    (
+        "58",
+        "a departure at another address ends a visit",
+        '    place, order = ["consignment_ref", "postcode"], ["event_time", "event_id"]\n',
+        '    place, order = ["consignment_ref"], ["event_time", "event_id"]\n',
+    ),
+    (
+        "58",
+        "the events are paired in the order they are read, not by event time",
+        '    place, order = ["consignment_ref", "postcode"], ["event_time", "event_id"]\n',
+        '    place, order = ["consignment_ref", "postcode"], ["event_id"]\n',
+    ),
+    (
+        "58",
+        "a line waiting for its departure is called not backed while its month is still open",
+        "            if end > watermark:\n",
+        "            if False:\n",
+    ),
+    (
+        "58",
+        "the free time is subtracted once per line, not once per visit",
+        "            chargeable = sum(max(0, wait - terms.free_minutes_per_visit) for wait in minutes)\n",
+        "            chargeable = max(0, sum(minutes) - terms.free_minutes_per_visit)\n",
+    ),
+    (
+        "58",
+        "a line is backed only when the chargeable minutes are more than the billed ones",
+        '            status = "backed" if chargeable >= billed else "not backed"\n',
+        '            status = "backed" if chargeable > billed else "not backed"\n',
+    ),
+    (
+        "58",
+        "a line in another currency is checked as if it were in pounds",
+        '        if line["currency"] != terms.currency:\n',
+        "        if False:\n",
+    ),
 ]
 
 

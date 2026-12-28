@@ -224,6 +224,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-05-streams",
+      "title": "Module 5 · Streams: late and out-of-order events",
+      "exercises": [
+        {
+          "id": "restartable-consumer",
+          "title": "A consumer you can restart",
+          "steps": [
+            "50"
+          ]
+        },
+        {
+          "id": "event-time",
+          "title": "Event time and processing time",
+          "steps": [
+            "52"
+          ]
+        },
+        {
+          "id": "watermarks",
+          "title": "Out of order: watermarks",
+          "steps": [
+            "54"
+          ]
+        },
+        {
+          "id": "late-corrections",
+          "title": "Late events: corrections, not silence",
+          "steps": [
+            "56"
+          ]
+        },
+        {
+          "id": "detention-from-events",
+          "title": "Detention from events, joined to invoices",
+          "steps": [
+            "58"
+          ]
+        },
+        {
+          "id": "module-05-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "59"
+          ]
+        }
+      ]
     }
   ]
 }

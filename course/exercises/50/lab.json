@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A consumer you can restart",
+  "description": "Read acme-logistics' delivery events from a Kafka topic into a SQLite store: store each event before its offset is committed, so a crash repeats events instead of losing them, and keep each event id once, so a repeat changes nothing. Kafka is played by an in-memory fake that crashes on cue; a real Redpanda broker on your computer is optional.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement open_store, store_event and consume in main.py, then run the tests."
+}

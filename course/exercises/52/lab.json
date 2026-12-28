@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Event time and processing time",
+  "description": "Place each of acme-logistics' delivery events in the month it happened, in UK time, not the month it reached us: work out a moment's month, the UTC start and end of a month in British Summer Time and in GMT, and group October's events by when they happened.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement period, bounds and by_period in main.py, then run the tests."
+}

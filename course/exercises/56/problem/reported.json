@@ -1,0 +1,15 @@
+{
+  "_about": "Invented: the delivery-event reports acme-logistics has sent to finance so far. October 2026 was reported when step 5.3's watermark reached its end, with every October event received by then. No real company or person.",
+  "reports": [
+    {
+      "month": "2026-10",
+      "version": 1,
+      "reported_at": "2026-11-04T00:00:00+00:00",
+      "counts": {"arrived": 7, "departed": 4, "signed": 3},
+      "event_ids": ["EV-001", "EV-002", "EV-003", "EV-004", "EV-005", "EV-006", "EV-008", "EV-009", "EV-010", "EV-011", "EV-012", "EV-013", "EV-014", "EV-015"],
+      "corrects": null,
+      "changes": [],
+      "reason": "The watermark reached the end of 2026-10 (step 5.3)."
+    }
+  ]
+}

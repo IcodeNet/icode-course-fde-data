@@ -1,0 +1,8 @@
+{
+  "_about": "Invented: the detention terms that go with Acme Haulage's October 2026 rate card (steps 2.4 and 2.5). The first 60 minutes of each visit are free; after that, detention is charged at the card's 60.00 pounds an hour, by the minute. A visit starts when the driver arrives and ends when the driver departs. No real company or price.",
+  "carrier": "Acme Haulage",
+  "version": "2026-10",
+  "free_minutes_per_visit": 60,
+  "per_hour": "60.00",
+  "currency": "GBP"
+}

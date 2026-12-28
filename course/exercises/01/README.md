@@ -22,7 +22,7 @@ Module 7   reconciliation and personal data: totals that tie out, a report for f
 Module 8   capstone (advanced): the freight invoice and rate-card auditor
 ```
 
-Modules 0 to 4 are written. Modules 5 to 8 are coming soon, and [the course plan](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md) describes them. Each module starts with what the module before it leaves unsolved.
+Modules 0 to 5 are written: [Module 5 starts at step 5.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/50/README.md). Modules 6 to 8 are coming soon, and [the course plan](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md) describes them. Each module starts with what the module before it leaves unsolved.
 
 **New to Icode Workshop?** Watch how it works before you go on: the [short video](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-90s.mp4) (1 minute 24 seconds) or the [full tour](https://cdn.jsdelivr.net/gh/IcodeNet/Icode-workshop@bd0797be1fec09676fd2e42664b6fc4026d1062d/docs/video/workshop-how-it-works-3min.mp4) (3 minutes 20 seconds). Both show how to read a lesson, run the tests, reset your code and compare it with the solution. They are filmed in another iCode course, so the lessons look different and the buttons are the same. The voice is AI-generated, and [captions](https://github.com/IcodeNet/Icode-workshop/tree/main/docs/video) are available.
 
@@ -62,7 +62,7 @@ How they differ:
 | [dbt](https://docs.getdbt.com/) | A tool that turns a folder of SQL queries into tables built in the right order, with tests on each, the way many customers' data teams work | Module 4 |
 | [PySpark](https://spark.apache.org/docs/latest/api/python/) | Python for Apache Spark, which spreads the same table work over many machines when the data is too big for one. It runs on Java 17 or later, which `npm run setup` does not install: `java -version` checks it, and [Adoptium](https://adoptium.net/) has a free one. Without Java 17 or later, step 4.5's first test fails with how to install it, its other tests are skipped, and every other step works | Module 4 |
 | [Kafka](https://kafka.apache.org/documentation/) | A system that carries streams of events between programs and keeps them in order, so a program can read them and pick up where it stopped | Module 5 |
-| [Redpanda](https://docs.redpanda.com/home/) | A Kafka-compatible system that runs as one program on your computer, for trying a real stream. Optional: the tests play Kafka with a fake | Module 5 |
+| [Redpanda](https://docs.redpanda.com/home/) | A Kafka-compatible system that runs as one program on your computer, in a Docker container, for trying a real stream. Optional: the tests play Kafka with a fake, and [step 5.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/50/README.md) shows how to start it | Module 5 |
 
 **Where this course fits.** It is course 6 of the **forward deployed AI engineer** track: engineers who build AI systems inside a customer's organisation and stay until the customer's team runs them.
 

@@ -22,8 +22,9 @@ export const TOOLS = ["uv", "ruff", "mypy"];
 // of every contract, invoice line, event and finding), packaging (version numbers compared as numbers), and Polars and
 // pandas (tables of the rows in the carriers' files, from Module 1), RapidFuzz (how close two references are,
 // from Module 3), and DuckDB (SQL inside the program), dbt with its DuckDB adapter (SQL models built into tested tables)
-// and PySpark (Python for Apache Spark, which also needs Java), from Module 4. Each module adds the libraries it uses
-// when it is written, and the doctor imports each.
+// and PySpark (Python for Apache Spark, which also needs Java), from Module 4, and confluent-kafka (a client for Kafka,
+// which carries streams of events), from Module 5. Each module adds the libraries it uses when it is written, and the
+// doctor imports each.
 export const LIBRARIES = {
   pydantic: "pydantic",
   packaging: "packaging",
@@ -34,6 +35,7 @@ export const LIBRARIES = {
   "dbt-core": "dbt",
   "dbt-duckdb": "dbt.adapters.duckdb",
   pyspark: "pyspark",
+  "confluent-kafka": "confluent_kafka",
 };
 // Ollama is optional: no test needs it. It runs a free model on this computer for a learner who wants to try the
 // capstone's one model step on a real model, and `npm run local-model` prepares it. 11434 is Ollama's own default port.

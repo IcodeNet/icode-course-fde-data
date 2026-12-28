@@ -261,3 +261,56 @@ def test_pysparks_last_says_it_depends_on_row_order():
     from pyspark.sql import functions as F
 
     assert "non-deterministic because its results depends on the order of the\nrows" in (F.last.__doc__ or "")
+
+
+def test_confluent_kafkas_consumer_and_message_have_what_step_5_1s_fake_plays():
+    # Step 5.1: FakeConsumer plays poll and commit, and returns confluent-kafka's own Message, built in memory.
+    from confluent_kafka import Consumer, KafkaError, Message
+
+    for name in ("poll", "commit", "subscribe", "close"):
+        assert callable(getattr(Consumer, name))
+    message = Message(topic="delivery-events", partition=0, offset=5, value=b"{}")
+    assert (message.topic(), message.partition(), message.offset(), message.value(), message.error()) == (
+        "delivery-events",
+        0,
+        5,
+        b"{}",
+        None,
+    )
+    failed = Message(topic="delivery-events", partition=0, offset=4, error=KafkaError(KafkaError._TRANSPORT))
+    assert failed.value() is None and "Broker transport failure" in str(failed.error())
+    # The documentation that step 5.1 quotes: a commit records the next offset to read.
+    assert "Commit the message's offset+1" in (Consumer.commit.__doc__ or "")
+    assert "The application must check the returned" in (Consumer.poll.__doc__ or "")
+
+
+def test_sqlites_upsert_does_nothing_on_a_repeated_key_and_says_so_in_rowcount():
+    # Step 5.1: INSERT ... ON CONFLICT DO NOTHING (SQLite 3.24 or later) adds no row and reports a rowcount of 0.
+    import sqlite3
+
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE events (event_id TEXT PRIMARY KEY, offset_seen INTEGER)")
+    insert = "INSERT INTO events VALUES (?, ?) ON CONFLICT (event_id) DO NOTHING"
+    assert con.execute(insert, ("EV-003", 4)).rowcount == 1
+    assert con.execute(insert, ("EV-003", 5)).rowcount == 0
+    assert con.execute("SELECT * FROM events").fetchall() == [("EV-003", 4)]
+
+
+def test_the_uk_clocks_go_back_at_01_00_utc_on_25_october_2026():
+    # Step 5.2: the pinned time zone database (tzdata, where the system has none) moves the UK from BST to GMT.
+    from datetime import UTC, datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    uk = ZoneInfo("Europe/London")
+    before = datetime(2026, 10, 25, 0, 59, 59, tzinfo=UTC).astimezone(uk)
+    after = datetime(2026, 10, 25, 1, 0, tzinfo=UTC).astimezone(uk)
+    assert (before.utcoffset(), after.utcoffset()) == (timedelta(hours=1), timedelta(0))
+    assert datetime(2026, 10, 1, tzinfo=uk).astimezone(UTC) == datetime(2026, 9, 30, 23, 0, tzinfo=UTC)
+
+
+def test_polars_shift_over_an_ordered_group_gives_each_row_its_next_row():
+    # Step 5.5: shift(-1).over(group, order_by=...) is the next row of the same group in that order, put back beside
+    # each row wherever it stands, and null for the last row of a group.
+    frame = pl.DataFrame({"group": ["a", "b", "a", "a"], "at": [3, 1, 1, 2], "kind": ["z", "y", "x", "w"]})
+    following = frame.with_columns(next=pl.col("kind").shift(-1).over("group", order_by="at"))
+    assert following["next"].to_list() == [None, None, "w", "z"]

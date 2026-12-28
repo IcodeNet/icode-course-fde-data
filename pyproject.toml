@@ -6,8 +6,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 # Exact versions: every learner and CI run the same releases. requirements.lock pins the transitive packages too.
 # `npm run setup` installs them into course/.venv, so the learner installs nothing else by hand. Each module adds the
-# libraries it uses when it is written; docs/course-plan.md lists them.
+# libraries it uses when it is written; docs/course-plan.md lists them. tzdata is the time zone database that Python's
+# zoneinfo reads where the system has none, as on Windows (Module 5).
 dependencies = [
+  "confluent-kafka==2.16.2",
   "dbt-core==1.12.8",
   "dbt-duckdb==1.12.0",
   "duckdb==2.0.1",
@@ -21,6 +23,7 @@ dependencies = [
   "pytest==9.2.0",
   "rapidfuzz==3.14.7",
   "ruff==0.17.8",
+  "tzdata==2026.6",
   "uv==0.14.0",
 ]
 

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Late events: corrections, not silence",
+  "description": "October's delivery-event report has gone to finance, and a departure arrives after it. Keep every version of a month's report, and add a correction for late events: the next version, with what changed and why, so the report finance saw stays as it was and the new numbers carry their reason.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement latest and correct in main.py, then run the tests."
+}

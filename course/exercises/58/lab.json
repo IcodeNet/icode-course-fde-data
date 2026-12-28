@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Detention from events, joined to invoices",
+  "description": "Check Acme Haulage's October detention lines against the delivery events: build each visit from an arrival and the departure that follows it at the same address, in Polars, subtract the free time per visit, and call each line backed, not backed, or waiting for evidence while its month is still open.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement visits and detention in main.py, then run the tests."
+}

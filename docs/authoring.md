@@ -55,8 +55,14 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `46` | 4.4 | Tests and contracts in dbt |
 | `48` | 4.5 | The same job in PySpark, and when you need it |
 | `49` | 4.6 | Recap: what we learned (Module 4) |
+| `50` | 5.1 | A consumer you can restart |
+| `52` | 5.2 | Event time and processing time |
+| `54` | 5.3 | Out of order: watermarks |
+| `56` | 5.4 | Late events: corrections, not silence |
+| `58` | 5.5 | Detention from events, joined to invoices |
+| `59` | 5.6 | Recap: what we learned (Module 5) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45` and `47` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 5 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55` and `57` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 6 to 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 
