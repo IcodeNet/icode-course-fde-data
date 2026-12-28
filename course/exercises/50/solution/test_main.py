@@ -160,6 +160,14 @@ def test_crashes_at_every_commit_still_store_every_event_once(tmp_path: Path):
     assert broker.committed[GROUP] == 17
 
 
+def test_the_fake_refuses_a_commit_that_does_not_wait():
+    consumer = load_topic().consumer()
+    message = consumer.poll()
+    assert message is not None
+    with pytest.raises(ValueError, match="asynchronous=False"):
+        consumer.commit(message=message, asynchronous=True)  # type: ignore[arg-type]
+
+
 class ErrorFirst:
     """A consumer whose first message is an error event, as confluent-kafka delivers one."""
 

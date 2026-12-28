@@ -4,7 +4,7 @@
 
 **The goal of this step:** place each of acme-logistics' delivery events in the month it **happened**, in UK time, so that a departure on 14 October counts for October however late it reaches us, and a delivery just after midnight on 1 October is not filed under September.
 
-Step 5.1 stores every event once, whatever order and however late it arrives. Each event carries two times, as step 0.2 showed: when it happened (**event time**, `event_time`) and when it reached acme-logistics (`received_time`). The second is the pipeline's clock, its **processing time**: when the pipeline could first do something with the event. acme-logistics reports detention month by month, so each event must go in a month. Which clock decides, and in which time zone, changes the answer.
+Step 5.1 stores every event once, whatever order and however late it arrives. Each event carries two times, as [step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md) showed: when it happened (**event time**, `event_time`) and when it reached acme-logistics (`received_time`). The second is the pipeline's clock, its **processing time**: when the pipeline could first do something with the event. acme-logistics reports detention month by month, so each event must go in a month. Which clock decides, and in which time zone, changes the answer.
 
 This step reads `events.jsonl`: the 16 delivery events step 5.1 stores, one JSON object per line, in the order of their ids. Eight are step 0.2's events; the others are new October visits. All are invented.
 

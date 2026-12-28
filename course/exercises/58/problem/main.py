@@ -41,7 +41,7 @@ class Finding(BaseModel):
     invoice_no: str
     line_no: int
     consignment_ref: str
-    # The minutes the line bills: its amount divided by the hourly price, times 60.
+    # The minutes the line bills: its amount times 60, divided by the hourly price.
     billed_minutes: Decimal
     # The minutes waited in all the consignment's visits, and the minutes beyond each visit's free time; None while a
     # visit has no departure.
@@ -105,7 +105,8 @@ def detention(lines: pl.DataFrame, visits: pl.DataFrame, watermark: datetime, te
 
     - A line in another currency than the terms raises ValueError: "<invoice_no> line <line_no> is in <currency>, and
       the detention terms are in <terms currency>".
-    - `billed_minutes` is the line's amount divided by `per_hour`, times 60, exactly, with `Decimal`.
+    - `billed_minutes` is the line's amount times 60, divided by `per_hour`, with `Decimal`: multiplying first keeps
+      it exact whenever the exact answer is a finite decimal, such as 70.1 for £70.10.
     - If the consignment has no visit, or a visit with no departure, the wait is not proven yet. While the month of
       `delivered_on` is still open (its end, from `bounds`, after `watermark`), the line is "waiting for evidence":
       "no departure yet for <ref>; <month> is complete when the watermark reaches <end>". Once it is complete, it is
