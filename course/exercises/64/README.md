@@ -4,7 +4,7 @@
 
 **The goal of this step:** know, at any moment, whether each source has sent what its contract promises (a load recent enough, with enough rows), and tell the person who answers for it when it has not, including when it has sent nothing at all.
 
-Step 6.2 checks each load that arrives. It cannot see a load that never came, and a load of two rows where seven were due passes every one of its checks. These are the two questions every source's contract also answers (step 0.1 writes "how late a row may arrive" into each contract): **freshness**, how long ago the newest load landed, and **volume**, how many rows it holds.
+Step 6.2 checks each load that arrives. It cannot see a load that never came, and a load of two rows where seven were due passes every one of its checks. These are the two questions every source's contract also answers ([step 0.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/01/README.md) writes "how late a row may arrive" into each contract): **freshness**, how long ago the newest load landed, and **volume**, how many rows it holds.
 
 | File | What it holds |
 |---|---|
@@ -29,7 +29,7 @@ A load exactly at the limit is on time, and a load with exactly `min_rows` rows 
 
 **Silence must raise an alert.** The easy code loops over the loads that arrived, and so says nothing about a source with none. That is the worst case: a carrier whose invoices never reach the pipeline is never checked, and every report looks complete. So `alerts` loops over the **sources** in their contracts, and a source with no load is an alert of its own. [Course 4's step 4.5](https://github.com/IcodeNet/icode-course-fde-retrieval/blob/main/course/exercises/48/README.md) makes the same point for documents: "a source that has never synced has no lag at all", and it must still alert. This step adds volume to course 4's freshness, because a file can arrive on time and still be wrong.
 
-**The limits belong to the contracts.** `fresh_within_hours` and `min_rows` are agreed with each source's owner, like step 5.3's lateness limit, so each alert names the owner to tell. A nightly export is due within 26 hours, a day and two hours of slack; a carrier's monthly invoices within 768 hours, 32 days.
+**The limits belong to the contracts.** `fresh_within_hours` and `min_rows` are agreed with each source's owner, like [step 5.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/54/README.md)'s lateness limit, so each alert names the owner to tell. A nightly export is due within 26 hours, a day and two hours of slack; a carrier's monthly invoices within 768 hours, 32 days.
 
 **What the step does not do.** It does not stop a load; step 6.4's gate does, from step 6.2's checks. It checks a fixed minimum of rows; a team that sees volumes change with the season compares each load with the same day of recent weeks instead. It does not send the alerts anywhere.
 

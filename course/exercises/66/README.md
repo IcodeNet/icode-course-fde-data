@@ -4,7 +4,7 @@
 
 **The goal of this step:** put a gate between the loads and the AI step, so that a load that failed a stop check is never read, and the AI step reads the newest load that **passed**, named by its version, whatever else has landed since.
 
-Step 6.2 decides each load's outcome and step 6.3 watches each source. Neither stops anything: the next step still reads "the latest load". In January that is a load that arrived empty, and in December it was a file with a line sent twice, a reference missing and a currency nobody agreed. An AI step that reads either answers as confidently as on a good load, which is the problem this course starts from (step 0.2).
+Step 6.2 decides each load's outcome and step 6.3 watches each source. Neither stops anything: the next step still reads "the latest load". In January that is a load that arrived empty, and in December it was a file with a line sent twice, a reference missing and a currency nobody agreed. An AI step that reads either answers as confidently as on a good load, which is the problem this course starts from ([step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md)).
 
 `loads.json` holds Acme Haulage's loads as they landed, with when each landed: step 6.2's four recorded loads, and version 2 of December's file, which the carrier sent on 6 January after version 1 was stopped. `checks.json` is step 6.2's. Both are invented.
 

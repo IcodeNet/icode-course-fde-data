@@ -6,21 +6,21 @@
 
 **The goal of Module 6.** Modules 1 to 5 produce lines that are landed once, typed, priced exactly, matched without multiplying money and backed by events. Two things are still missing before any of it reaches finance or an AI step. Nobody can yet say where a number came from, and nothing stops a bad load. This module adds **lineage** to every number (6.1), runs **quality checks** with a severity and an owner on every load (6.2), watches each source's **freshness and volume** (6.3), and puts a **quality gate** in front of the AI step (6.4). They are the trust part of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) that Module 8 builds.
 
-Step 0.1's terms table gives the example: "This £90.00 overcharge comes from row 5 of the October file, priced by rate card v3". Here the number is real. Acme Haulage's first October file bills INV-7002 line 1 at £1,204.50, and the rate card's tier for its 2,400 kg is £1,104.50: £100.00 over (step 0.2's story test finds the same difference). Finance will ask which file, which row, which shipment and which prices.
+[Step 0.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/01/README.md)'s terms table gives the example: "This £90.00 overcharge comes from row 5 of the October file, priced by rate card v3". Here the number is real. Acme Haulage's first October file bills INV-7002 line 1 at £1,204.50, and the rate card's tier for its 2,400 kg is £1,104.50: £100.00 over ([step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md)'s story test finds the same difference). Finance will ask which file, which row, which shipment and which prices.
 
 | File | What it holds |
 |---|---|
 | `acme-haulage-2026-10.csv` | The first October invoice file, as step 0.2 reads it: 11 lines |
 | `shipments.csv` | acme-logistics' shipments, one row per consignment, as in step 0.2 |
-| `rate_card.json` | Step 2.5's October rate card; its `version`, `2026-10`, is the pricing rule's version |
+| `rate_card.json` | [Step 2.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/28/README.md)'s October rate card; its `version`, `2026-10`, is the pricing rule's version |
 
 All three are invented.
 
 ## Theory
 
-**Lineage is added where the row is read, and never later.** A row's place in its file is known only while it is being read: after a filter, a sort or a join, the order is gone. So the given loaders call `with_lineage` first, before anything else, and it adds three columns: the file's name, the row's place (1 for the first row after the header, the way a person counts when they open the file), and the contract version the file was read under (step 1.4 reads each file with the version in force). Each side's columns carry its name, `line_` or `shipment_`, because a join puts both sides in one row, and two columns called `row` would collide: Polars renames the second to `row_right`, and code that selects `row` silently gets the line's row for both.
+**Lineage is added where the row is read, and never later.** A row's place in its file is known only while it is being read: after a filter, a sort or a join, the order is gone. So the given loaders call `with_lineage` first, before anything else, and it adds three columns: the file's name, the row's place (1 for the first row after the header, the way a person counts when they open the file), and the contract version the file was read under ([step 1.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/16/README.md) reads each file with the version in force). Each side's columns carry its name, `line_` or `shipment_`, because a join puts both sides in one row, and two columns called `row` would collide: Polars renames the second to `row_right`, and code that selects `row` silently gets the line's row for both.
 
-**A join must keep both sides' lineage.** A priced line's agreed price comes from the shipment's weight, so the shipment row is part of where the number came from. `priced` joins the delivery lines to the shipments, as step 3.3 does, and keeps all six lineage columns. A select that keeps only the columns it needs for the price drops the shipment's lineage, and the number can no longer be explained: the most common way lineage is lost.
+**A join must keep both sides' lineage.** A priced line's agreed price comes from the shipment's weight, so the shipment row is part of where the number came from. `priced` joins the delivery lines to the shipments, as [step 3.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/34/README.md) does, and keeps all six lineage columns. A select that keeps only the columns it needs for the price drops the shipment's lineage, and the number can no longer be explained: the most common way lineage is lost.
 
 **The rule has a version too.** The same line priced by another rate card gives another number. So each priced line carries `rule_version`, the version of the rule that priced it, taken from the rule passed in on this run. A version written into the code, or kept from the first run, says "2026-10" after the card has changed, and the lineage is then wrong in a way nobody can see.
 
@@ -30,7 +30,7 @@ All three are invented.
 
 A line that was not priced (a detention line, a line in euros, a line that matches no shipment) cannot be traced here, and `trace` says so instead of returning another line's lineage.
 
-**What the step does not do.** It traces the priced delivery lines only; Module 3 keeps the unmatched lines, Module 2 converts euros and Module 5 checks detention, and each of those would carry the same columns. It keeps lineage as columns beside the value, which is enough for one pipeline. A team with many pipelines also keeps a lineage system, which records which job read and wrote which table; that names the tables a number came from, and columns like these still name the row.
+**What the step does not do.** It traces the priced delivery lines only; [Module 3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/30/README.md) keeps the unmatched lines, [Module 2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/20/README.md) converts euros and [Module 5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/50/README.md) checks detention, and each of those would carry the same columns. It keeps lineage as columns beside the value, which is enough for one pipeline. A team with many pipelines also keeps a lineage system, which records which job read and wrote which table; that names the tables a number came from, and columns like these still name the row.
 
 ## Check questions
 

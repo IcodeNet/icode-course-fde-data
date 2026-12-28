@@ -74,7 +74,7 @@ explanation: >-
 
 - [Course 4's step 4.5, freshness you can show](https://github.com/IcodeNet/icode-course-fde-retrieval/blob/main/course/exercises/48/README.md), the same idea for documents
 - [Course 5's step 3.4, the gate in GitHub Actions](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/36/README.md), a gate on the AI system before it is merged
-- [dbt's test severity](https://docs.getdbt.com/reference/resource-configs/severity), warn or error, as step 4.4 uses it
+- [dbt's test severity](https://docs.getdbt.com/reference/resource-configs/severity), warn or error, as [step 4.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/46/README.md) uses it
 - [Polars' `join`](https://docs.polars.io/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html), with its `suffix` for columns that share a name
 
 **Next:** [Module 7, reconciliation and personal data](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md#module-7--reconciliation-and-personal-data): control totals, the report for finance, and personal data kept out of the AI step.
