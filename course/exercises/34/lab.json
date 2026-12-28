@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Joins that do not multiply money",
+  "description": "Join October's invoice lines to acme-logistics' shipments without counting a charge twice: check how many rows can match on each side first, keep the lines that match nothing with an anti join, and check that the rows and the pence are the same after the join as before.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement relationship and join_lines in main.py, then run the tests."
+}

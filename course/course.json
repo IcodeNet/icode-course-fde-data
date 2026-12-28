@@ -135,6 +135,47 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-03-dedup-and-joins",
+      "title": "Module 3 · Deduplication and joins on messy keys",
+      "exercises": [
+        {
+          "id": "copies-and-corrections",
+          "title": "Copies and corrections",
+          "steps": [
+            "30"
+          ]
+        },
+        {
+          "id": "keys-written-many-ways",
+          "title": "Keys written many ways",
+          "steps": [
+            "32"
+          ]
+        },
+        {
+          "id": "joins-without-multiplying",
+          "title": "Joins that do not multiply money",
+          "steps": [
+            "34"
+          ]
+        },
+        {
+          "id": "near-matches",
+          "title": "Near matches, with a person to decide",
+          "steps": [
+            "36"
+          ]
+        },
+        {
+          "id": "module-03-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "39"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -33,6 +33,10 @@ LEARNER_FUNCTIONS = {
     "24": {"to_kg", "volumetric_kg", "chargeable_kg"},
     "26": {"tier_problems", "tier_for", "fuel_percent"},
     "28": {"agreed_price", "check_invoice"},
+    "30": {"mark_copies", "resolve"},
+    "32": {"normalise_ref", "normalise_postcode", "normalise_carrier", "add_keys"},
+    "34": {"relationship", "join_lines"},
+    "36": {"candidates", "decide"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.

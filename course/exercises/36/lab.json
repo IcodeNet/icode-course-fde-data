@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Near matches, with a person to decide",
+  "description": "Score October's two unmatched references against the real ones with RapidFuzz. Match a line automatically only when one candidate is clearly best and the charge is below the money limit; send every other line, and every tie, to a person in a review queue with its reason.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement candidates and decide in main.py, then run the tests."
+}

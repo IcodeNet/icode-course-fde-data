@@ -1,0 +1,48 @@
+{
+  "_about": "Invented: every way a consignment reference, a delivery postcode and a carrier name was written in acme-logistics' October files: the three carriers' invoice files, acme-logistics' own shipments export and its customers' booking forms. A postcode here is shaped like a UK postcode and points at no real address on purpose. No real company, person or address.",
+  "consignment_ref": [
+    "ACM-104231",
+    "acm 104232",
+    "ACM 104233",
+    "104234",
+    "acm-104235",
+    " ACM-104237 ",
+    "ACM/104236",
+    "ACM.104233",
+    "ACM104231",
+    "ACM-104299",
+    "ACM-1O4236",
+    "ACM-10423",
+    "ACM-1042311",
+    "ACX-104231",
+    ""
+  ],
+  "postcode": [
+    "LE11 9ZY",
+    "le11 9zy",
+    "LE119ZY",
+    " LE11  9ZY ",
+    "NG7 9ZX",
+    "ng79zx",
+    "DE21 9ZQ",
+    "B98 9ZW",
+    "LE11 9Z",
+    "LE11 ZZY",
+    "9LE1 1ZY",
+    ""
+  ],
+  "carrier": [
+    "Acme Haulage",
+    "ACME HAULAGE",
+    "Acme Haulage Ltd",
+    "Acme Haulage Ltd.",
+    "acme  haulage limited",
+    "Acme Northern Freight",
+    "ACME NORTHERN FREIGHT LTD",
+    "Acme Euro Transport",
+    "Acme Euro Transport Limited",
+    "Acme Freight",
+    "Acme Haulage (North)",
+    ""
+  ]
+}

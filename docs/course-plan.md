@@ -1,6 +1,6 @@
 # Course plan: Data pipelines for AI
 
-Course 6 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md). Modules 0, 1 and 2 are written; Modules 3 to 8 are coming soon, one PR each.
+Course 6 of the forward deployed AI engineer track, in [Icode Workshop](https://github.com/IcodeNet/Icode-workshop). It follows the shape of the worked examples in [AGENTS.md](../AGENTS.md#plan-a-course-from-these-examples) and the plans of course 1, [Production Python for AI engineers](https://github.com/IcodeNet/icode-course-fde-python/blob/main/docs/course-plan.md), and course 5, [Eval gates and production monitoring](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/docs/course-plan.md). Modules 0 to 3 are written; Modules 4 to 8 are coming soon, one PR each.
 
 **What we set out to build, and why.** The capstone builds the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio. Shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand against rate cards and delivery records. The auditor checks every line, works out the exact overcharge, and gives a person the evidence to approve or dispute it. A learner who finishes the course can show an employer or a customer a working pipeline that joins messy batch files and a stream of events into numbers a finance team trusts, with every number traced to its source.
 
@@ -98,16 +98,16 @@ Module 1 gives typed rows; step 0.2 shows euros added to pounds. This module mak
 | 2.5 | `28` | The agreed price of a line | The price the rate card gives for one line, explained step by step, and the difference from what the carrier billed | (none) | A fee that is not on the card priced at what was billed instead of at zero; the fuel surcharge rounded down; a fee's quantity ignored; the difference taken as agreed minus billed; an undercharge not reported; a fee matched without its case; a line in another currency priced against the card; a card whose tiers overlap still pricing lines; a delivery's quantity other than 1 accepted |
 | 2.6 | `29` | Recap: what we learned | | | |
 
-### Module 3 · Deduplication and joins on messy keys
+### Module 3 · Deduplication and joins on messy keys (written)
 
 Module 2 prices a line once it is matched. Step 0.2's first two findings are still open: lines sent twice, and references that match nothing.
 
 | Step | ID | Title | Goal | Libraries | Planted bugs |
 |---|---|---|---|---|---|
-| 3.1 | `30` | Copies and corrections | Copies removed by key; a corrected line that replaces an earlier one by a written rule; credit notes kept as their own lines, never as deletions | polars | The latest file wins over a correction; a credit note dropped as a copy |
-| 3.2 | `32` | Keys written many ways | Normalising consignment references, postcodes and carrier names with rules tested on every variant seen; a normalised key kept beside the original, never instead of it | (none: `re`) | A rule that also changes a reference with a typing mistake into a real one |
-| 3.3 | `34` | Joins that do not multiply money | Checking how many rows can match on each side before a join (one to one, many to one); an anti-join that keeps unmatched lines; totals compared before and after | polars | A many-to-many join that counts a charge twice; unmatched lines dropped by an inner join |
-| 3.4 | `36` | Near matches, with a person to decide | Similarity scores for references that nearly match (a letter O for a zero); a threshold; matches above a money limit always sent to a person; the review queue as a table | rapidfuzz | A near match accepted automatically on a large charge; two candidates with the same score settled by order |
+| 3.1 | `30` | Copies and corrections | Copies removed by key and content (the amount as exact pence, with its currency); a corrected line that replaces an earlier one by a written rule (a later version of the same file); every other disagreement held for a person; credit notes kept as their own lines, never as deletions; totals per currency | polars | The latest file wins over a correction; a credit note dropped as a copy, because copies are found by consignment and charge; the amount compared as written, so 1204.50 is not a copy of 1,204.50; the currency left out of the content; the last copy kept and the first marked; a disagreement settled by keeping the first row; a correction accepted from any file with a higher version; pounds and euros added together |
+| 3.2 | `32` | Keys written many ways | Normalising consignment references, postcodes and carrier names with rules tested on every variant seen; a normalised key kept beside the original, never instead of it; no key for a value that does not fit | (none: `re`) | A rule that also changes a reference with a typing mistake (a letter O) into a real one; the normalised reference written over the original; every character that is not a letter or digit removed, not only separators; digits matched with `\d`, so digits from another script pass; a reference of any length accepted; a postcode's space not put back; a carrier taken from the start of its name; a carrier name compared with its case |
+| 3.3 | `34` | Joins that do not multiply money | Checking how many rows can match on each side before a join (one to one, many to one); an anti-join that keeps unmatched lines; rows and totals compared before and after; the lines' order kept | polars | A many-to-many join that counts a charge twice; unmatched lines dropped, as an inner join drops them; missing keys counted as a repeated key; the totals not checked after the join; only the lines' side counted for the relationship; the matched lines sorted by key instead of kept in order |
+| 3.4 | `36` | Near matches, with a person to decide | Similarity scores for references that nearly match (a letter O for a zero); a threshold; matches above a money limit always sent to a person; ties never settled by order; the review queue as a table | rapidfuzz | A near match accepted automatically on a large charge; two candidates with the same score settled by order; tied candidates left in the order given; a line exactly at the limit matched automatically; a large credit matched automatically; the money limit checked before a tie |
 | 3.5 | `39` | Recap: what we learned | | | |
 
 ### Module 4 · SQL, dbt and PySpark
@@ -245,7 +245,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 | 0 | pydantic 2.14.4, packaging 26.4, pytest 9.2.0, uv 0.14.0, ruff 0.17.8, mypy 2.5.0 (course 5's pins) |
 | 1 | polars 2.2.0, pandas 3.1.2, and pandas-stubs 3.1.2.261202 (pandas' type hints, so that `mypy --strict` checks code that uses pandas) |
 | 2 | none |
-| 3 | rapidfuzz |
+| 3 | rapidfuzz 4.0.1 |
 | 4 | duckdb, dbt-core, dbt-duckdb, pyspark |
 | 5 | a Kafka client (to check) |
 | 6 and 7 | none |

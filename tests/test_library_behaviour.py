@@ -92,3 +92,53 @@ def test_decimal_half_up_goes_away_from_zero_and_half_even_to_the_even_neighbour
 ):
     assert int(Decimal(exact).quantize(Decimal(1), rounding=ROUND_HALF_UP)) == half_up
     assert int(Decimal(exact).quantize(Decimal(1), rounding=ROUND_HALF_EVEN)) == half_even
+
+
+# Module 3: what steps 3.1, 3.3 and 3.4 say about Polars and RapidFuzz.
+
+
+def test_polars_is_first_distinct_on_a_struct_marks_the_first_row_of_each_set_of_values():
+    frame = pl.DataFrame({"key": [1, 1, 2, 1], "pence": [5, 5, 5, 6]})
+    assert frame.select(pl.struct("key", "pence").is_first_distinct()).to_series().to_list() == [
+        True,
+        False,
+        True,
+        True,
+    ]
+
+
+def test_a_polars_join_never_matches_a_null_key_and_an_anti_join_keeps_it():
+    left = pl.DataFrame({"ref": ["A", None]}, schema={"ref": pl.String})
+    right = pl.DataFrame({"ref": ["A", None], "weight": [1, 2]}, schema={"ref": pl.String, "weight": pl.Int64})
+    assert left.join(right, on="ref", how="inner").height == 1
+    assert left.join(right, on="ref", how="anti").get_column("ref").to_list() == [None]
+
+
+def test_a_polars_join_repeats_a_line_once_per_matching_row_by_default():
+    left = pl.DataFrame({"ref": ["A"], "pence": [110450]})
+    right = pl.DataFrame({"ref": ["A", "A"], "pallet": [1, 2]})
+    assert left.join(right, on="ref").get_column("pence").sum() == 220900
+
+
+def test_polars_validate_m1_refuses_a_repeated_key_on_the_right_without_naming_it():
+    left = pl.DataFrame({"ref": ["A"]})
+    right = pl.DataFrame({"ref": ["A", "A"]})
+    with pytest.raises(pl.exceptions.ComputeError) as error:
+        left.join(right, on="ref", validate="m:1")
+    assert str(error.value).startswith("join keys did not fulfill m:1 validation")
+
+
+def test_rapidfuzz_ratio_is_the_normalised_indel_similarity():
+    from rapidfuzz import fuzz
+    from rapidfuzz.distance import Indel
+
+    assert Indel.distance("ACM1O4236", "ACM104236") == 2
+    assert fuzz.ratio("ACM1O4236", "ACM104236") == pytest.approx(100 * (1 - 2 / 18))
+    assert round(fuzz.ratio("ACM104299", "ACM104231"), 1) == 77.8
+
+
+def test_rapidfuzz_extract_orders_equal_scores_by_their_place_in_the_list():
+    from rapidfuzz import fuzz, process
+
+    found = process.extract("ACM10423", ["ACM104237", "ACM104231"], scorer=fuzz.ratio, limit=None)
+    assert [choice for choice, _, _ in found] == ["ACM104237", "ACM104231"]

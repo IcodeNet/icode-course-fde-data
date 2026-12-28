@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Keys written many ways",
+  "description": "Write every consignment reference, postcode and carrier name seen in October's files one way, with rules tested on each variant, and keep the value as written beside its key. A value that only looks close, such as ACM-1O4236 with a letter O, gets no key at all.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement normalise_ref, normalise_postcode, normalise_carrier and add_keys in main.py, then run the tests."
+}
