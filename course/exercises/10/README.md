@@ -2,7 +2,7 @@
 
 ## Concept
 
-Module 0 leaves two things unsolved at the very start of the pipeline. Step 0.1 writes each source's contract down, and step 0.2 shows Acme Haulage's October file read twice: the carrier sent it again under another name, and the spreadsheet counted two invoice lines twice. Nothing in Module 0 records which files arrived, so nothing can say "we already have this one". This step builds the first part of every pipeline in the course: a **landing area**, the one place where every file from a source is kept, once, exactly as it arrived, with a record of it.
+Module 0 leaves two things unsolved at the very start of the pipeline. Step 0.1 writes each source's contract down, and step 0.2 shows two of Acme Haulage's October invoice lines arriving again in a re-sent file, beside a new invoice, and the spreadsheet counting them twice. Nothing in Module 0 records which files arrived, so nothing can say "we already have this one". This step builds the first part of every pipeline in the course: a **landing area**, the one place where every file from a source is kept, once, exactly as it arrived, with a record of it. Lines repeated across files are Module 3's work; this step makes sure each file itself is landed once.
 
 It is the first piece of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) that the course builds: every later step reads files from the landing area, never from an email attachment or a shared folder.
 

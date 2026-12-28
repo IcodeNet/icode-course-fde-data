@@ -1,7 +1,7 @@
 """Step 1.1: land each file once, and know which version of it to read.
 
-Acme Haulage sends its October invoice file, sends the same file again under another name, then sends a corrected
-file under the first name, and finally sends the first file again. This step keeps a landing area: every file's
+Acme Haulage sends its October invoice file, a re-sent file with two of its lines and a new invoice, a corrected
+file under the first name, and the first file once more. This step keeps a landing area: every file's
 bytes stored once, under their SHA-256 content hash, and a manifest that records each file's hash, size, source,
 arrival time and version. Every file is invented. Run it with `python main.py`; it lands into a fresh temporary folder.
 """

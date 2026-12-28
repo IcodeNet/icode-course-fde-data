@@ -73,7 +73,7 @@ def test_the_size_is_the_number_of_bytes(tmp_path: Path):
 
 def test_the_same_bytes_under_another_name_are_a_copy(tmp_path: Path):
     first = land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
-    again = land(tmp_path, "acme-haulage-2026-10-resent.csv", "haulage-invoices", FIRST, TUESDAY)
+    again = land(tmp_path, "october-copy.csv", "haulage-invoices", FIRST, TUESDAY)
     assert again.outcome == "copy"
     assert again.entry == first.entry
     assert read_manifest(tmp_path) == [first.entry]
@@ -119,7 +119,7 @@ def test_another_name_starts_at_version_1(tmp_path: Path):
 
 def test_the_manifest_is_one_json_line_per_landed_file(tmp_path: Path):
     land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", FIRST, MONDAY)
-    land(tmp_path, "acme-haulage-2026-10-resent.csv", "haulage-invoices", FIRST, TUESDAY)
+    land(tmp_path, "october-copy.csv", "haulage-invoices", FIRST, TUESDAY)
     land(tmp_path, "acme-haulage-2026-10.csv", "haulage-invoices", CORRECTED, THURSDAY)
     assert len((tmp_path / MANIFEST).read_text(encoding="utf-8").splitlines()) == 2
 
