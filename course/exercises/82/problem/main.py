@@ -190,6 +190,8 @@ def grounding_problems(invoice: ExtractedInvoice, text: str) -> list[str]:
       <quantity> for <amount>, is not a row of the invoice". The text prints no line numbers, so a line's number is
       its place in the table: a line that is a row, but another one, is "line <line_no>: <consignment_ref>
       <service> is row <place> of the invoice". A line whose amount is not an amount is left to the contract.
+    - every line's number is a place in the table, whatever its amount: for each line outside 1 to the number of
+      rows, in order, "line <line_no> is not a place in the table, which has <n> rows";
     - every row of the table is in the reply exactly once, whatever its amount, so that no row is left out, not even
       two whose amounts cancel: for each row, in order, "row <place> of the invoice is not in the reply", or "row
       <place> of the invoice is in the reply <n> times";

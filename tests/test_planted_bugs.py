@@ -2487,6 +2487,12 @@ PLANTED = [
         "[ \\t\\r\\n\\-().]",
         "[ \\t\\-()]",
     ),
+    (
+        "82",
+        "a line outside the table with a bad amount is let through and shifts the rows' lineage",
+        "        else:\n            # Whatever its amount",
+        "        elif False:\n            # Whatever its amount",
+    ),
 ]
 
 
