@@ -17,20 +17,20 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 7.2 · The reconciliation report for finance
 
 - **The problem.** Totals that agree say nothing about which lines to pay, dispute or hold.
-- **Our approach.** `group_of` puts every line in one of five groups (agreed, overcharged, undercharged, unmatched, waiting for evidence); each line is explained from its lineage; every report shows all five groups, empty ones too; overcharges and undercharges keep their own totals; the report ties only when its groups add up to step 7.1's control total.
+- **Our approach.** `group_of` puts every line in one of six groups (agreed, overcharged, undercharged, unmatched, waiting for evidence, refused); each line is explained from its lineage; every report shows all six groups, empty ones too; overcharges and undercharges keep their own totals; the report ties only when its groups add up to step 7.1's control total.
 - **In production?** Yes. The report is what finance reads at month end. Teams add who approved each dispute and when, and keep each month's report as a version, as step 5.4 keeps reports.
 
 ### 7.3 · Personal data in a freight pipeline
 
 - **The problem.** Delivery notes name drivers and recipients and give their phone numbers, and the AI step would read all of it.
-- **Our approach.** A pseudonym for each driver from HMAC-SHA256 under a secret key, kept apart from the data; names and phone numbers replaced in the free text, with the pseudonym as a consistent placeholder; only the fields the AI step needs, so a phone number is never sent at all.
-- **In production?** Yes. The key lives in a secrets store (course 7 sets one up where the customer runs things), the AI step's output is checked for names as well, and the data protection lead agrees which fields each step may see.
+- **Our approach.** A pseudonym for each driver from HMAC-SHA256 under a secret key, kept apart from the data; names and UK mobile numbers replaced in the free text, with the pseudonym as a consistent placeholder; only the fields the AI step needs, so a phone number is never sent at all.
+- **In production?** Yes. The key lives in a secrets store ([Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship), course 7, sets one up where the customer runs things), the AI step's output is checked for names as well, and the data protection lead agrees which fields each step may see.
 
 ### 7.4 · Keeping and deleting
 
 - **The problem.** Data kept for ever is the default, and a person's request to be erased must not break a report finance has already used.
 - **Our approach.** A retention schedule with a rule and a reason for every table; keeping counted in calendar months; rows deleted or anonymised as the schedule says; `erase` finds a person by name or pseudonym, returns new tables and a list of changes, and leaves the invoice lines and the event counts as they were.
-- **In production?** Yes. A scheduled job applies the schedule every day, and erasure requests are logged and answered within the time the ICO sets, with backups expired by the same schedule.
+- **In production?** Yes. A scheduled job applies the schedule every day, and erasure requests are logged and answered within the time the law sets (one month, which can be extended by two more for complex or numerous requests), with backups expired by the same schedule.
 
 ## Check questions
 
@@ -63,8 +63,9 @@ explanation: >-
 id: recap-erase
 prompt: In your own words, how does erasing a driver's data leave every total finance has seen unchanged?
 answer: >-
-  The totals come from tables that hold no person (the invoice lines) or from rows that are anonymised rather than
-  deleted (the events, which lose only the driver's pseudonym). Only rows that are about people and back no total,
+  The totals come from tables that hold no person (the invoice lines) or from rows that are kept with their personal
+  field emptied rather than deleted (the events, which lose the driver's pseudonym, and are kept as evidence for a
+  dispute even if the carrier's rota could still say who drove). Only rows that are about people and back no total,
   such as delivery notes and the AI step's inputs, are deleted, so the pence per currency and the events per kind
   are the same before and after.
 explanation: >-
@@ -75,7 +76,7 @@ explanation: >-
 
 - [The ICO's guide to the data protection principles](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/), including data minimisation and storage limitation
 - [The ICO on pseudonymisation](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-sharing/anonymisation/pseudonymisation/) and [anonymisation](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-sharing/anonymisation/)
-- [The ICO on the right to erasure](https://ico.org.uk/for-organisations/guide-to-dp/guide-to-the-uk-gdpr/individual-rights/right-to-erasure)
+- [The ICO on the right to erasure](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure)
 - [Python's `hmac` module](https://docs.python.org/3/library/hmac.html)
 - [Course 5's step 1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md), redaction with consistent placeholders
 

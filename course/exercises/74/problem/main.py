@@ -20,8 +20,11 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).parent
 # A UK mobile number: 07, (07, +44 7 or +44 (0)7, then nine digits, with spaces or hyphens between the groups, as in
-# 07700 900123, 07700-900123, (07700) 900123 and +44 (0)7700 900123. Spaces and hyphens only, never a line break.
-PHONE = re.compile(r"(?:\+44[ \t-]*(?:\(0\)[ \t-]*)?7|\(07|07)[0-9]{3}\)?[ \t-]*[0-9]{3}[ \t-]*[0-9]{3}")
+# 07700 900123, 07700-900123, (07700) 900123 and +44 (0)7700 900123. Spaces and hyphens only, never a line break,
+# and never part of a longer run of digits, such as a reference number.
+PHONE = re.compile(
+    r"(?<![0-9+])(?:\+44[ \t-]*(?:\(0\)[ \t-]*)?7|\(07|07)[0-9]{3}\)?[ \t-]*[0-9]{3}[ \t-]*[0-9]{3}(?![0-9])"
+)
 PHONE_PLACEHOLDER = "[phone]"
 
 
@@ -45,7 +48,7 @@ class ModelNote(BaseModel):
     consignment_ref: str
     # The driver's pseudonym, so that the AI step can tell two notes by the same driver apart from two drivers.
     driver: str
-    # The note with every known name and every phone number replaced.
+    # The note with every known name and every UK mobile number replaced.
     note: str
     written_on: str
 
@@ -65,9 +68,9 @@ def pseudonym(name: str, key: bytes) -> str:
 
 
 def redact(text: str, people: list[str], key: bytes) -> str:
-    """`text` with every phone number replaced by "[phone]", and every mention of each of `people` (their full name,
-    or any one word of it, as a whole word, in any case and with any spaces between the words) replaced by
-    "[<their pseudonym>]". Empty names in `people` are skipped.
+    """`text` with every UK mobile number (as `PHONE` matches it) replaced by "[phone]", and every mention of each
+    of `people` (their full name, or any one word of it, as a whole word, in any case and with any spaces between
+    the words) replaced by "[<their pseudonym>]". Empty names in `people` are skipped.
 
     Every full name is matched before any single word, so "Tom Smith signed" is Tom Smith even when Tom Reed comes
     first in `people`; a word on its own that two people share ("Tom") goes to the first of them. The text is read

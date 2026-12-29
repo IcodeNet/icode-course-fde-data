@@ -1734,8 +1734,8 @@ PLANTED = [
     (
         "74",
         "a mobile number written with hyphens is left in the note",
-        '[0-9]{3}\\)?[ \\t-]*[0-9]{3}[ \\t-]*[0-9]{3}")',
-        '[0-9]{3}\\)?\\s?[0-9]{3}\\s?[0-9]{3}")',
+        "[0-9]{3}\\)?[ \\t-]*[0-9]{3}[ \\t-]*[0-9]{3}(?![0-9])",
+        "[0-9]{3}\\)?\\s?[0-9]{3}\\s?[0-9]{3}(?![0-9])",
     ),
     (
         "76",
@@ -1792,6 +1792,43 @@ PLANTED = [
         "the last day of a shorter month is not used",
         "min(start.day, calendar.monthrange(year, month)[1])",
         "start.day",
+    ),
+    (
+        "70",
+        "a header with no lines ties when it is paid",
+        "                ties=header_minus_lines == 0\n",
+        "                ties=header_minus_lines in (0, None)\n",
+    ),
+    (
+        "72",
+        "a refused line is reported as unmatched",
+        '    if line.finding == "refused":\n        return "refused"\n',
+        '    if line.finding == "refused":\n        return "unmatched"\n',
+    ),
+    (
+        "74",
+        "a phone number is found inside a longer run of digits",
+        'r"(?<![0-9+])(?:',
+        'r"(?:',
+    ),
+    (
+        "76",
+        "a name is found inside another person's name",
+        'if " ".join(value.split()).casefold() == name or',
+        'if name in " ".join(value.split()).casefold() or',
+    ),
+    (
+        "76",
+        "the rows due are not in the order of the schedule",
+        "    for rule in schedule:\n        for row in tables.get(rule.table, []):\n",
+        "    for rule in sorted(schedule, key=lambda rule: rule.table):\n"
+        "        for row in tables.get(rule.table, []):\n",
+    ),
+    (
+        "76",
+        "erasing keeps a table with no rule as it is",
+        "    if missing:\n",
+        "    if False:\n",
     ),
 ]
 
