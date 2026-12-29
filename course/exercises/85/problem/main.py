@@ -1,0 +1,228 @@
+"""Step 8.6: the quality gate on every load, and the reconciliation report finance acts on, tied out to the penny.
+
+Step 8.5 gives every line a finding. Before finance sees any of them, two things must hold. A load that fails its
+quality gate is never reported, as step 6.4 keeps a bad load from the AI step: it is held, with its reasons. And the
+report ties out: per carrier, month and currency, the control total of the lines that passed the gate equals the
+total of the report's groups, and every line is in exactly one group, with its lineage, as Module 7 reconciles a
+month. Everything is invented. Run it with `python main.py`.
+"""
+
+import json
+from collections import Counter
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from common import Currency, Load, Money, Quarantined
+from pricing import Finding, Status
+from pydantic import BaseModel, ConfigDict
+
+HERE = Path(__file__).parent
+# The report's groups, in the order step 7.2 gives them.
+STATUSES: tuple[Status, ...] = ("agreed", "overcharged", "undercharged", "unmatched", "waiting for evidence", "refused")
+Key = tuple[str, str, Currency]
+
+
+class Check(BaseModel):
+    """One check on a whole load, as step 6.2 writes them, with a severity and an owner. Given.
+
+    - "has lines": the load has at least one accepted line.
+    - "quarantined share": the share of the rows read that were quarantined is at most `max_share`.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    kind: Literal["has lines", "quarantined share"]
+    severity: Literal["warn", "stop"]
+    owner: str
+    max_share: Decimal | None = None
+
+
+class Admission(BaseModel):
+    """The gate's record of one load, as in step 6.4. Given."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    file: str
+    contract: str
+    passed: bool
+    # One line per failed check: "<severity>: <check>: <message>", in the order of the checks.
+    reasons: list[str]
+
+
+class Group(BaseModel):
+    """The lines of one status in one section. Given."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    status: Status
+    lines: int
+    billed: Money
+    # Added over the lines that have an agreed price; a line waiting for evidence, unmatched or refused adds nothing.
+    agreed: Money
+    difference: Money
+
+
+class Section(BaseModel):
+    """One carrier's lines for one month in one currency. Given."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    carrier: str
+    month: str
+    currency: Currency
+    # Every status of STATUSES, step 7.2's six groups, in that order, with no lines where none has it.
+    groups: list[Group]
+    # The control total: what the lines that passed the gate bill, read from the loads, not from the findings.
+    control: Money
+    # control minus the groups' billed total: zero when every line is in the report.
+    unexplained: Money
+
+
+class ReportLine(BaseModel):
+    """One line as finance sees it, with where it came from. Given."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    carrier: str
+    invoice_no: str
+    line_no: int
+    charge: str
+    status: Status
+    billed: Money
+    agreed: Money | None
+    difference: Money | None
+    # "<file> row <row>, <contract>, card <card>", or "..., no card" for a line that matches no shipment.
+    lineage: str
+    evidence: list[str]
+
+
+class FinanceReport(BaseModel):
+    """The month's report for finance. Given."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    sections: list[Section]
+    lines: list[ReportLine]
+    # The gate's record of every load that did not pass: none of its lines is reported.
+    held: list[Admission]
+    # Every row the contract set aside in the loads that passed, with its reason: never priced, and never in a
+    # section's control total, which counts the accepted lines only. Listed so that finance sees every row billed.
+    quarantined: list[Quarantined]
+    # Every warning of the loads that passed, as "<file>: <reason>", in the order of the loads.
+    warnings: list[str]
+
+
+def load_checks(path: Path = HERE / "checks.json") -> list[Check]:
+    """The checks agreed for every invoice load. Given."""
+    return [Check.model_validate(check) for check in json.loads(path.read_text(encoding="utf-8"))["checks"]]
+
+
+def month(day: date) -> str:
+    """The month "YYYY-MM" of an invoice date: a line is reported in the month it was invoiced. Given."""
+    return day.isoformat()[:7]
+
+
+def admit(load: Load, checks: list[Check]) -> Admission:
+    """The gate's record for one load: each check in order, and whether the load passed.
+
+    - "has lines" fails when the load has no accepted line: "no line was accepted".
+    - "quarantined share" fails when no row was read ("no row was read"), or when the rows quarantined, divided by the
+      rows read, are above `max_share`: "<quarantined> of <read> rows quarantined, more than <max_share>".
+
+    Each failed check adds "<severity>: <name>: <message>" to the reasons. The load passes unless a stop check failed;
+    a load that only warns passes, with its warnings.
+    """
+    raise NotImplementedError("Not implemented: admit")
+
+
+def control_totals(loads: list[Load], admissions: list[Admission]) -> dict[Key, Money]:
+    """What the accepted lines of every load that passed the gate bill, per (carrier, month, currency), read from the
+    loads themselves. A load with no admission raises ValueError: "<file> has no record from the gate". Keys sorted.
+    """
+    raise NotImplementedError("Not implemented: control_totals")
+
+
+def passed_files(loads: list[Load], admissions: list[Admission]) -> set[str]:
+    """The files of the loads that passed the gate. A load is known by its file's name, so two loads, or two
+    admissions, with the same name raise ValueError before anything is counted: "<file> is read more than once, so its
+    lines would be counted twice" (or "has more than one record from the gate"). A load with no admission raises
+    ValueError. Given."""
+    for names, what in (
+        ([load.file for load in loads], "is read more than once, so its lines would be counted twice"),
+        ([admission.file for admission in admissions], "has more than one record from the gate"),
+    ):
+        repeated = [name for place, name in enumerate(names) if name in names[:place]]
+        if repeated:
+            raise ValueError(f"{repeated[0]} {what}")
+    gate = {admission.file: admission for admission in admissions}
+    for load in loads:
+        if load.file not in gate:
+            raise ValueError(f"{load.file} has no record from the gate")
+    return {file for file, admission in gate.items() if admission.passed}
+
+
+def report(findings: list[Finding], loads: list[Load], admissions: list[Admission]) -> FinanceReport:
+    """The month's report, from the findings of the loads that passed the gate only.
+
+    - A finding whose line's file did not pass the gate is left out, and the admission of every load that did not
+      pass is in `held`, in the order of `loads`.
+    - One section per key of `control_totals`, in its order. Its groups add up each status's findings: the number of
+      lines, what they bill, and the agreed price and difference of those that have one. `unexplained` is the
+      section's control total minus the billed total of its groups.
+    - `lines` holds every reported finding, in the order of `findings`, with its lineage, "<file> row <row>,
+      <contract>, card <card>", or "no card" in place of "card <card>".
+
+    - `quarantined` lists every quarantined row of the loads that passed, and `warnings` their warnings, as "<file>:
+      <reason>", both in the order of `loads`.
+
+    Before anything is added up, every line is checked to be there exactly once, by its identity, its file and row,
+    because a control total catches amounts and not lines: a line left out and another of the same amount counted
+    twice would tie. Each raises ValueError, in this order: a finding whose file is in no load, "<file> row <row> is
+    in no load"; a reported finding that is not an accepted line of its load, "<file> row <row> is not an accepted
+    line"; one identity with two findings or more, "<file> row <row> has more than one finding"; an accepted line of
+    a load that passed with no finding, "<file> row <row> has no finding". The first of each, in the order of the
+    findings, then of the loads.
+    """
+    raise NotImplementedError("Not implemented: report")
+
+
+def november_loads() -> list[Load]:
+    """November's loads, as steps 8.2 and 8.3 read them. Given."""
+    from common import EXAMPLE_KEY, register_names
+    from extract import ForAPerson, extract, recorded_client
+    from ingest import Landing, land_and_read, load_contracts
+
+    contracts = load_contracts()
+    loads = land_and_read(Landing(), contracts)
+    client, _ = recorded_client("extracted")
+    text = (HERE / "ET-5512.txt").read_text(encoding="utf-8")
+    names = register_names(HERE / "people.json")
+    euro = extract(client, text, "ET-5512.txt", contracts.of("acme-euro-invoices"), names, EXAMPLE_KEY)
+    if isinstance(euro, ForAPerson):
+        raise ValueError(f"ET-5512.txt is for a person: {'; '.join(euro.reasons)}")
+    return [*loads, euro]
+
+
+if __name__ == "__main__":
+    from pricing import november
+
+    loads, checks = november_loads(), load_checks()
+    admissions = [admit(load, checks) for load in loads]
+    for admission in admissions:
+        print(f"{admission.file}: {'passed' if admission.passed else 'held'} {admission.reasons or ''}")
+    result = report(november(datetime.fromisoformat("2026-11-24T09:00:00+00:00")), loads, admissions)
+    for row in result.quarantined:
+        print(f"Quarantined, never priced: {row.file} row {row.row}, {row.column} {row.value!r}: {row.rule}")
+    for warning in result.warnings:
+        print(f"Warning: {warning}")
+    for section in result.sections:
+        print(
+            f"{section.carrier}, {section.month}, {section.currency}: control {section.control}, "
+            f"unexplained {section.unexplained}"
+        )
+        for group in section.groups:
+            if group.lines:
+                print(f"    {group.status}: {group.lines} lines, billed {group.billed}, difference {group.difference}")

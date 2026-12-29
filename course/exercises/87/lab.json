@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Gated, and handed over",
+  "description": "Run a golden set of invoice lines, each with an overcharge or none worked out by hand, through the auditor; measure the brief's six numbers from those records, from November's report and from every request sent to a model; and write the handover note that says, on the evidence alone, whether acme-logistics can take the auditor over.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement run_golden, measure and handover_note in main.py, then run the tests."
+}

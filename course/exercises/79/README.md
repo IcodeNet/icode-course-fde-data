@@ -80,4 +80,4 @@ explanation: >-
 - [Python's `hmac` module](https://docs.python.org/3/library/hmac.html)
 - [Course 5's step 1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md), redaction with consistent placeholders
 
-**Next:** [Module 8, the capstone](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md#module-8--capstone-advanced-the-freight-invoice-and-rate-card-auditor), puts every module together as the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor): three carriers, the event stream, one model step, every difference to the penny, gated by course 5.
+**Next:** [Module 8, the capstone](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/80/README.md), puts every module together as the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor): three carriers, the event stream, one model step, every difference to the penny, gated by course 5.

@@ -55,6 +55,14 @@ LEARNER_FUNCTIONS = {
     "72": {"group_of", "explain", "build_report"},
     "74": {"pseudonym", "redact", "for_model"},
     "76": {"keep_until", "expired", "erase"},
+    "80": {"criteria_problems", "verdicts", "sign_off"},
+    "81": {"land", "contract_for", "row_problem", "consume"},
+    "82": {"ask_for_invoice", "grounding_problems", "extract"},
+    "83": {"latest_shipments", "join_lines"},
+    "84": {"agreed_price", "audit"},
+    "85": {"admit", "control_totals", "report"},
+    "86": {"model_input", "draft_problems", "send"},
+    "87": {"run_golden", "measure", "handover_note"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.
@@ -410,3 +418,25 @@ def test_every_dbt_project_runs_offline_with_its_profile_in_the_step(step):
         assert not {"host", "port", "user", "password"} & set(settings), settings
         main = (folder / "main.py").read_text(encoding="utf-8")
         assert '"--profiles-dir", str(HERE)' in main and '"DO_NOT_TRACK": "1"' in main
+
+
+def test_steps_8_2_to_8_8_give_step_7_3s_redaction_byte_for_byte():
+    # The capstone (common.py, from step 8.2 on) redacts with step 7.3's own pattern and functions, so a fix
+    # there is made here too.
+    def parts(step, name="main.py"):
+        source = (EXERCISES / step / "solution" / name).read_text(encoding="utf-8")
+        found = {}
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.FunctionDef):
+                name = node.name
+            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                name = node.targets[0].id
+            else:
+                continue
+            if name in {"PHONE", "PHONE_PLACEHOLDER", "pseudonym", "redact"}:
+                found[name] = ast.get_source_segment(source, node)
+        return found
+
+    assert len(parts("74")) == 4
+    for step in ("81", "82", "83", "84", "85", "86", "87"):
+        assert parts(step, "common.py") == parts("74"), step

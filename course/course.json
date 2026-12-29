@@ -316,7 +316,7 @@
     },
     {
       "id": "module-07-reconciliation-personal-data",
-      "title": "Module 7 \u00b7 Reconciliation and personal data",
+      "title": "Module 7 · Reconciliation and personal data",
       "exercises": [
         {
           "id": "control-totals",
@@ -351,6 +351,75 @@
           "title": "Recap: what we learned",
           "steps": [
             "79"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-08-capstone",
+      "title": "Module 8 · Capstone (advanced): the freight invoice and rate-card auditor",
+      "exercises": [
+        {
+          "id": "brief-and-criteria",
+          "title": "The brief, the contracts and the success criteria",
+          "steps": [
+            "80"
+          ]
+        },
+        {
+          "id": "carriers-and-events",
+          "title": "Three carriers and the event stream",
+          "steps": [
+            "81"
+          ]
+        },
+        {
+          "id": "text-invoices",
+          "title": "Invoices that arrive as text",
+          "steps": [
+            "82"
+          ]
+        },
+        {
+          "id": "prices-and-matches",
+          "title": "Prices and matches",
+          "steps": [
+            "83"
+          ]
+        },
+        {
+          "id": "every-difference",
+          "title": "Every difference, to the penny",
+          "steps": [
+            "84"
+          ]
+        },
+        {
+          "id": "gate-and-report",
+          "title": "Lineage, the quality gate and the report",
+          "steps": [
+            "85"
+          ]
+        },
+        {
+          "id": "dispute",
+          "title": "A dispute for a person to approve",
+          "steps": [
+            "86"
+          ]
+        },
+        {
+          "id": "evidence-pack",
+          "title": "Gated, and handed over",
+          "steps": [
+            "87"
+          ]
+        },
+        {
+          "id": "module-08-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "89"
           ]
         }
       ]

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Three carriers and the event stream",
+  "description": "Land each carrier's file once by the hash of its bytes, read it by the contract version in force when it landed, refuse a new layout that is not agreed yet, quarantine every row that breaks a rule with its reason, and consume the delivery events so that a crash repeats an event and never loses one.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement land, contract_for, row_problem and consume in main.py, then run the tests."
+}

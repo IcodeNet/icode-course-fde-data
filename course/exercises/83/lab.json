@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Prices and matches",
+  "description": "Keep the latest update of each consignment from the transport system, compared as moments in time, and join every invoice line to it in Polars by its normalised reference: refuse shipments that repeat a key before a detention charge is counted twice, keep every line that matches nothing, and check the rows and pence after the join.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement latest_shipments and join_lines in main.py, then run the tests."
+}

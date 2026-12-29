@@ -7,12 +7,15 @@ requires-python = ">=3.12"
 # Exact versions: every learner and CI run the same releases. requirements.lock pins the transitive packages too.
 # `npm run setup` installs them into course/.venv, so the learner installs nothing else by hand. Each module adds the
 # libraries it uses when it is written; docs/course-plan.md lists them. tzdata is the time zone database that Python's
-# zoneinfo reads where the system has none, as on Windows (Module 5).
+# zoneinfo reads where the system has none, as on Windows (Module 5). anthropic and httpx2, at course 2's pins, play the
+# capstone's model steps with recorded replies (Module 8).
 dependencies = [
+  "anthropic==2.25.0",
   "confluent-kafka==2.16.2",
   "dbt-core==1.12.8",
   "dbt-duckdb==1.12.0",
   "duckdb==2.0.1",
+  "httpx2==2.18.2",
   "mypy==2.5.0",
   "packaging==26.4",
   "pandas==3.1.2",

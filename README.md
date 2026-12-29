@@ -1,7 +1,7 @@
 # Data pipelines for AI
 
 - **Goal:** move a customer's data into AI systems the way production teams do, in Python, so that every number the AI step reads can be trusted and traced to its source.
-- **What we build:** the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio, for acme-logistics, an invented freight company, and its carriers.
+- **What we build:** the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), the sixth of iCode's logistics portfolio projects (the projects iCode builds for logistics and lists on [icode.net](https://icode.net)), for acme-logistics, an invented freight company, and its carriers.
 - **Why:** shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand against rate cards and delivery records. At the end you can show an employer or a customer a working, tested pipeline that finds those errors to the penny, with the evidence for each.
 
 A customer asks for AI on its data, and the data is not ready for it. Each carrier sends its own file layout, one sends a file twice, the same shipment's reference is typed three ways, some amounts are in euros and some weights in tonnes, the events that prove a driver waited arrive days late, and drivers' names sit in free-text notes. A model given that data answers as confidently as when the data is right. This course teaches the work that decides whether the AI is right, and it all happens before any AI step.
@@ -59,9 +59,17 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 7.3 | Personal data in a freight pipeline | Which fields are personal data, minimisation, pseudonyms from a keyed hash (HMAC) and not a plain hash, and redaction before any AI step, as the UK regulator (the ICO) explains the UK GDPR | Pseudonymised, redacted delivery notes with only the fields the AI step needs | Written |
 | 7.4 | Keeping and deleting | A written retention schedule in calendar months; delete or anonymise; erasure on request that never changes a total finance has seen | The rows due on any day, and an erasure with a list of every change | Written |
 | 7.5 | Recap | What Module 7 solved | | Written |
-| 8 | Capstone (advanced) | The [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) | Three carriers, the event stream, one model step, every difference to the penny, gated by course 5 | Coming soon |
+| 8.1 | The brief, the contracts and the success criteria | The [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor)'s brief as numbers agreed before the build, each with an owner: two shares to reach, one to stay under, and three gates of zero; a number not measured is never met | A check that the criteria can be signed against, verdicts, and the sign-off line | Written |
+| 8.2 | Three carriers and the event stream | Each file landed once by its hash, read by the contract version in force when it landed, every row accepted or quarantined; events stored before their offset is committed | Landing, a contract version that refuses a layout nobody agreed yet, the rules on every row, and a consumer that loses nothing through a crash | Written |
+| 8.3 | Invoices that arrive as text | One model step, played by recorded replies: structured output, every line found on the invoice and the lines added up against its total, and every line held to the same contract as a file | The text invoice's lines, or the reasons a person must read it | Written |
+| 8.4 | Prices and matches | The latest update of each consignment, by moment and with no ties, and a join that counts the shipments per key first, keeps unmatched lines and checks rows and pence after | Every line matched to one shipment, or kept unmatched | Written |
+| 8.5 | Every difference, to the penny | Each carrier's own card: chargeable weight, tier, surcharge by date, rounding half up or half even, detention for proven minutes only, and no fee agreed that the card does not hold, whatever was paid before | A finding for every line, with the steps finance can check | Written |
+| 8.6 | Lineage, the quality gate and the report | A gate on every load; no line from a load that failed it; every line checked once by its file and row; a control total read from the loads; every quarantined row and warning listed | Finance's report per carrier, month and currency, every line in one group with its lineage | Written |
+| 8.7 | A dispute for a person to approve | The model sent only the lines and their evidence, with names as keyed pseudonyms and UK mobile numbers removed, by step 7.3's own redaction; the draft checked; sent only with a named approval of its exact text | A dispute email that names nobody and waits for a person | Written |
+| 8.8 | Gated, and handed over | A golden set with answers worked out by hand, the brief's six numbers measured from the evidence, and a gate on every change, as course 5 teaches | The evidence pack and the handover note | Written |
+| 8.9 | Recap | What Module 8 solved | | Written |
 
-The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module. A module that is coming soon has one row until it is written.
+The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module.
 
 ## Where this course fits
 

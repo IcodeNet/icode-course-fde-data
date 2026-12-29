@@ -71,8 +71,17 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `74` | 7.3 | Personal data in a freight pipeline |
 | `76` | 7.4 | Keeping and deleting |
 | `79` | 7.5 | Recap: what we learned (Module 7) |
+| `80` | 8.1 | The brief, the contracts and the success criteria |
+| `81` | 8.2 | Three carriers and the event stream |
+| `82` | 8.3 | Invoices that arrive as text |
+| `83` | 8.4 | Prices and matches |
+| `84` | 8.5 | Every difference, to the penny |
+| `85` | 8.6 | Lineage, the quality gate and the report |
+| `86` | 8.7 | A dispute for a person to approve |
+| `87` | 8.8 | Gated, and handed over |
+| `89` | 8.9 | Recap: what we learned (Module 8) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `61`, `63`, `65`, `67`, `68`, `71`, `73`, `75`, `77` and `78` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Module 8, the capstone; they are reserved here when it is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `61`, `63`, `65`, `67`, `68`, `71`, `73`, `75`, `77`, `78` and `88` leave room for steps added later.
 
 ## Plan the course
 

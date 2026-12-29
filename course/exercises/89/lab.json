@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "title": "Recap: what we learned",
+  "description": "What each Module 8 step solved and what changes in production; the capstone's further reading in one place, and where the auditor goes next. No hands-on.",
+  "runtime": "python",
+  "entry": "notes.md",
+  "isRecap": true,
+  "task": "Read the recap and note your takeaways in notes.md, then go on. This step has no tests to run."
+}
