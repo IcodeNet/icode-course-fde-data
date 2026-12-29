@@ -77,7 +77,7 @@ class Control(BaseModel):
     header_minus_lines: int | None
     # header - paid - deducted: the part of the header nobody has paid or explained; None when there is no header.
     unexplained_minor: int | None
-    # True only when both differences are there and are 0.
+    # True only when both differences are there and are 0, and every deduction gives a reason.
     ties: bool
 
 
@@ -142,9 +142,11 @@ def control_totals(lines: list[Line], headers: list[Header], remittance: list[Re
 def explain(control: Control) -> list[str]:
     """Every sentence a person needs to see where the totals of `control` differ, to the penny, in this order:
 
-    - "no lines in the file for this header", or "no header for these lines", when one is missing;
+    - "a payment or deduction for an invoice with no header and no lines", when both are missing; otherwise
+      "no lines in the file for this header", or "no header for these lines", when one is missing;
     - "the header is <amount> more than its lines" (or "less than"), when header_minus_lines is not 0;
-    - "<amount> deducted: <reason>", for each deduction, in order;
+    - "<amount> deducted: <reason>", for each deduction, in order, or "<amount> deducted with no reason" when its
+      reason is empty or only spaces;
     - "<amount> of the header is neither paid nor deducted", or "<amount> more is paid or deducted than the header",
       when unexplained_minor is not 0.
 

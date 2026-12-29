@@ -27,7 +27,7 @@ Both are invented.
 
 `group_of` gives each line one group, by one set of rules. A line counted in two groups is paid and disputed at once, or adds its amount to the report twice; a line in no group disappears. The tests check that the lines in the groups are exactly the lines in the file, each once.
 
-**The report ties to the control total.** The sum of what the lines in the five groups billed must equal step 7.1's sum of the lines, for the same carrier, month and currency. This is the report's own control total: if the two differ, a line was lost, counted twice, or put in the wrong report, and finance must not use the report. October's pound report adds up to £3,317.13 and its euro report to €697.60, as step 7.1 found. A report with no control total from step 7.1 does not tie either: nothing has checked it.
+**The report ties to the control total.** The sum of what the lines in the five groups billed must equal step 7.1's sum of the lines, for the same carrier, month and currency. This is the report's own control total: if the two differ, a line was lost, counted twice, or put in the wrong report, and finance must not use the report. Two totals that agree are a weaker proof than they look: leave out the £90.00 detention line and count the £45.00 tail lift three times, and the pounds still add up to £3,317.13. A tie only says the billed amounts agree; the tests' check that the lines in the groups are exactly the lines in the file, each once, is what proves every line is there once. October's pound report adds up to £3,317.13 and its euro report to €697.60, as step 7.1 found. A report with no control total from step 7.1 does not tie either: nothing has checked it.
 
 **Overcharged and undercharged are separate groups, with their own totals.** The overcharged group's difference is +£100.00, which is the amount finance disputes. If an undercharge of £6.40 were in the same group, the group would say £93.60, and the dispute would ask for the wrong amount. This is step 7.1's rule about netting, applied to groups.
 
@@ -56,11 +56,13 @@ id: ties
 prompt: The pound report's groups add up to £3,317.13, and step 7.1's control total is £3,317.13. What does that prove?
 options:
   - That every line is billed correctly
-  - That no line was lost or counted twice on the way into the report; it does not prove that each line is in the right group
+  - That the billed amounts in the report add up to the same as the lines in the file; it does not prove that each line is there exactly once, or in the right group
   - That the carrier's headers are right
-answer: That no line was lost or counted twice on the way into the report; it does not prove that each line is in the right group
+answer: That the billed amounts in the report add up to the same as the lines in the file; it does not prove that each line is there exactly once, or in the right group
 explanation: >-
-  A control total checks completeness. Which group a line belongs in is checked by group_of's own tests.
+  Different lines can add up to the same total: one £90.00 line missing and two extra £45.00 lines tie just as
+  well. Checking that the report's lines are exactly the file's lines, each once, proves membership, and group_of's
+  tests check the groups.
 ```
 
 ```question

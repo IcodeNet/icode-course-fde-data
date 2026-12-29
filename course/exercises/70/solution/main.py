@@ -77,7 +77,7 @@ class Control(BaseModel):
     header_minus_lines: int | None
     # header - paid - deducted: the part of the header nobody has paid or explained; None when there is no header.
     unexplained_minor: int | None
-    # True only when both differences are there and are 0.
+    # True only when both differences are there and are 0, and every deduction gives a reason.
     ties: bool
 
 
@@ -178,7 +178,9 @@ def control_totals(lines: list[Line], headers: list[Header], remittance: list[Re
                 deductions=deductions,
                 header_minus_lines=header_minus_lines,
                 unexplained_minor=unexplained,
-                ties=header_minus_lines == 0 and unexplained == 0,
+                ties=header_minus_lines == 0
+                and unexplained == 0
+                and all(deduction.reason.strip() for deduction in deductions),
             )
         )
     return controls
@@ -187,18 +189,22 @@ def control_totals(lines: list[Line], headers: list[Header], remittance: list[Re
 def explain(control: Control) -> list[str]:
     """Every sentence a person needs to see where the totals of `control` differ, to the penny, in this order:
 
-    - "no lines in the file for this header", or "no header for these lines", when one is missing;
+    - "a payment or deduction for an invoice with no header and no lines", when both are missing; otherwise
+      "no lines in the file for this header", or "no header for these lines", when one is missing;
     - "the header is <amount> more than its lines" (or "less than"), when header_minus_lines is not 0;
-    - "<amount> deducted: <reason>", for each deduction, in order;
+    - "<amount> deducted: <reason>", for each deduction, in order, or "<amount> deducted with no reason" when its
+      reason is empty or only spaces;
     - "<amount> of the header is neither paid nor deducted", or "<amount> more is paid or deducted than the header",
       when unexplained_minor is not 0.
 
     Amounts are written with `money`, without a minus sign. A control that ties with no deduction gives [].
     """
     found = []
-    if control.lines_minor is None:
+    if control.lines_minor is None and control.header_minor is None:
+        found.append("a payment or deduction for an invoice with no header and no lines")
+    elif control.lines_minor is None:
         found.append("no lines in the file for this header")
-    if control.header_minor is None:
+    elif control.header_minor is None:
         found.append("no header for these lines")
     gap = control.header_minus_lines
     if gap:
@@ -206,7 +212,8 @@ def explain(control: Control) -> list[str]:
             f"the header is {money(abs(gap), control.currency)} {'more' if gap > 0 else 'less'} than its lines"
         )
     for deduction in control.deductions:
-        found.append(f"{money(deduction.amount_minor, control.currency)} deducted: {deduction.reason}")
+        amount, reason = money(deduction.amount_minor, control.currency), deduction.reason.strip()
+        found.append(f"{amount} deducted: {reason}" if reason else f"{amount} deducted with no reason")
     left = control.unexplained_minor
     if left:
         amount = money(abs(left), control.currency)

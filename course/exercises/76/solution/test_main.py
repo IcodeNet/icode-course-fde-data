@@ -100,6 +100,7 @@ def test_erasing_a_driver_deletes_and_anonymises_as_the_schedule_says():
         ("delete", "model_inputs", "M-004"),
     ]
     assert [note["id"] for note in after["delivery_notes"]] == ["N-002", "N-003"]
+    assert [model_input["id"] for model_input in after["model_inputs"]] == ["M-002"]
     assert [event["driver"] for event in after["events"]] == [
         None,
         None,

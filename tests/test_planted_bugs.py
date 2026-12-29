@@ -1598,16 +1598,33 @@ PLANTED = [
     (
         "70",
         "a control ties when the header equals the lines, whatever was paid",
-        "ties=header_minus_lines == 0 and unexplained == 0,",
-        "ties=header_minus_lines == 0,",
+        "                and unexplained == 0\n",
+        "",
+    ),
+    (
+        "70",
+        "a payment with no header and no lines is described as both",
+        "    if control.lines_minor is None and control.header_minor is None:\n",
+        "    if False:\n",
+    ),
+    (
+        "70",
+        "money held back with no reason ties",
+        "                and all(deduction.reason.strip() for deduction in deductions),\n",
+        "",
+    ),
+    (
+        "70",
+        "a reason of only spaces counts as a reason",
+        "all(deduction.reason.strip() for deduction in deductions)",
+        "all(deduction.reason for deduction in deductions)",
     ),
     (
         "72",
         "a line that was not priced is also counted as unmatched",
         "            groups[group_of(line)].append(entry)\n",
-        "            groups[group_of(line)].append(entry)\n"
-        '            if line.finding != "priced":\n'
-        '                groups["unmatched"].append(entry)\n',
+        '            groups[group_of(line)].append(entry)\n            if line.finding != "priced":\n       '
+        '         groups["unmatched"].append(entry)\n',
     ),
     (
         "72",
@@ -1666,15 +1683,15 @@ PLANTED = [
     (
         "74",
         "a name is left in a note when only one word of it is written",
-        "        for word in words:\n"
-        '            redacted = re.sub(rf"\\b{re.escape(word)}\\b", placeholder, redacted, flags=re.IGNORECASE)\n',
+        '    patterns += [(rf"\\b{re.escape(word)}\\b", placeholder) for words, placeholder in named for'
+        " word in words]\n",
         "",
     ),
     (
         "74",
         "names are matched with their case",
-        "placeholder, redacted, flags=re.IGNORECASE)\n    return redacted\n",
-        "placeholder, redacted)\n    return redacted\n",
+        '"|".join(f"({pattern})" for pattern, _ in patterns), re.IGNORECASE)',
+        '"|".join(f"({pattern})" for pattern, _ in patterns))',
     ),
     (
         "74",
@@ -1691,23 +1708,41 @@ PLANTED = [
     (
         "74",
         "a name is matched inside another word",
-        'redacted = re.sub(rf"\\b{re.escape(word)}\\b",',
-        "redacted = re.sub(re.escape(word),",
+        'patterns += [(rf"\\b{re.escape(word)}\\b", placeholder)',
+        "patterns += [(re.escape(word), placeholder)",
     ),
     (
         "74",
         "phone numbers are left in the note",
-        "    redacted = PHONE.sub(PHONE_PLACEHOLDER, text)\n",
-        "    redacted = text\n",
+        "    patterns = [(PHONE.pattern, PHONE_PLACEHOLDER)]\n",
+        "    patterns: list[tuple[str, str]] = []\n",
+    ),
+    (
+        "74",
+        "a first name is matched before a full name another person shares",
+        '    patterns += [(rf"\\b{re.escape(word)}\\b", placeholder) for words, placeholder in named for'
+        " word in words]\n",
+        '    patterns[1:1] = [(rf"\\b{re.escape(word)}\\b", placeholder) for words, placeholder in named for'
+        " word in words]\n",
+    ),
+    (
+        "74",
+        "a placeholder already written is read again as a name",
+        "patterns[(match.lastindex or 1) - 1][1], text)",
+        "patterns[(match.lastindex or 1) - 1][1], PHONE.sub(PHONE_PLACEHOLDER, text))",
+    ),
+    (
+        "74",
+        "a mobile number written with hyphens is left in the note",
+        '[0-9]{3}\\)?[ \\t-]*[0-9]{3}[ \\t-]*[0-9]{3}")',
+        '[0-9]{3}\\)?\\s?[0-9]{3}\\s?[0-9]{3}")',
     ),
     (
         "76",
         "a month is counted as 30 days",
         "    month_index = start.month - 1 + months\n",
-        "    from datetime import timedelta\n"
-        "\n"
-        "    return start + timedelta(days=30 * months)\n"
-        "    month_index = start.month - 1 + months\n",
+        "    from datetime import timedelta\n\n    return start + timedelta(days=30 * months)\n   "
+        " month_index = start.month - 1 + months\n",
     ),
     (
         "76",
@@ -1743,8 +1778,8 @@ PLANTED = [
         "76",
         "the tables given are changed",
         "                kept[table].append({**row, **{field: None for field in rule.personal_fields}})\n",
-        "                row.update({field: None for field in rule.personal_fields})\n"
-        "                kept[table].append(row)\n",
+        "                row.update({field: None for field in rule.personal_fields})\n               "
+        " kept[table].append(row)\n",
     ),
     (
         "76",
