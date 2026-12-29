@@ -19,8 +19,9 @@ from pathlib import Path
 from pydantic import BaseModel
 
 HERE = Path(__file__).parent
-# A UK mobile number: 07 or +44 7, then nine digits, with or without the usual spaces (07700 900123).
-PHONE = re.compile(r"(?:\+44\s?7|07)[0-9]{3}\s?[0-9]{3}\s?[0-9]{3}")
+# A UK mobile number: 07, (07, +44 7 or +44 (0)7, then nine digits, with spaces or hyphens between the groups, as in
+# 07700 900123, 07700-900123, (07700) 900123 and +44 (0)7700 900123. Spaces and hyphens only, never a line break.
+PHONE = re.compile(r"(?:\+44[ \t-]*(?:\(0\)[ \t-]*)?7|\(07|07)[0-9]{3}\)?[ \t-]*[0-9]{3}[ \t-]*[0-9]{3}")
 PHONE_PLACEHOLDER = "[phone]"
 
 
@@ -69,18 +70,21 @@ def pseudonym(name: str, key: bytes) -> str:
 def redact(text: str, people: list[str], key: bytes) -> str:
     """`text` with every phone number replaced by "[phone]", and every mention of each of `people` (their full name,
     or any one word of it, as a whole word, in any case and with any spaces between the words) replaced by
-    "[<their pseudonym>]". Empty names in `people` are skipped."""
-    redacted = PHONE.sub(PHONE_PLACEHOLDER, text)
-    for person in people:
-        words = person.split()
-        if not words:
-            continue
-        placeholder = f"[{pseudonym(person, key)}]"
+    "[<their pseudonym>]". Empty names in `people` are skipped.
+
+    Every full name is matched before any single word, so "Tom Smith signed" is Tom Smith even when Tom Reed comes
+    first in `people`; a word on its own that two people share ("Tom") goes to the first of them. The text is read
+    once, from left to right, phone numbers and names together, so a placeholder already written is never changed
+    again.
+    """
+    named = [(person.split(), f"[{pseudonym(person, key)}]") for person in people if person.split()]
+    patterns = [(PHONE.pattern, PHONE_PLACEHOLDER)]
+    for words, placeholder in named:
         full = r"\s+".join(re.escape(word) for word in words)
-        redacted = re.sub(rf"\b{full}\b", placeholder, redacted, flags=re.IGNORECASE)
-        for word in words:
-            redacted = re.sub(rf"\b{re.escape(word)}\b", placeholder, redacted, flags=re.IGNORECASE)
-    return redacted
+        patterns.append((rf"\b{full}\b", placeholder))
+    patterns += [(rf"\b{re.escape(word)}\b", placeholder) for words, placeholder in named for word in words]
+    either = re.compile("|".join(f"({pattern})" for pattern, _ in patterns), re.IGNORECASE)
+    return either.sub(lambda match: patterns[(match.lastindex or 1) - 1][1], text)
 
 
 def for_model(notes: list[Note], key: bytes) -> list[ModelNote]:

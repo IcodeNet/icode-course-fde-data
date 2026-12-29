@@ -84,7 +84,21 @@ def test_a_phone_number_nobody_listed_is_still_removed():
     )
 
 
-@pytest.mark.parametrize("phone", ["07700 900123", "07700900123", "+44 7700 900123", "+447700900123"])
+@pytest.mark.parametrize(
+    "phone",
+    [
+        "07700 900123",
+        "07700900123",
+        "+44 7700 900123",
+        "+447700900123",
+        "07700-900123",
+        "07700 900 123",
+        "(07700) 900123",
+        "07700  900123",
+        "+44 (0)7700 900123",
+        "+44-7700-900-123",
+    ],
+)
 def test_every_way_a_mobile_number_is_written(phone: str):
     assert redact(f"call {phone} now", [], KEY) == "call [phone] now"
 
@@ -93,6 +107,22 @@ def test_a_name_is_replaced_as_a_whole_word_only():
     assert redact("Reed beds by Reedham depot; Mr Reed waited", ["Tom Reed"], KEY) == (
         f"{TOM} beds by Reedham depot; Mr {TOM} waited"
     )
+
+
+def test_a_full_name_wins_over_a_first_name_another_person_shares():
+    tom_smith = f"[{pseudonym('Tom Smith', KEY)}]"
+    text = redact("Tom Smith signed; Tom Reed waited; Smith left; Tom rang", ["Tom Reed", "Tom Smith"], KEY)
+    assert text == f"{tom_smith} signed; {TOM} waited; {tom_smith} left; {TOM} rang"
+
+
+def test_a_placeholder_already_written_is_never_changed():
+    assert redact("call 07700 900123, Phone Lee", ["Phone Lee"], KEY) == (
+        f"call [phone], [{pseudonym('Phone Lee', KEY)}]"
+    )
+
+
+def test_two_phone_numbers_on_two_lines_stay_two():
+    assert redact("07700 900123\n07700 900456", [], KEY) == "[phone]\n[phone]"
 
 
 def test_an_empty_name_is_skipped():
@@ -131,6 +161,11 @@ def test_the_model_gets_only_the_fields_it_needs():
 def test_the_same_driver_has_the_same_pseudonym_on_every_note():
     drivers = [model_note.driver for model_note in for_model(NOTES, KEY)]
     assert drivers == [TOM[1:-1], AISHA[1:-1], AISHA[1:-1], TOM[1:-1], TOM[1:-1]]
+
+
+def test_a_recipient_who_shares_the_drivers_first_name_keeps_their_own_pseudonym():
+    [model_note] = for_model([note("Tom Smith signed for Tom", driver="Tom Reed", recipient="Tom Smith")], KEY)
+    assert model_note.note == f"[{pseudonym('Tom Smith', KEY)}] signed for {TOM}"
 
 
 def test_a_note_with_no_recipient_is_still_given():

@@ -1,5 +1,7 @@
 """Tests for step 7.1. They read the invented lines, headers and remittance beside main.py, and rows written in code."""
 
+import pytest
+
 from main import (
     Control,
     Header,
@@ -128,6 +130,16 @@ def test_lines_with_no_header_are_not_compared_with_zero():
 def test_a_payment_for_an_invoice_nobody_sent_is_found_too():
     [control] = control_totals([], [], [paid("INV-9009")])
     assert (control.invoice_no, control.paid_minor, control.ties) == ("INV-9009", 10000, False)
+    assert explain(control) == ["a payment or deduction for an invoice with no header and no lines"]
+
+
+@pytest.mark.parametrize("reason", ["", "   "])
+def test_money_held_back_with_no_reason_does_not_tie(reason: str):
+    [control] = control_totals(
+        [line()], [header()], [paid(amount_minor=9000), paid("INV-9001", 1000, "deducted", reason)]
+    )
+    assert (control.unexplained_minor, control.ties) == (0, False)
+    assert explain(control) == ["£10.00 deducted with no reason"]
 
 
 def test_currencies_and_carriers_are_never_added_together():
