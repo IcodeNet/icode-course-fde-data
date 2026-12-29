@@ -199,6 +199,19 @@ def agreed_price(
     raise NotImplementedError("Not implemented: agreed_price")
 
 
+def refused(line: Line, card: RateCard | None, reason: str) -> Finding:
+    """A line refused before it is priced, with the reason as its one line of evidence. Given."""
+    return Finding(
+        line=line,
+        status="refused",
+        billed=line.amount,
+        agreed=None,
+        difference=None,
+        card=card.version if card else None,
+        evidence=[reason],
+    )
+
+
 def audit(
     joined: Joined, cards: dict[str, RateCard], events: list[Event], watermark: datetime, history: list[Paid]
 ) -> list[Finding]:
@@ -211,11 +224,14 @@ def audit(
       gets one more line of evidence: "<carrier> billed <charge> on <invoice_no> before, and it was paid: paying it
       before does not make it agreed", one per invoice in the order of `history`. What was paid before never changes
       what is agreed.
-    - A matched line billed in another currency than its card's is "refused" before it is priced, as step 7.2
-      refuses one: no agreed price, the card's version, and one line of evidence, "billed in <currency>, which
-      <carrier>'s contract does not allow". Nothing is converted to make it fit.
-    - An unmatched line is "unmatched", with no card, no agreed price and one line of evidence: "no shipment matches
-      <consignment_ref>".
+    - A line, matched or not, billed in another currency than its carrier's card is `refused` before it is priced or
+      matched, as step 7.2 refuses one: "billed in <currency>, which <carrier>'s contract does not allow". Nothing is
+      converted to make it fit.
+    - A matched line that `agreed_price` cannot price (a delivery or fuel surcharge with a quantity other than 1, a
+      delivery before the card's first fuel surcharge, a weight no tier prices) is `refused` with the error's own
+      message, so one odd row never stops the month's audit.
+    - Any other unmatched line is "unmatched", with no card, no agreed price and one line of evidence: "no shipment
+      matches <consignment_ref>".
     """
     raise NotImplementedError("Not implemented: audit")
 

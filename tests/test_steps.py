@@ -418,3 +418,22 @@ def test_every_dbt_project_runs_offline_with_its_profile_in_the_step(step):
         assert not {"host", "port", "user", "password"} & set(settings), settings
         main = (folder / "main.py").read_text(encoding="utf-8")
         assert '"--profiles-dir", str(HERE)' in main and '"DO_NOT_TRACK": "1"' in main
+
+
+def test_step_8_7_gives_step_7_3s_redaction_byte_for_byte():
+    # The capstone's dispute redacts with step 7.3's own pattern and functions, so a fix there is made here too.
+    def parts(step):
+        source = (EXERCISES / step / "solution" / "main.py").read_text(encoding="utf-8")
+        found = {}
+        for node in ast.parse(source).body:
+            if isinstance(node, ast.FunctionDef):
+                name = node.name
+            elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+                name = node.targets[0].id
+            else:
+                continue
+            if name in {"PHONE", "PHONE_PLACEHOLDER", "pseudonym", "redact"}:
+                found[name] = ast.get_source_segment(source, node)
+        return found
+
+    assert len(parts("74")) == 4 and parts("86") == parts("74")

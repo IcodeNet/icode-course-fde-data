@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "title": "A dispute for a person to approve",
-  "description": "Send a model only what it needs to draft a carrier's dispute: the overcharged lines and their evidence, with every driver's name replaced by step 7.3's keyed pseudonym and every phone number removed; check the draft names nobody and gives every line and the total; and send it only after a named person approves exactly that text. The model is played by recorded replies.",
+  "description": "Send a model only what it needs to draft a carrier's dispute: the overcharged lines and their evidence, with every driver's name replaced by step 7.3's keyed pseudonym and every UK mobile number removed; check the draft names nobody and gives every line and the total; and send it only after a named person approves exactly that text. The model is played by recorded replies.",
   "runtime": "python",
   "entry": "main.py",
   "task": "Implement model_input, draft_problems and send in main.py, then run the tests."

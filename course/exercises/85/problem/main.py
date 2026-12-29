@@ -8,12 +8,13 @@ month. Everything is invented. Run it with `python main.py`.
 """
 
 import json
+from collections import Counter
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from common import Currency, Load, Money
+from common import Currency, Load, Money, Quarantined
 from pricing import Finding, Status
 from pydantic import BaseModel, ConfigDict
 
@@ -107,6 +108,11 @@ class FinanceReport(BaseModel):
     lines: list[ReportLine]
     # The gate's record of every load that did not pass: none of its lines is reported.
     held: list[Admission]
+    # Every row the contract set aside in the loads that passed, with its reason: never priced, and never in a
+    # section's control total, which counts the accepted lines only. Listed so that finance sees every row billed.
+    quarantined: list[Quarantined]
+    # Every warning of the loads that passed, as "<file>: <reason>", in the order of the loads.
+    warnings: list[str]
 
 
 def load_checks(path: Path = HERE / "checks.json") -> list[Check]:
@@ -169,8 +175,16 @@ def report(findings: list[Finding], loads: list[Load], admissions: list[Admissio
     - `lines` holds every reported finding, in the order of `findings`, with its lineage, "<file> row <row>,
       <contract>, card <card>", or "no card" in place of "card <card>".
 
-    A finding in a section that `control_totals` does not have raises ValueError: "<invoice_no> line <line_no> is not
-    in any load that passed the gate".
+    - `quarantined` lists every quarantined row of the loads that passed, and `warnings` their warnings, as "<file>:
+      <reason>", both in the order of `loads`.
+
+    Before anything is added up, every line is checked to be there exactly once, by its identity, its file and row,
+    because a control total catches amounts and not lines: a line left out and another of the same amount counted
+    twice would tie. Each raises ValueError, in this order: a finding whose file is in no load, "<file> row <row> is
+    in no load"; a reported finding that is not an accepted line of its load, "<file> row <row> is not an accepted
+    line"; one identity with two findings or more, "<file> row <row> has more than one finding"; an accepted line of
+    a load that passed with no finding, "<file> row <row> has no finding". The first of each, in the order of the
+    findings, then of the loads.
     """
     raise NotImplementedError("Not implemented: report")
 
@@ -198,6 +212,10 @@ if __name__ == "__main__":
     for admission in admissions:
         print(f"{admission.file}: {'passed' if admission.passed else 'held'} {admission.reasons or ''}")
     result = report(november(datetime.fromisoformat("2026-11-24T09:00:00+00:00")), loads, admissions)
+    for row in result.quarantined:
+        print(f"Quarantined, never priced: {row.file} row {row.row}, {row.column} {row.value!r}: {row.rule}")
+    for warning in result.warnings:
+        print(f"Warning: {warning}")
     for section in result.sections:
         print(
             f"{section.carrier}, {section.month}, {section.currency}: control {section.control}, "

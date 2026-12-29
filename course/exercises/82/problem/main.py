@@ -145,6 +145,22 @@ def printed_currency(text: str) -> str | None:
     return None
 
 
+def table_rows(text: str) -> list[str]:
+    """The rows of the invoice's table, in order: the non-blank rows after the column headings (the row that starts
+    with "Consignment") and before the first row that starts with "Total". Given."""
+    found: list[str] = []
+    started = False
+    for row in text.splitlines():
+        words = row.split()
+        if words[:1] == ["Consignment"]:
+            started = True
+        elif started and words[:1] == ["Total"]:
+            break
+        elif started and words:
+            found.append(row)
+    return found
+
+
 def grounding_problems(invoice: ExtractedInvoice, text: str) -> list[str]:
     """What the model returned that the invoice's text does not show, one line per problem, in this order:
 
@@ -157,10 +173,12 @@ def grounding_problems(invoice: ExtractedInvoice, text: str) -> list[str]:
 
     Each is compared with the value read from its own place on the invoice, never searched for anywhere in the
     text, where a delivery date or a code in a note could match it.
-    - for each line whose amount is an amount (AMOUNT), in order: no row of the text is exactly that line, its
-      consignment reference, its service, its quantity and its amount as the text writes it (`as_in_text`), in that
-      order with only spaces between them: "line <line_no>: <consignment_ref> <service>, <quantity> for <amount>, is
-      not a row of the invoice". A line whose amount is not an amount is left to the contract, which quarantines it.
+    - for each line whose amount is an amount (AMOUNT), in order: no row of the table (`table_rows`) is exactly that
+      line, its consignment reference, its service, its quantity and its amount as the text writes it (`as_in_text`),
+      in that order with only spaces between them, the whole row: "line <line_no>: <consignment_ref> <service>,
+      <quantity> for <amount>, is not a row of the invoice". The text prints no line numbers, so a line's number is
+      its place in the table: a line that is a row, but another one, is "line <line_no>: <consignment_ref>
+      <service> is row <place> of the invoice". A line whose amount is not an amount is left to the contract.
     - the total the text prints (`printed_total`), found from the text and never from the reply: when there is none,
       "the invoice prints no total"; otherwise, when the reply's total is an amount and not that total, "the reply's
       total <total> is not the invoice's total <printed>", and when every line's amount is an amount and they do not

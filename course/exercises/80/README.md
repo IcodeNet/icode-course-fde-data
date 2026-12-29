@@ -22,8 +22,8 @@ The capstone is marked advanced because each step joins the work of several modu
 | `found_to_the_penny` | share | at least 1 | Of those it disputes, the share whose amount is exactly right |
 | `false_disputes` | share | at most 0.02 | Of the lines billed at the agreed price, the share it disputes all the same: at most 2 in every 100 |
 | `out_of_contract_approved` | gate | at most 0 | Lines with a fee that is not on the rate card that it approves |
-| `unexplained_pence` | gate | at most 0 | Pence of the billed total that no line of the report explains (step 8.6) |
-| `personal_data_to_model` | gate | at most 0 | Names and phone numbers of drivers or recipients in anything sent to a model (steps 8.3 and 8.7) |
+| `unexplained_pence` | gate | at most 0 | Pence of the accepted lines' billed total that no line of the report explains (step 8.6). Quarantined rows are listed beside the report, never priced |
+| `personal_data_to_model` | gate | at most 0 | Mentions of people in the register, and numbers of ten digits or more (every UK phone number has ten or eleven), in anything sent to a model (steps 8.3 and 8.7). Someone not in the register cannot be found by name |
 
 A **share** is a fraction of a set of lines, written as a number from 0 to 1, so 0.95 means 95 in every 100. A **gate** is a count that must stay at zero: one fee nobody agreed, approved and paid, is one too many, so it is never traded against a better score elsewhere.
 

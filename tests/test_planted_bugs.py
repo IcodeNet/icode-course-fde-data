@@ -2215,14 +2215,8 @@ PLANTED = [
     (
         "87",
         "names sent to a model are not counted",
-        "            personal += mentions(text, [person.name for person in people]) + len(PHONE.findall(text))\n",
-        "            personal += len(PHONE.findall(text))\n",
-    ),
-    (
-        "87",
-        "phone numbers sent to a model are not counted",
-        "            personal += mentions(text, [person.name for person in people]) + len(PHONE.findall(text))\n",
-        "            personal += mentions(text, [person.name for person in people])\n",
+        "            personal += mentions(text, [person.name for person in people]) + len(LONG_NUMBER.findall(text))\n",
+        "            personal += len(LONG_NUMBER.findall(text))\n",
     ),
     (
         "87",
@@ -2233,8 +2227,8 @@ PLANTED = [
     (
         "87",
         "the note leaves out the cases the auditor got wrong",
-        '            lines.append(\n                f"{record.case}: expected',
-        '            lines.append(\n                "" and f"{record.case}: expected',
+        "    for record in wrong:\n",
+        "    for record in []:\n",
     ),
     (
         "81",
@@ -2251,9 +2245,10 @@ PLANTED = [
     (
         "82",
         "a line is grounded by its reference and amount only, so a swapped service or quantity loads",
-        "        if not any(exact.fullmatch(row) for row in rows):\n",
+        "        places = [place for place, row in enumerate(rows, start=1) if exact.fullmatch(row)]\n",
         "        written = as_in_text(line.amount)\n"
-        "        if not any(line.consignment_ref in row and written in row.split() for row in rows):\n",
+        "        places = [p for p, row in enumerate(rows, start=1)"
+        " if line.consignment_ref in row and written in row.split()]\n",
     ),
     (
         "82",
@@ -2325,14 +2320,110 @@ PLANTED = [
     (
         "84",
         "a line in another currency than its card is priced, and the whole audit stops",
-        "        if line.amount.currency != card.currency:\n            findings.append(",
-        "        if False:\n            findings.append(",
+        "        if line.amount.currency != card.currency:\n            reason",
+        "        if False:\n            reason",
     ),
     (
         "85",
         "the refused group is left out of the report",
         '"waiting for evidence", "refused")',
         '"waiting for evidence")',
+    ),
+    (
+        "82",
+        "a header value is read from anywhere in the text, below the table too",
+        '        if row.lstrip().startswith("ACM-"):\n            return None\n',
+        "",
+    ),
+    (
+        "82",
+        "a reply line that is only part of a longer row counts as that row",
+        "exact.fullmatch(row)",
+        "exact.search(row)",
+    ),
+    (
+        "82",
+        "a line's number is not checked against its place in the table",
+        "        elif line.line_no not in places:\n",
+        "        elif False:\n",
+    ),
+    (
+        "84",
+        "one line the card cannot price stops the whole audit",
+        "        except ValueError as problem:\n",
+        "        except ArithmeticError as problem:\n",
+    ),
+    (
+        "84",
+        "an unmatched line in another currency than its card is called unmatched, not refused",
+        "        if card is not None and line.amount.currency != card.currency:\n",
+        "        if False:\n",
+    ),
+    (
+        "85",
+        "a line counted twice ties when another of the same amount is left out",
+        '            raise ValueError(f"{file} row {row} has more than one finding")\n',
+        "            pass\n",
+    ),
+    (
+        "85",
+        "a line left out is not named",
+        '            raise ValueError(f"{file} row {row} has no finding")\n',
+        "            pass\n",
+    ),
+    (
+        "85",
+        "a finding for a row that is not an accepted line is reported",
+        '            raise ValueError(f"{finding.line.file} row {finding.line.row} is not an accepted line")\n',
+        "            pass\n",
+    ),
+    (
+        "85",
+        "a finding from a file in no load is dropped without a word",
+        '            raise ValueError(f"{finding.line.file} row {finding.line.row} is in no load")\n',
+        "            pass\n",
+    ),
+    (
+        "85",
+        "quarantined rows are left out of the report",
+        "        quarantined=[row for load in loads if load.file in passed for row in load.quarantined],\n",
+        "        quarantined=[],\n",
+    ),
+    (
+        "86",
+        "the invoice number is sent to the model as written",
+        '                "invoice_no": redact(f.line.invoice_no, names, key),\n',
+        '                "invoice_no": f.line.invoice_no,\n',
+    ),
+    (
+        "86",
+        "the total is found as a loose substring",
+        "    if not re.search(rf\"(?<![\\w.,]){re.escape(sent['total'])}(?!\\w)\", text):\n",
+        '    if sent["total"].lstrip("£€") not in text:\n',
+    ),
+    (
+        "87",
+        "a golden case judged wrong that no number counts leaves the auditor ready",
+        '    if wrong and lines[0] == "Ready to hand over":\n        lines = ["Not ready to hand over"]\n',
+        "",
+    ),
+    (
+        "87",
+        "long numbers are found only by step 7.3's pattern",
+        "len(LONG_NUMBER.findall(text))",
+        "len(PHONE.findall(text))",
+    ),
+    (
+        "87",
+        "the system prompt is not scanned",
+        '        texts += strings_in(body.get("system", ""))\n',
+        "",
+    ),
+    (
+        "87",
+        "only Acme Haulage's dispute is drafted and scanned",
+        '    for carrier in sorted({f.line.carrier for f in findings if f.status == "overcharged"}):\n',
+        '    for carrier in ["Acme Haulage"]:\n',
     ),
 ]
 
