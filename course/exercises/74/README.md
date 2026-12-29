@@ -75,10 +75,10 @@ id: limits
 prompt: In your own words, what can redaction by known names miss, and what does the pipeline do about it?
 answer: >-
   It misses anything it was not told about: a nickname such as "Tommy", a misspelt name, one part of a
-  double-barrelled name on its own, such as "Jones" for Ann Smith-Jones, a person the note's fields do not list, and phone numbers that are not UK mobile
-  numbers, such as landlines, or mobile numbers written another way, with full stops. So the pipeline also removes
-  every UK mobile number by its shape, sends the AI step only the
-  fields it needs, and checks the AI step's output for names before a person sends anything.
+  double-barrelled name on its own, such as "Jones" for Ann Smith-Jones, a person the note's fields do not list,
+  and phone numbers that are not UK mobile numbers, such as landlines, or mobile numbers written another way, with
+  full stops. So the pipeline also removes every UK mobile number by its shape, sends the AI step only the fields
+  it needs, and checks the AI step's output for names before a person sends anything.
 explanation: >-
   Redaction is one layer. Minimisation and a check on the output are the others.
 ```

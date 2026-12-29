@@ -420,7 +420,7 @@ def test_every_dbt_project_runs_offline_with_its_profile_in_the_step(step):
         assert '"--profiles-dir", str(HERE)' in main and '"DO_NOT_TRACK": "1"' in main
 
 
-def test_step_8_7_gives_step_7_3s_redaction_byte_for_byte():
+def test_steps_8_2_to_8_8_give_step_7_3s_redaction_byte_for_byte():
     # The capstone (common.py, from step 8.2 on) redacts with step 7.3's own pattern and functions, so a fix
     # there is made here too.
     def parts(step, name="main.py"):
@@ -437,4 +437,6 @@ def test_step_8_7_gives_step_7_3s_redaction_byte_for_byte():
                 found[name] = ast.get_source_segment(source, node)
         return found
 
-    assert len(parts("74")) == 4 and parts("86", "common.py") == parts("74")
+    assert len(parts("74")) == 4
+    for step in ("81", "82", "83", "84", "85", "86", "87"):
+        assert parts(step, "common.py") == parts("74"), step

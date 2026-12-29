@@ -1,7 +1,7 @@
 # Data pipelines for AI
 
 - **Goal:** move a customer's data into AI systems the way production teams do, in Python, so that every number the AI step reads can be trusted and traced to its source.
-- **What we build:** the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), project 6 in iCode's logistics portfolio, for acme-logistics, an invented freight company, and its carriers.
+- **What we build:** the first version of the [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor), the sixth of iCode's logistics portfolio projects (the projects iCode builds for logistics and lists on [icode.net](https://icode.net)), for acme-logistics, an invented freight company, and its carriers.
 - **Why:** shippers and freight forwarders lose part of their freight spend to billing errors (wrong weight tiers, charges billed twice, old fuel surcharges, fees nobody agreed), because nobody can check thousands of invoice lines by hand against rate cards and delivery records. At the end you can show an employer or a customer a working, tested pipeline that finds those errors to the penny, with the evidence for each.
 
 A customer asks for AI on its data, and the data is not ready for it. Each carrier sends its own file layout, one sends a file twice, the same shipment's reference is typed three ways, some amounts are in euros and some weights in tonnes, the events that prove a driver waited arrive days late, and drivers' names sit in free-text notes. A model given that data answers as confidently as when the data is right. This course teaches the work that decides whether the AI is right, and it all happens before any AI step.
@@ -69,7 +69,7 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 8.8 | Gated, and handed over | A golden set with answers worked out by hand, the brief's six numbers measured from the evidence, and a gate on every change, as course 5 teaches | The evidence pack and the handover note | Written |
 | 8.9 | Recap | What Module 8 solved | | Written |
 
-The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module. A module that is coming soon has one row until it is written.
+The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module.
 
 ## Where this course fits
 

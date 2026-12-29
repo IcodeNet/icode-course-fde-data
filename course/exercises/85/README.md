@@ -12,7 +12,7 @@ This step is the second gate of zero in the brief, `unexplained_pence`: pence of
 
 **A load that fails is held, and says so.** `report` reports only the findings of loads that passed the gate. Each load that did not pass is in the report's `held` list with its reasons, so finance sees that Acme Northern Freight's second file is missing and why, instead of a month that looks smaller than it is. A load that has no record from the gate at all is refused: nothing is reported from a load that was never checked. A load is known here by its file's name, so two loads, or two gate records, with the same name are refused before anything is counted: a corrected file that kept its name would otherwise put both versions' lines into the totals and hide the held one.
 
-**The control total comes from the loads, not the findings (step 7.1).** A control total is a number worked out a second way, from a different stage of the pipeline, so that the two can be compared. `control_totals` adds up what the accepted lines of every load that passed the gate bill, per carrier, month and currency, straight from the loads. The report's groups are added up from the findings. If a finding is missing, or one is counted twice, the two disagree, and the difference is the section's `unexplained` amount. Worked out from the findings alone, the control total would always agree with the groups, and could never find anything.
+**The control total comes from the loads, not the findings (step 7.1).** A control total is a number worked out a second way, from a different stage of the pipeline, so that the two can be compared. `control_totals` adds up what the accepted lines of every load that passed the gate bill, per carrier, month and currency, straight from the loads. The report's groups are added up from the findings. If a finding's billed amount is not its line's, the two disagree, and the difference is the section's `unexplained` amount. A line that is missing or counted twice never gets that far: the line check below refuses it with an error first. Worked out from the findings alone, the control total would always agree with the groups, and could never find anything.
 
 **Every line there exactly once, by its identity.** A control total catches amounts, not lines: November's NF-3342 line 1 and NF-3301 line 3 both bill £365.00, so leaving the first out and counting the second twice would still tie. So `report` first checks every line by its identity, its file and row: each accepted line of a load that passed has exactly one finding, every finding is an accepted line, and none comes from a file in no load. A failure names the file and row, and nothing is added up. Step 7.2 makes the same point: a tie says only that the amounts agree.
 
@@ -28,12 +28,13 @@ This step is the second gate of zero in the brief, `unexplained_pence`: pence of
 id: control-from-loads
 prompt: Why does control_totals add up the loads and not the findings?
 options:
-  - So that a finding that is missing or counted twice shows as unexplained pence
+  - So that amounts that disagree between the loads and the findings show as unexplained pence
   - Because the findings have no amounts
-answer: So that a finding that is missing or counted twice shows as unexplained pence
+answer: So that amounts that disagree between the loads and the findings show as unexplained pence
 explanation: >-
   A control total is worth having only if it is worked out another way. From the findings it would always equal the
-  groups, whatever went wrong.
+  groups, whatever went wrong. It catches amounts; the line check, by file and row, catches a line that is missing
+  or counted twice.
 ```
 
 ```question
