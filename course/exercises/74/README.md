@@ -2,7 +2,7 @@
 
 ## Concept
 
-**The goal of this step:** give the AI step what it needs from the delivery notes, and nothing that says who anyone is: each driver as a pseudonym made with a keyed hash, every known name and every phone number removed from the free text, and no field the AI step has no use for.
+**The goal of this step:** give the AI step what it needs from the delivery notes, and nothing that says who anyone is: each driver as a pseudonym made with a keyed hash, every known name and every UK mobile number removed from the free text, and no field the AI step has no use for.
 
 Step 7.2's report is for finance, and holds amounts, not people. The evidence behind a detention charge is different. Drivers type delivery notes on their handsets, and the transport system sends them with the events of [Module 5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/50/README.md): the driver's name and mobile number, the name of whoever signed, and free text such as "Gareth said the bay was full, so driver Aisha Patel waited two hours". Module 8's AI step reads these notes to draft a dispute. It needs to know what happened, and whether two claims involve the same driver. It does not need to know who anyone is.
 
@@ -24,9 +24,9 @@ Every person, note and phone number is invented. The phone numbers are in the ra
 
 **One person, one pseudonym, however the name is typed.** Handsets send "Aisha Patel", "Aisha  Patel" and "AISHA PATEL". `pseudonym` hashes the name with its spaces normalised and its case folded first, so all three are one person, as [step 3.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/32/README.md) normalises keys.
 
-**Redaction before any AI step.** **Redaction** removes personal data from free text. The note's own fields say who it names, so `redact` replaces each known person's full name, and each word of it as a whole word, in any case, with that person's pseudonym in brackets, and every UK mobile number, listed or not, with `[phone]`. `PHONE` knows the usual ways a mobile number is written: `07700 900123`, `07700900123`, `07700-900123`, `(07700) 900123`, `+44 7700 900123` and `+44 (0)7700 900123`, with spaces or hyphens between the groups; a number written some other way, such as with dots, stays, which is one more reason to check the AI step's output too. Replacing each word catches "Gareth said" and "LLOYD signed"; matching whole words keeps "Reedham" as it is, and it still replaces "Reed beds", because over-redacting a note is safer than leaving a name in it. Two people can share a first name: Tom Reed drives and Tom Smith signs. So every full name is matched before any single word, and "Tom Smith signed" becomes Tom Smith's pseudonym; "Tom" on its own goes to the first person listed, the driver. `redact` reads the text once, from left to right, with phone numbers and names in one pattern, so a placeholder it has written, such as `[phone]`, is never read again as a name. [Course 5's step 1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md) teaches redaction with consistent placeholders; this step uses the keyed pseudonym as the placeholder, so the same driver reads the same in every note.
+**Redaction before any AI step.** **Redaction** removes personal data from free text. The note's own fields say who it names, so `redact` replaces each known person's full name, and each word of it as a whole word, in any case, with that person's pseudonym in brackets, and every UK mobile number, listed or not, with `[phone]`. `PHONE` knows the usual ways a mobile number is written: `07700 900123`, `07700900123`, `07700-900123`, `(07700) 900123`, `+44 7700 900123` and `+44 (0)7700 900123`, with spaces or hyphens between the groups, and never inside a longer run of digits such as a reference number; a number written some other way, such as with dots, stays, which is one more reason to check the AI step's output too. Replacing each word catches "Gareth said" and "LLOYD signed"; matching whole words keeps "Reedham" as it is, and it still replaces "Reed beds", because over-redacting a note is safer than leaving a name in it. Two people can share a first name: Tom Reed drives and Tom Smith signs. So every full name is matched before any single word, and "Tom Smith signed" becomes Tom Smith's pseudonym; "Tom" on its own goes to the first person listed, the driver. `redact` reads the text once, from left to right, with phone numbers and names in one pattern, so a placeholder it has written, such as `[phone]`, is never read again as a name. [Course 5's step 1.3](https://github.com/IcodeNet/icode-course-fde-evals/blob/main/course/exercises/14/README.md) teaches redaction with consistent placeholders; this step uses the keyed pseudonym as the placeholder, so the same driver reads the same in every note.
 
-**Redaction removes only what it knows.** A nickname ("Tommy"), a misspelling, or a person the note's fields do not list stays in the text. That is a limit, not a reason to skip redaction: the capstone also checks what the AI step writes, so that a draft that names a driver is caught before a person sends it.
+**Redaction removes only what it knows.** A nickname ("Tommy"), a misspelling, a part of a hyphenated name (`redact` splits names on spaces only, so "Ann" alone stays for Ann-Marie Cole), or a person the note's fields do not list stays in the text. So does a landline number, such as a depot's 0161 number: `PHONE` matches UK mobile numbers only. That is a limit, not a reason to skip redaction: the capstone also checks what the AI step writes, so that a draft that names a driver is caught before a person sends it.
 
 **The law changes; check the source.** The ICO says its guidance on the principles is under review after the Data (Use and Access) Act 2025. Read its pages again when a customer's pipeline goes live; this lesson is not legal advice.
 
@@ -75,7 +75,7 @@ id: limits
 prompt: In your own words, what can redaction by known names miss, and what does the pipeline do about it?
 answer: >-
   It misses anything it was not told about: a nickname such as "Tommy", a misspelt name, or a person the note's
-  fields do not list. So the pipeline also removes every phone number by its shape, sends the AI step only the
+  fields do not list. So the pipeline also removes every UK mobile number by its shape, sends the AI step only the
   fields it needs, and checks the AI step's output for names before a person sends anything.
 explanation: >-
   Redaction is one layer. Minimisation and a check on the output are the others.
@@ -86,7 +86,7 @@ explanation: >-
 `main.py` holds `Note`, `ModelNote`, `load_notes` and `PHONE`, the pattern of a UK mobile number. Write three functions, and read `test_main.py` first:
 
 - `pseudonym(name, key)` makes a person's pseudonym with HMAC-SHA256 under the key.
-- `redact(text, people, key)` replaces every known name and every phone number in free text.
+- `redact(text, people, key)` replaces every known name and every UK mobile number in free text.
 - `for_model(notes, key)` gives the AI step only what it needs from each note.
 
 Press **Run tests**. Red at the start is normal.

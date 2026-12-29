@@ -94,7 +94,16 @@ def test_inv_7002_is_explained_to_the_penny():
 
 def test_a_header_below_its_lines_says_less_without_a_minus_sign():
     control = by_invoice(control_totals(LINES, HEADERS, REMITTANCE))[("INV-7004", "GBP")]
-    assert explain(control) == ["the header is £10.00 less than its lines"]
+    assert explain(control) == [
+        "the header is £10.00 less than its lines",
+        "£330.00 deducted: held: ACM-1O4236 is a near match of ACM-104236, waiting for a person (step 3.4)",
+    ]
+
+
+def test_the_euro_invoice_is_held_whole_and_ties_with_its_reason():
+    control = by_invoice(control_totals(LINES, HEADERS, REMITTANCE))[("INV-7003", "EUR")]
+    assert (control.paid_minor, control.ties) == (0, True)
+    assert explain(control) == ["€697.60 deducted: held: billed in EUR, which the contract does not allow (step 0.2)"]
 
 
 def test_a_control_that_ties_with_nothing_deducted_needs_no_explanation():
@@ -119,6 +128,12 @@ def test_a_header_with_no_lines_is_a_control_of_its_own():
         "no lines in the file for this header",
         "£240.00 of the header is neither paid nor deducted",
     ]
+
+
+def test_a_header_with_no_lines_does_not_tie_even_when_it_is_paid_in_full():
+    [control] = control_totals([], [header("INV-9005", 24000)], [paid("INV-9005", 24000)])
+    assert (control.unexplained_minor, control.ties) == (0, False)
+    assert explain(control) == ["no lines in the file for this header"]
 
 
 def test_lines_with_no_header_are_not_compared_with_zero():

@@ -113,10 +113,12 @@ def erase(schedule: list[Rule], tables: Tables, person: str, key: bytes) -> tupl
     """A person's data erased on request, without changing `tables`: a new set of tables, and every change made, in
     the order of the tables and their rows.
 
-    A row refers to the person when one of its table's personal fields is their name (compared as `pseudonym`
-    compares names), is their pseudonym, or contains their pseudonym (as a redacted note does). Such a row is deleted
-    or anonymised (each personal field set to None), as its table's rule says. Tables with no personal fields, and
-    rows that do not refer to the person, are kept as they are.
+    A row refers to the person when one of its table's personal fields is their whole name (compared as `pseudonym`
+    compares names, so "Reed" is not Tom Reed), is their pseudonym, or contains their pseudonym (as a redacted note
+    does). Such a row is deleted or anonymised (each personal field set to None), as its table's rule says. Tables
+    with no personal fields, and rows that do not refer to the person, are kept as they are. A table with no rule
+    raises ValueError: "no retention rule for <table>", as `expired` does, so no person's data is left in a table
+    nobody wrote a rule for.
     """
     name = " ".join(person.split()).casefold()
     alias = pseudonym(person, key)
@@ -129,13 +131,16 @@ def erase(schedule: list[Rule], tables: Tables, person: str, key: bytes) -> tupl
         return False
 
     rules = {rule.table: rule for rule in schedule}
+    missing = [table for table in tables if table not in rules]
+    if missing:
+        raise ValueError(f"no retention rule for {missing[0]}")
     kept: Tables = {}
     changes = []
     for table, rows in tables.items():
-        rule = rules.get(table)
+        rule = rules[table]
         kept[table] = []
         for row in rows:
-            if rule is None or not refers(row, rule.personal_fields):
+            if not refers(row, rule.personal_fields):
                 kept[table].append(dict(row))
                 continue
             changes.append(Change(table=table, id=row["id"] or "", action=rule.then))

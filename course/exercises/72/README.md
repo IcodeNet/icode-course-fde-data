@@ -2,20 +2,20 @@
 
 ## Concept
 
-**The goal of this step:** give finance one report per carrier, month and currency that puts every invoice line in exactly one group (agreed, overcharged, undercharged, unmatched, or waiting for evidence), explains each line from its lineage, and adds up to step 7.1's control total to the penny.
+**The goal of this step:** give finance one report per carrier, month and currency that puts every invoice line in exactly one group (agreed, overcharged, undercharged, unmatched, waiting for evidence, or refused), explains each line from its lineage, and adds up to step 7.1's control total to the penny.
 
 Step 7.1 says whether the totals agree. It does not say what to do about each line. Finance needs to know which lines to pay, which to dispute and by how much, and which are still waiting for something. Modules 2 to 5 have already found that for each line: [step 2.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/28/README.md) priced it, [step 3.3](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/34/README.md) and [step 3.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/36/README.md) matched it or did not, [step 5.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/58/README.md) backed its detention with events or is still waiting, and [step 6.1](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/60/README.md) gave it its lineage. This step turns those findings into the report.
 
 | File | What it holds |
 |---|---|
-| `checked_lines.csv` | October's 11 lines as Modules 2 to 6 leave them: what was found (`priced`, `unmatched` or `waiting for evidence`), the agreed amount of a priced line, the reason a line was not priced, and its lineage (file, row and the rule's version) |
-| `controls.json` | Step 7.1's control totals: the sum of the lines in the file, per carrier, month and currency |
+| `checked_lines.csv` | October's 11 lines as Modules 2 to 6 leave them: what was found (`priced`, `unmatched`, `waiting for evidence` or `refused`), the agreed amount of a priced line, the reason a line was not priced, and its lineage (file, row and the rule's version) |
+| `controls.json` | Step 7.1's lines added up per carrier, month and currency: step 7.1 keeps a control per invoice, and these are its lines' totals for the whole month, the number the report must reach |
 
 Both are invented.
 
 ## Theory
 
-**Five groups, and every line in exactly one.** A finance team acts differently on each group:
+**Six groups, and every line in exactly one.** A finance team acts differently on each group:
 
 | Group | When | What finance does |
 |---|---|---|
@@ -24,10 +24,11 @@ Both are invented.
 | undercharged | Priced, and billed less than agreed | Expects the carrier to bill the rest; often pays as billed |
 | unmatched | No shipment matches it yet | Holds it until a person matches it |
 | waiting for evidence | Its month is still open, and the events that would back it may still arrive | Holds it until the month closes |
+| refused | It breaks the carrier's contract, so no rate card can price it: INV-7003's two lines are billed in euros, and Acme Haulage's contract allows only pounds ([step 0.2](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/02/README.md); [step 2.5](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/28/README.md) refuses to price them) | Holds it, and asks the carrier to invoice again in pounds |
 
 `group_of` gives each line one group, by one set of rules. A line counted in two groups is paid and disputed at once, or adds its amount to the report twice; a line in no group disappears. The tests check that the lines in the groups are exactly the lines in the file, each once.
 
-**The report ties to the control total.** The sum of what the lines in the five groups billed must equal step 7.1's sum of the lines, for the same carrier, month and currency. This is the report's own control total: if the two differ, a line was lost, counted twice, or put in the wrong report, and finance must not use the report. Two totals that agree are a weaker proof than they look: leave out the £90.00 detention line and count the £45.00 tail lift three times, and the pounds still add up to £3,317.13. A tie only says the billed amounts agree; the tests' check that the lines in the groups are exactly the lines in the file, each once, is what proves every line is there once. October's pound report adds up to £3,317.13 and its euro report to €697.60, as step 7.1 found. A report with no control total from step 7.1 does not tie either: nothing has checked it.
+**The report ties to the control total.** The sum of what the lines in the six groups billed must equal step 7.1's sum of the lines, for the same carrier, month and currency. This is the report's own control total: if the two differ, a line was lost, counted twice, or put in the wrong report, and finance must not use the report. Two totals that agree are a weaker proof than they look: leave out the £90.00 detention line and count the £45.00 tail lift three times, and the pounds still add up to £3,317.13. A tie only says the billed amounts agree; the tests' check that the lines in the groups are exactly the lines in the file, each once, is what proves every line is there once. October's pound report adds up to £3,317.13 and its euro report to €697.60, as step 7.1 found; every euro line is in the refused group, which is why step 7.1's remittance holds the whole €697.60. A report with no control total from step 7.1 does not tie either: nothing has checked it.
 
 **Overcharged and undercharged are separate groups, with their own totals.** The overcharged group's difference is +£100.00, which is the amount finance disputes. If an undercharge of £6.40 were in the same group, the group would say £93.60, and the dispute would ask for the wrong amount. This is step 7.1's rule about netting, applied to groups.
 
@@ -94,7 +95,7 @@ explanation: >-
 
 - `group_of(line)` gives a line its one group.
 - `explain(line)` writes one sentence from the line's lineage, to the penny.
-- `build_report(lines, controls)` builds one report per carrier, month and currency, with all five groups, and checks that it ties to step 7.1's control total.
+- `build_report(lines, controls)` builds one report per carrier, month and currency, with all six groups, and checks that it ties to step 7.1's control total.
 
 Press **Run tests**. Red at the start is normal; the test of the given files passes from the start.
 

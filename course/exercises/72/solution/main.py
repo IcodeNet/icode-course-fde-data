@@ -19,9 +19,16 @@ HERE = Path(__file__).parent
 SYMBOLS = {"GBP": "£", "EUR": "€"}
 # As in step 2.1: an optional minus, digits with commas between thousands or none, and up to two decimal places.
 AMOUNT = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?")
-GroupName = Literal["agreed", "overcharged", "undercharged", "unmatched", "waiting for evidence"]
-# Every report shows these five groups, in this order, even when one is empty.
-GROUPS: tuple[GroupName, ...] = ("agreed", "overcharged", "undercharged", "unmatched", "waiting for evidence")
+GroupName = Literal["agreed", "overcharged", "undercharged", "unmatched", "waiting for evidence", "refused"]
+# Every report shows these six groups, in this order, even when one is empty.
+GROUPS: tuple[GroupName, ...] = (
+    "agreed",
+    "overcharged",
+    "undercharged",
+    "unmatched",
+    "waiting for evidence",
+    "refused",
+)
 # The key a report is kept under: the carrier, the month and the currency.
 Key = tuple[str, str, str]
 
@@ -39,7 +46,8 @@ class CheckedLine(BaseModel):
     currency: str
     # "priced": Modules 2 to 5 found the agreed amount. "unmatched": no shipment matches it yet (Module 3).
     # "waiting for evidence": its month is still open and the events that back it may still arrive (Module 5).
-    finding: Literal["priced", "unmatched", "waiting for evidence"]
+    # "refused": the line breaks the carrier's contract, so no rate card can price it (as step 0.2's euro lines do).
+    finding: Literal["priced", "unmatched", "waiting for evidence", "refused"]
     agreed_minor: int | None
     # Why a line that was not priced was not, in words.
     reason: str
@@ -88,7 +96,7 @@ class Report(BaseModel):
     currency: str
     # Step 7.1's control total; None when step 7.1 has none for this carrier, month and currency.
     control_minor: int | None
-    # The five groups, in the order of GROUPS.
+    # The six groups, in the order of GROUPS.
     groups: list[Group]
     # The sum of the groups' billed amounts.
     billed_minor: int
@@ -137,12 +145,14 @@ def group_of(line: CheckedLine) -> GroupName:
     - A priced line is "agreed" when it billed exactly the agreed amount, "overcharged" when it billed more, and
       "undercharged" when it billed less. A priced line with no agreed amount raises ValueError:
       "<invoice_no> line <line_no> is priced with no agreed amount".
-    - A line that was not priced is "unmatched" or "waiting for evidence", as its finding says.
+    - A line that was not priced is "unmatched", "waiting for evidence" or "refused", as its finding says.
     """
     if line.finding == "unmatched":
         return "unmatched"
     if line.finding == "waiting for evidence":
         return "waiting for evidence"
+    if line.finding == "refused":
+        return "refused"
     if line.agreed_minor is None:
         raise ValueError(f"{line.invoice_no} line {line.line_no} is priced with no agreed amount")
     if line.billed_minor > line.agreed_minor:
@@ -162,7 +172,7 @@ def explain(line: CheckedLine) -> str:
     """
     where = f"row {line.line_row} of {line.line_file}: billed {money(line.billed_minor, line.currency)}"
     group = group_of(line)
-    if group in ("unmatched", "waiting for evidence") or line.agreed_minor is None:
+    if group in ("unmatched", "waiting for evidence", "refused") or line.agreed_minor is None:
         return f"{where}, not priced: {line.reason}"
     if group == "agreed":
         return f"{where}, agreed by rule {line.rule_version}"
@@ -174,7 +184,7 @@ def explain(line: CheckedLine) -> str:
 
 def build_report(lines: list[CheckedLine], controls: list[Control]) -> list[Report]:
     """One report per carrier, month and currency found in `lines` or `controls`, sorted by carrier, month and
-    currency. Every line is in exactly one group, by `group_of`, and every report shows all five groups."""
+    currency. Every line is in exactly one group, by `group_of`, and every report shows all six groups."""
     totals = {(control.carrier, control.month, control.currency): control.lines_minor for control in controls}
     keys = sorted({(line.carrier, line.month, line.currency) for line in lines} | set(totals))
     reports = []

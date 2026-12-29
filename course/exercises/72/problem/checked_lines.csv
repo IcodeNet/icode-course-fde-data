@@ -5,8 +5,8 @@ Acme Haulage,2026-10,INV-7001,3,delivery,388.00,GBP,priced,388.00,,acme-haulage-
 Acme Haulage,2026-10,INV-7002,1,delivery,"1,204.50",GBP,priced,"1,104.50",,acme-haulage-2026-10.csv,4,2026-10
 Acme Haulage,2026-10,INV-7002,2,detention,90.00,GBP,priced,90.00,,acme-haulage-2026-10.csv,5,2026-10
 Acme Haulage,2026-10,INV-7002,3,delivery,295.00,GBP,priced,295.00,,acme-haulage-2026-10.csv,6,2026-10
-Acme Haulage,2026-10,INV-7003,1,delivery,640.00,EUR,priced,640.00,,acme-haulage-2026-10.csv,7,2026-10
-Acme Haulage,2026-10,INV-7003,2,fuel surcharge,57.60,EUR,priced,57.60,,acme-haulage-2026-10.csv,8,2026-10
+Acme Haulage,2026-10,INV-7003,1,delivery,640.00,EUR,refused,,"billed in EUR, which Acme Haulage's contract does not allow (step 0.2)",acme-haulage-2026-10.csv,7,
+Acme Haulage,2026-10,INV-7003,2,fuel surcharge,57.60,EUR,refused,,"billed in EUR, which Acme Haulage's contract does not allow (step 0.2)",acme-haulage-2026-10.csv,8,
 Acme Haulage,2026-10,INV-7003,3,delivery,515.00,GBP,unmatched,,ACM-104299 matches no shipment (step 3.3),acme-haulage-2026-10.csv,9,
 Acme Haulage,2026-10,INV-7004,1,delivery,330.00,GBP,unmatched,,"ACM-1O4236 is a near match of ACM-104236, waiting for a person (step 3.4)",acme-haulage-2026-10.csv,10,
 Acme Haulage,2026-10,INV-7004,2,tail lift,45.00,GBP,priced,45.00,,acme-haulage-2026-10.csv,11,2026-10

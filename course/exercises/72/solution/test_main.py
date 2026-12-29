@@ -66,13 +66,14 @@ def test_the_control_totals_are_step_7_1s_sums_of_the_lines():
         (checked(9999, 10000), "undercharged"),
         (checked(10000, None, "unmatched"), "unmatched"),
         (checked(10000, None, "waiting for evidence"), "waiting for evidence"),
+        (checked(10000, None, "refused"), "refused"),
     ],
 )
 def test_each_line_has_one_group(line: CheckedLine, group: str):
     assert group_of(line) == group
 
 
-def test_a_priced_line_with_no_agreed_amount_is_refused():
+def test_a_priced_line_with_no_agreed_amount_is_an_error():
     with pytest.raises(ValueError, match="INV-9001 line 1 is priced with no agreed amount"):
         group_of(checked(agreed_minor=None))
 
@@ -126,6 +127,7 @@ def test_octobers_pound_lines_in_their_groups_in_the_files_order():
         "undercharged": [],
         "unmatched": [("INV-7003", 3), ("INV-7004", 1)],
         "waiting for evidence": [],
+        "refused": [],
     }
     assert [(g.billed_minor, g.difference_minor) for g in gbp.groups] == [
         (126763, 0),
@@ -133,7 +135,20 @@ def test_octobers_pound_lines_in_their_groups_in_the_files_order():
         (0, 0),
         (84500, 0),
         (0, 0),
+        (0, 0),
     ]
+
+
+def test_octobers_euro_lines_are_refused_because_the_contract_is_in_pounds():
+    eur = build_report(LINES, CONTROLS)[0]
+    assert {name: lines for name, lines in members(eur).items() if lines} == {
+        "refused": [("INV-7003", 1), ("INV-7003", 2)],
+    }
+    assert eur.groups[-1].lines[0].explanation == (
+        "row 7 of acme-haulage-2026-10.csv: billed €640.00, not priced: billed in EUR, which Acme Haulage's "
+        "contract does not allow (step 0.2)"
+    )
+    assert (eur.groups[-1].billed_minor, eur.ties) == (69760, True)
 
 
 def test_every_line_is_in_exactly_one_group():
@@ -142,7 +157,7 @@ def test_every_line_is_in_exactly_one_group():
     assert sorted(found) == sorted((line.invoice_no, line.line_no) for line in LINES)
 
 
-def test_every_report_shows_all_five_groups_in_order_even_when_empty():
+def test_every_report_shows_all_six_groups_in_order_even_when_empty():
     for report in build_report(LINES, CONTROLS):
         assert tuple(group.name for group in report.groups) == GROUPS
 
@@ -162,7 +177,7 @@ def test_a_report_with_no_control_total_does_not_tie():
 
 def test_a_control_with_no_lines_gets_an_empty_report_that_does_not_tie():
     [report] = build_report([], [control(10000)])
-    assert (report.billed_minor, report.ties, [len(g.lines) for g in report.groups]) == (0, False, [0] * 5)
+    assert (report.billed_minor, report.ties, [len(g.lines) for g in report.groups]) == (0, False, [0] * 6)
 
 
 def test_overcharges_and_undercharges_are_kept_apart_with_their_own_totals():
@@ -178,6 +193,7 @@ def test_overcharges_and_undercharges_are_kept_apart_with_their_own_totals():
         ("undercharged", 9000, -1000),
         ("unmatched", 0, 0),
         ("waiting for evidence", 500, 0),
+        ("refused", 0, 0),
     ]
     assert report.ties is True
 

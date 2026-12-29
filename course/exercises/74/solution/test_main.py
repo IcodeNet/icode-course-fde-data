@@ -121,6 +121,18 @@ def test_a_placeholder_already_written_is_never_changed():
     )
 
 
+@pytest.mark.parametrize("text", ["Ref 077009001234567", "Order 1207700900123", "Account 07700900123999"])
+def test_a_longer_run_of_digits_is_not_a_phone_number(text: str):
+    assert redact(text, [], KEY) == text
+
+
+def test_a_landline_and_part_of_a_hyphenated_name_stay():
+    # Limits the lesson names: PHONE matches UK mobile numbers only, and names are split on spaces only.
+    assert (
+        redact("Ann rang the depot on 0161 496 0000", ["Ann-Marie Cole"], KEY) == "Ann rang the depot on 0161 496 0000"
+    )
+
+
 def test_two_phone_numbers_on_two_lines_stay_two():
     assert redact("07700 900123\n07700 900456", [], KEY) == "[phone]\n[phone]"
 

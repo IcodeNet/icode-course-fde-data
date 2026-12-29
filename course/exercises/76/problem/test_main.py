@@ -75,6 +75,13 @@ def test_events_are_anonymised_and_invoice_lines_deleted_when_their_time_comes()
     assert ("delete", "invoice_lines", "INV-7001/1") not in changes(expired(SCHEDULE, TABLES, date(2032, 10, 9)))
 
 
+def test_rows_due_come_in_the_order_of_the_schedule_then_of_each_table():
+    found = expired(SCHEDULE, TABLES, date(2032, 10, 31))
+    tables = [change.table for change in found]
+    assert list(dict.fromkeys(tables)) == ["invoice_lines", "events", "delivery_notes", "model_inputs"]
+    assert [change.id for change in found if change.table == "events"] == [event["id"] for event in TABLES["events"]]
+
+
 def test_nothing_is_due_before_any_keeping_ends():
     assert expired(SCHEDULE, TABLES, date(2026, 11, 1)) == []
 
@@ -136,6 +143,17 @@ def test_a_name_is_found_however_it_is_written():
     _, found = erase(SCHEDULE, TABLES, "  AISHA   patel ", TEST_KEY)
     assert ("delete", "delivery_notes", "N-002") in changes(found)
     assert ("anonymise", "events", "EV-003") in changes(found)
+
+
+@pytest.mark.parametrize("person", ["Reed", "Tom", "Priya", "Shah"])
+def test_part_of_someone_elses_name_is_not_their_name(person: str):
+    after, found = erase(SCHEDULE, TABLES, person, TEST_KEY)
+    assert (after, found) == (TABLES, [])
+
+
+def test_erasing_from_a_table_with_no_rule_is_refused():
+    with pytest.raises(ValueError, match="no retention rule for parcels"):
+        erase(SCHEDULE, {**TABLES, "parcels": [{"id": "P-1", "driver": "Tom Reed"}]}, "Tom Reed", TEST_KEY)
 
 
 def test_erasing_changes_nothing_in_the_tables_it_was_given():
