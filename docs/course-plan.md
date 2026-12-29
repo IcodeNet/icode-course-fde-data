@@ -278,6 +278,7 @@ Pinned exactly in `pyproject.toml` when the module that uses them is written; ea
 - The ICO's pseudonymisation page does not name HMAC; it advises against hashing without additional data "(eg a salt, pepper or encryption key)". Step 7.3 says so, and calls a keyed hash one way to add that key.
 - Six years for VAT records is GOV.UK's [keeping VAT records](https://www.gov.uk/charge-reclaim-record-vat/keeping-vat-records): "You must keep VAT (Value Added Tax) records for at least 6 years". Every other retention period in step 7.4 is an invented business choice, and the lesson says so.
 - The phone numbers in step 7.3 are in the range Ofcom keeps [for drama](https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama), 07700 900000 to 900999, which is never given to a real line.
+- ico.org.uk and ofcom.org.uk answer the link checker in CI with HTTP 403, so both hosts are in `scripts/link-allowlist.json`, each with the day its links were opened by hand and a date to review it by.
 
 ## To check before the module that needs it is written
 

@@ -54,7 +54,9 @@ explanation: >-
 
 ```question
 id: deduction
-prompt: Finance paid nothing against INV-7003's pound line of £515.00 and deducted all of it, with the reason "held: ACM-104299 matches no shipment". Does that control tie?
+prompt: >-
+  Finance paid nothing against INV-7003's pound line of £515.00 and deducted all of it, with the reason "held:
+  ACM-104299 matches no shipment". Does that control tie?
 options:
   - No, because nothing was paid
   - Yes, because the header equals what was paid plus what was deducted, and the deduction says why
