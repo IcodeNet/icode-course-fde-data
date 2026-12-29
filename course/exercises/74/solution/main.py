@@ -2,10 +2,10 @@
 
 The delivery notes that back a detention claim name drivers and recipients and give their mobile numbers. The AI
 step needs to know what happened at a delivery, and whether two claims involve the same driver; it does not need to
-know who anyone is. This step replaces each person with a pseudonym made with a keyed hash (HMAC), removes names and
-phone numbers from the free text, and gives the AI step only the fields it needs. Every person, phone number and
-note is invented; the numbers are in the range Ofcom keeps for drama, so none of them can be a real phone. Run it
-with `python main.py`.
+know who anyone is. This step replaces each person with a pseudonym made with a keyed hash (HMAC), removes known
+names and UK mobile numbers from the free text, and gives the AI step only the fields it needs. Every person, phone
+number and note is invented; the numbers are in the range Ofcom keeps for drama, so none of them can be a real
+phone. Run it with `python main.py`.
 """
 
 import csv
@@ -20,10 +20,12 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).parent
 # A UK mobile number: 07, (07, +44 7 or +44 (0)7, then nine digits, with spaces or hyphens between the groups, as in
-# 07700 900123, 07700-900123, (07700) 900123 and +44 (0)7700 900123. Spaces and hyphens only, never a line break,
-# and never part of a longer run of digits, such as a reference number.
+# 07700 900123, 07700-900123, (07700) 900123 and +44 (0)7700 900123. Spaces, tabs, hyphens and line breaks, since a
+# quoted note in a CSV file can break a number over two lines, and never part of a longer run of digits, such as a
+# reference number.
 PHONE = re.compile(
-    r"(?<![0-9+])(?:\+44[ \t-]*(?:\(0\)[ \t-]*)?7|\(07|07)[0-9]{3}\)?[ \t-]*[0-9]{3}[ \t-]*[0-9]{3}(?![0-9])"
+    r"(?<![0-9+])(?:\+44[ \t\r\n-]*(?:\(0\)[ \t\r\n-]*)?7|\(07|07)"
+    r"[0-9]{3}\)?[ \t\r\n-]*[0-9]{3}[ \t\r\n-]*[0-9]{3}(?![0-9])"
 )
 PHONE_PLACEHOLDER = "[phone]"
 

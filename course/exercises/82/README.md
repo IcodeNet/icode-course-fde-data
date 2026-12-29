@@ -26,7 +26,9 @@ This is the auditor's one model step: a model reads the text into structured out
 
 **The same contract as a file.** A grounded reply's lines become rows in the auditor's field names and go through step 8.2's `check_rows`, with the carrier's contract version. So a line from text is quarantined for exactly the reasons a line from a file is, with the same rules and the same lineage: file `ET-5512.txt`, its row and `acme-euro-invoices v1`. Skipping that step would let `1.180,00` reach the money code, which refuses it with an error that stops the whole run instead of quarantining one row.
 
-**Personal data.** Acme Euro Transport's invoices name no driver, and the request holds only the invoice's text. Step 8.7 shows what to do when the text a model needs could name a person.
+**Personal data.** Before the text goes to the model, step 7.3's `redact` replaces every name in the register (`people.json`) and every UK mobile number, so a footer that says who to call reaches the model as a pseudonym and "[phone]". The reply is then grounded against that same redacted text.
+
+**Every row once, whatever its amount.** Matching the total is not enough: a reply that leaves out a row of +100,00 and another of −100,00 still adds up. So every row of the table must be in the reply exactly once, by its place, whatever its amount, and the rows are loaded in that order, so each keeps its own row as its lineage. The total is read from the one "Total" row after the table; a "Total packages" line above the table is not it, two totals after the table are refused, and a total that is not an amount, such as `sNaN`, is never read as a number.
 
 **A real model, if you want one.** The recorded replies cost nothing and give the same answer every time. Trying a real model is optional: course 2 shows how to send the same call to a free model on your own computer with Ollama, which `npm run local-model` prepares. This step's code and tests always use the recorded replies.
 

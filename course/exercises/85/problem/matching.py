@@ -152,6 +152,7 @@ def join_lines(lines: list[Line], shipments: pl.DataFrame) -> Joined:
 def november_lines() -> list[Line]:
     """Every line that November's files and Acme Euro Transport's text invoice give, as steps 8.2 and 8.3 read
     them, with the recorded reply that reads the text invoice correctly. Given."""
+    from common import EXAMPLE_KEY, register_names
     from extract import ForAPerson, extract, recorded_client
     from ingest import Landing, land_and_read, load_contracts
 
@@ -159,7 +160,8 @@ def november_lines() -> list[Line]:
     lines = [line for load in land_and_read(Landing(), contracts) for line in load.lines]
     client, _ = recorded_client("extracted")
     text = (HERE / "ET-5512.txt").read_text(encoding="utf-8")
-    euro = extract(client, text, "ET-5512.txt", contracts.of("acme-euro-invoices"))
+    names = register_names(HERE / "people.json")
+    euro = extract(client, text, "ET-5512.txt", contracts.of("acme-euro-invoices"), names, EXAMPLE_KEY)
     if isinstance(euro, ForAPerson):
         raise ValueError(f"ET-5512.txt is for a person: {'; '.join(euro.reasons)}")
     return lines + euro.lines

@@ -97,6 +97,8 @@ def test_a_phone_number_nobody_listed_is_still_removed():
         "07700  900123",
         "+44 (0)7700 900123",
         "+44-7700-900-123",
+        "07700\n900123",
+        "07700\r\n900123",
     ],
 )
 def test_every_way_a_mobile_number_is_written(phone: str):

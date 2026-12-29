@@ -18,11 +18,12 @@ from pathlib import Path
 
 import httpx2
 from brief import Criteria, load_criteria, sign_off
-from common import Currency, Event, Line, Money
-from dispute import EXAMPLE_KEY, Person, draft_dispute, load_people, mentions, model_input
+from common import EXAMPLE_KEY, Currency, Event, Line, Money
+from dispute import Person, draft_dispute, load_people, mentions, model_input
 from dispute import recorded_client as dispute_client
-from extract import ask_for_invoice
+from extract import extract
 from extract import recorded_client as extract_client
+from ingest import load_contracts
 from matching import Joined, Match, Shipment
 from pricing import Paid, RateCard, Status, audit, load_cards, load_history, november
 from pydantic import BaseModel, ConfigDict
@@ -142,7 +143,8 @@ def run_golden(cases: list[Case], cards: dict[str, RateCard], history: list[Paid
 
 
 def strings_in(value: object) -> list[str]:
-    """Every string inside a JSON value, and inside any string that is itself JSON, decoded. Given. It reads the
+    """Every string inside a JSON value, and inside any string that is itself JSON, decoded, and every number as its
+    digits. Given. It reads the
     values of JSON objects, never their keys: nothing the auditor sends puts a name or a number in a key."""
     if isinstance(value, str):
         try:
@@ -154,6 +156,9 @@ def strings_in(value: object) -> list[str]:
         return [text for item in value.values() for text in strings_in(item)]
     if isinstance(value, list):
         return [text for item in value for text in strings_in(item)]
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        # A number sent as a number, such as 441614960000, is read as its digits.
+        return [str(value)]
     return []
 
 
@@ -170,10 +175,10 @@ def request_texts(requests: list[httpx2.Request]) -> list[str]:
     return texts
 
 
-# Ten digits or more, with at most two spaces, tabs, hyphens or brackets between digits, and an optional + before them:
-# every UK phone number, mobile or landline, has ten or eleven digits, however it is written. This check does not use
-# step 7.3's PHONE, so it can see a number that PHONE, and so `redact`, misses.
-LONG_NUMBER = re.compile(r"\+?\(?[0-9](?:[ \t\-()]{0,2}[0-9]){9,}")
+# Ten digits or more, with at most two spaces, tabs, line breaks, hyphens, full stops or brackets between digits,
+# and an optional + before them: every UK phone number, mobile or landline, has ten or eleven digits, however it is
+# written. This check does not use step 7.3's PHONE, so it can see a number that PHONE, and so `redact`, misses.
+LONG_NUMBER = re.compile(r"\+?\(?[0-9](?:[ \t\r\n\-().]{0,2}[0-9]){9,}")
 
 
 def share(part: int, whole: int) -> Decimal | None:
@@ -230,7 +235,9 @@ def evidence() -> tuple[list[Record], dict[str, Decimal | None]]:
     loads, checks = november_loads(), load_checks()
     monthly = report(findings, loads, [admit(load, checks) for load in loads])
     reader, read_requests = extract_client("extracted")
-    ask_for_invoice(reader, (HERE / "ET-5512.txt").read_text(encoding="utf-8"))
+    text = (HERE / "ET-5512.txt").read_text(encoding="utf-8")
+    names = [person.name for person in people]
+    extract(reader, text, "ET-5512.txt", load_contracts().of("acme-euro-invoices"), names, EXAMPLE_KEY)
     requests = list(read_requests)
     for carrier in sorted({f.line.carrier for f in findings if f.status == "overcharged"}):
         drafter, draft_requests = dispute_client(DISPUTE_REPLIES[carrier])

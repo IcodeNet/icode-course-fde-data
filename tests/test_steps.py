@@ -421,9 +421,10 @@ def test_every_dbt_project_runs_offline_with_its_profile_in_the_step(step):
 
 
 def test_step_8_7_gives_step_7_3s_redaction_byte_for_byte():
-    # The capstone's dispute redacts with step 7.3's own pattern and functions, so a fix there is made here too.
-    def parts(step):
-        source = (EXERCISES / step / "solution" / "main.py").read_text(encoding="utf-8")
+    # The capstone (common.py, from step 8.2 on) redacts with step 7.3's own pattern and functions, so a fix
+    # there is made here too.
+    def parts(step, name="main.py"):
+        source = (EXERCISES / step / "solution" / name).read_text(encoding="utf-8")
         found = {}
         for node in ast.parse(source).body:
             if isinstance(node, ast.FunctionDef):
@@ -436,4 +437,4 @@ def test_step_8_7_gives_step_7_3s_redaction_byte_for_byte():
                 found[name] = ast.get_source_segment(source, node)
         return found
 
-    assert len(parts("74")) == 4 and parts("86") == parts("74")
+    assert len(parts("74")) == 4 and parts("86", "common.py") == parts("74")

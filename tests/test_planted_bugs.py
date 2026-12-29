@@ -1734,8 +1734,14 @@ PLANTED = [
     (
         "74",
         "a mobile number written with hyphens is left in the note",
-        "[0-9]{3}\\)?[ \\t-]*[0-9]{3}[ \\t-]*[0-9]{3}(?![0-9])",
+        "[0-9]{3}\\)?[ \\t\\r\\n-]*[0-9]{3}[ \\t\\r\\n-]*[0-9]{3}(?![0-9])",
         "[0-9]{3}\\)?\\s?[0-9]{3}\\s?[0-9]{3}(?![0-9])",
+    ),
+    (
+        "74",
+        "a mobile number broken over two lines is left in the note",
+        "[0-9]{3}\\)?[ \\t\\r\\n-]*[0-9]{3}[ \\t\\r\\n-]*[0-9]{3}(?![0-9])",
+        "[0-9]{3}\\)?[ \\t-]*[0-9]{3}[ \\t-]*[0-9]{3}(?![0-9])",
     ),
     (
         "76",
@@ -2424,6 +2430,62 @@ PLANTED = [
         "only Acme Haulage's dispute is drafted and scanned",
         '    for carrier in sorted({f.line.carrier for f in findings if f.status == "overcharged"}):\n',
         '    for carrier in ["Acme Haulage"]:\n',
+    ),
+    (
+        "82",
+        "two rows whose amounts cancel can both be left out of the reply",
+        "        if count == 0:\n",
+        "        if False:\n",
+    ),
+    (
+        "82",
+        "the first of two totals after the table is taken",
+        "    if len(totals) != 1:\n",
+        "    if not totals:\n",
+    ),
+    (
+        "82",
+        "a printed total that is not an amount, such as sNaN, is read as one",
+        "    if not TEXT_AMOUNT.fullmatch(written):\n        return None\n"
+        '    amount = Decimal(written.replace(".", "").replace(",", "."))\n'
+        "    return amount if amount.is_finite() else None\n",
+        '    return Decimal(written.replace(".", "").replace(",", "."))\n',
+    ),
+    (
+        "82",
+        "the header runs on to the first ACM- row, so a footer date counts when references have no prefix",
+        '        if row.split()[:1] == ["Consignment"]:\n            return None\n',
+        '        if row.lstrip().startswith("ACM-"):\n            return None\n',
+    ),
+    (
+        "82",
+        "the text invoice is sent to the model unredacted",
+        "    text = redact(text, people, key)\n",
+        "",
+    ),
+    (
+        "82",
+        "rows are built in the reply's order, so a row's lineage can be another row's",
+        "        for line in sorted(invoice.lines, key=lambda line: line.line_no)\n",
+        "        for line in invoice.lines\n",
+    ),
+    (
+        "86",
+        "a draft asking for another amount passes because the total is named elsewhere",
+        '    if not any(found == [sent["total"]] for found in amounts):\n',
+        '    if sent["total"] not in text:\n',
+    ),
+    (
+        "87",
+        "a number sent as a JSON number is not read",
+        "        return [str(value)]\n",
+        "        return []\n",
+    ),
+    (
+        "87",
+        "a number broken over two lines or written with full stops is not counted",
+        "[ \\t\\r\\n\\-().]",
+        "[ \\t\\-()]",
     ),
 ]
 
