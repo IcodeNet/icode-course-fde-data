@@ -64,9 +64,9 @@ LEARNER_FUNCTIONS = {
     "86": {"model_input", "draft_problems", "send"},
     "87": {"run_golden", "measure", "handover_note"},
 }
-# Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
-# name the ones still to come.
-NOT_WRITTEN = ("planned", "coming soon")
+# Words a module's title never carries: course.json lists only written modules, and the course plan describes the
+# ones still to come. The same pattern serves the text check; the words are matched whole, so "Unplanned" passes.
+NOT_WRITTEN = re.compile(r"\b(planned|coming\s+soon)\b", re.IGNORECASE)
 
 
 def course():
@@ -91,7 +91,7 @@ def test_each_module_owns_its_block_of_ids_and_ends_with_its_recap():
         assert module["title"].startswith(f"Module {number} · "), module["title"]
         steps = [step for exercise in module["exercises"] for step in exercise["steps"]]
         assert steps, module["title"]
-        assert not any(word in module["title"].lower() for word in NOT_WRITTEN), module["title"]
+        assert not NOT_WRITTEN.search(module["title"]), module["title"]
         assert all(step[0] == str(number) for step in steps), module["title"]
         assert steps == sorted(steps) and steps[-1] == f"{number}9", module["title"]
         assert lab(steps[-1]).get("isRecap") is True
@@ -377,15 +377,6 @@ def test_step_0_1_states_the_goal_with_the_portfolio_repository():
     assert PORTFOLIO in goal
 
 
-def test_no_course_text_calls_anything_planned():
-    paths = [ROOT / "README.md", *(ROOT / "docs").glob("*.md"), *EXERCISES.rglob("*.md")]
-    for path in paths:
-        if not any(part.startswith(".") for part in path.relative_to(ROOT).parts):
-            assert not re.search(r"\bplanned\b", path.read_text(encoding="utf-8"), re.IGNORECASE), path.relative_to(
-                ROOT
-            )
-
-
 @pytest.mark.parametrize("step", HANDS_ON)
 def test_every_given_json_file_says_it_is_invented(step):
     for path in sorted((EXERCISES / step / "problem").glob("*.json")):
@@ -440,3 +431,25 @@ def test_steps_8_2_to_8_8_give_step_7_3s_redaction_byte_for_byte():
     assert len(parts("74")) == 4
     for step in ("81", "82", "83", "84", "85", "86", "87"):
         assert parts(step, "common.py") == parts("74"), step
+
+
+def text_files():
+    for folder in ("course/exercises", "docs", "tests", "README.md", "AGENTS.md"):
+        base = ROOT / folder
+        for path in [base] if base.is_file() else base.rglob("*"):
+            if (
+                path.is_file()
+                and path.suffix in {".py", ".json", ".md", ".ini", ".toml", ".txt"}
+                and "__pycache__" not in path.parts
+            ):
+                yield path
+
+
+def test_no_text_names_a_course_or_module_planned_or_coming_soon():
+    # The wording rule in AGENTS.md: never "planned" or "coming soon"; link the course, module or step instead.
+    # The root AGENTS.md and this file state the rule, so they are the only files that may hold the words.
+    exempt = {ROOT / "AGENTS.md", ROOT / "tests" / "test_steps.py"}
+    for path in text_files():
+        if path in exempt:
+            continue
+        assert not NOT_WRITTEN.search(path.read_text(encoding="utf-8")), path.relative_to(ROOT)
