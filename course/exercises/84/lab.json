@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Every difference, to the penny",
+  "description": "Price every matched line by its carrier's rate card: the chargeable weight and its tier, the fuel surcharge for the delivery date rounded by the card's own rule, detention only for the minutes the delivery events prove and waiting while the month is open, and the agreed fees; a fee that is not on the card is agreed at nothing, whatever was paid before. Every finding carries the steps finance can check.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement agreed_price and audit in main.py, then run the tests."
+}

@@ -1558,6 +1558,278 @@ PLANTED = [
         '        raise LookupError("no load has passed the gate")\n',
         '        return ""\n',
     ),
+    (
+        "80",
+        "a criterion with no owner is accepted",
+        "        if not criterion.owner.strip():\n",
+        "        if not criterion.owner:\n",
+    ),
+    (
+        "80",
+        "a gate above zero is accepted",
+        '        elif kind == "gate" and target != 0:\n',
+        '        elif kind == "gate" and target > 1:\n',
+    ),
+    (
+        "80",
+        "a share to reach of 0 is accepted",
+        'comparison == "at least" and not 0 < target <= 1:',
+        'comparison == "at least" and not 0 <= target <= 1:',
+    ),
+    (
+        "80",
+        "a metric agreed twice is not named",
+        '            problems.append(f"{metric}: agreed more than once")\n            continue\n',
+        "            continue\n",
+    ),
+    (
+        "80",
+        "a missing metric is not named",
+        '    problems.extend(f"{metric}: not agreed" for metric in METRICS if metric not in seen)\n',
+        "",
+    ),
+    (
+        "80",
+        "a number not measured counts as met",
+        '            outcome: Literal["met", "missed", "not measured"] = "not measured"\n',
+        '            outcome: Literal["met", "missed", "not measured"] = "met"\n',
+    ),
+    (
+        "80",
+        "a number exactly at its target is missed",
+        'value >= criterion.target if comparison == "at least" else value <= criterion.target',
+        'value > criterion.target if comparison == "at least" else value < criterion.target',
+    ),
+    (
+        "80",
+        "the sign-off believes numbers that meet unfit criteria",
+        "    if not problems and not unmet:\n",
+        "    if not unmet:\n",
+    ),
+    (
+        "81",
+        "a file is known by its name, so a re-sent copy lands again",
+        "    if sha in landing.blobs:\n        return None\n",
+        "    if any(entry.name == path.name for entry in landing.entries):\n        return None\n",
+    ),
+    (
+        "81",
+        "every version of a file is numbered 1",
+        "    version = 1 + sum(entry.name == path.name for entry in landing.entries)\n",
+        "    version = 1\n",
+    ),
+    (
+        "81",
+        "a carrier's new layout is loaded under the old contract",
+        "    version = max(in_force, key=lambda candidate: candidate.agreed_from)\n",
+        "    version = min(in_force, key=lambda candidate: candidate.agreed_from)\n",
+    ),
+    (
+        "81",
+        "the version is picked by the header, so a new layout is read before it is agreed",
+        "    in_force = [version for version in contract.versions if version.agreed_from <= landed_at]\n",
+        "    in_force = [version for version in contract.versions if set(version.columns) == set(header)]"
+        " or [version for version in contract.versions if version.agreed_from <= landed_at]\n",
+    ),
+    (
+        "81",
+        "a version agreed from the very moment the file lands is not in force yet",
+        "if version.agreed_from <= landed_at]",
+        "if version.agreed_from < landed_at]",
+    ),
+    (
+        "81",
+        "a field of only spaces counts as present",
+        '        if not row.get(field, "").strip():\n',
+        '        if not row.get(field, ""):\n',
+    ),
+    (
+        "81",
+        "a currency is stripped of its spaces before it is checked",
+        '    if row["currency"] not in CURRENCIES:\n',
+        '    if row["currency"].strip() not in CURRENCIES:\n',
+    ),
+    (
+        "81",
+        "a line number of 0 is accepted",
+        "row[field].isdigit() and int(row[field]) >= 1",
+        "row[field].isdigit() and int(row[field]) >= 0",
+    ),
+    (
+        "81",
+        "the key is compared as written, so line 01 is not a copy of line 1",
+        '    key = (row["invoice_no"], str(int(row["line_no"])))\n    if key in accepted:\n',
+        '    key = (row["invoice_no"], row["line_no"])\n    if key in accepted:\n',
+    ),
+    (
+        "81",
+        "the offset is committed before the event is stored",
+        "        if store.add(Event.model_validate_json(record.value)):\n            stored += 1\n"
+        "        consumer.commit(record.offset + 1)\n",
+        "        consumer.commit(record.offset + 1)\n"
+        "        if store.add(Event.model_validate_json(record.value)):\n            stored += 1\n",
+    ),
+    (
+        "81",
+        "the offset of the record itself is committed, so a restart reads it again",
+        "        consumer.commit(record.offset + 1)\n",
+        "        consumer.commit(record.offset)\n",
+    ),
+    (
+        "81",
+        "every event read is counted as new",
+        "        if store.add(Event.model_validate_json(record.value)):\n            stored += 1\n",
+        "        store.add(Event.model_validate_json(record.value))\n        stored += 1\n",
+    ),
+    (
+        "82",
+        "an extracted line is trusted without the contract's checks",
+        '    return check_rows(rows, file, contract.carrier, f"{contract.source} v{version.version}")\n',
+        "    from common import Line, Load, to_money\n\n"
+        "    lines = [\n"
+        "        Line(carrier=contract.carrier, invoice_no=r['invoice_no'], line_no=int(r['line_no']),\n"
+        "             invoice_date=r['invoice_date'], consignment_ref=r['consignment_ref'], charge=r['charge'],\n"
+        "             quantity=int(r['quantity']), amount=to_money(r['amount'], 'EUR'), note='', file=file,\n"
+        '             row=n, contract=f"{contract.source} v{version.version}")\n'
+        "        for n, r in enumerate(rows, start=1) if AMOUNT.fullmatch(r['amount'])\n"
+        "    ]\n"
+        '    return Load(file=file, contract=f"{contract.source} v{version.version}", read=len(rows), lines=lines,'
+        " quarantined=[])\n",
+    ),
+    (
+        "82",
+        "a reply that stopped early is loaded",
+        '    if message.stop_reason != "end_turn":\n',
+        '    if message.stop_reason not in ("end_turn", "max_tokens"):\n',
+    ),
+    (
+        "82",
+        "the lines that look right are loaded when one is not on the invoice",
+        "    problems = grounding_problems(invoice, text)\n    if problems:\n",
+        "    problems = grounding_problems(invoice, text)\n    if problems and len(problems) == len(invoice.lines):\n",
+    ),
+    (
+        "82",
+        "an amount is looked for anywhere on its row, so 8,00 is found in 48,00",
+        "written in row.split()",
+        "written in row",
+    ),
+    (
+        "82",
+        "an amount is looked for anywhere in the text, not on its consignment's row",
+        "line.consignment_ref in row and written in row.split()",
+        "written in row.split()",
+    ),
+    (
+        "82",
+        "the lines are not added up against the total",
+        "        if added != total:\n",
+        "        if False:\n",
+    ),
+    (
+        "82",
+        "the invoice number is not looked for",
+        "    if invoice.invoice_no not in text:\n",
+        "    if False:\n",
+    ),
+    (
+        "82",
+        "the service is not mapped to the auditor's charge",
+        '            "charge": version.charges.get(line.service, line.service.strip().lower()),\n',
+        '            "charge": line.service,\n',
+    ),
+    (
+        "83",
+        "the first update in the file is kept, not the latest",
+        '    newest = keyed.filter(pl.col("moment") == pl.col("moment").max().over("key"))\n',
+        '    newest = keyed.filter(pl.col("moment") == pl.col("moment").first().over("key"))\n',
+    ),
+    (
+        "83",
+        "times are compared as text",
+        '        moment=pl.col("updated_at").str.to_datetime(time_zone="UTC"),\n',
+        '        moment=pl.col("updated_at"),\n',
+    ),
+    (
+        "83",
+        "a tie is settled by the order of the file",
+        "        if group.height > 1:\n",
+        "        if False:\n",
+    ),
+    (
+        "83",
+        "a join that multiplies a detention charge",
+        "    if counts.height:\n",
+        "    if False:\n",
+    ),
+    (
+        "83",
+        "references are compared as written, not normalised",
+        '            "key": [normalise_ref(line.consignment_ref) for line in lines],\n',
+        '            "key": [line.consignment_ref for line in lines],\n',
+    ),
+    (
+        "83",
+        "a line that matches nothing is dropped",
+        "            unmatched.append(line)\n",
+        "            pass\n",
+    ),
+    (
+        "84",
+        "the actual weight is priced, not the chargeable one",
+        "    chargeable = max(shipment.actual_kg, volumetric)\n",
+        "    chargeable = shipment.actual_kg\n",
+    ),
+    (
+        "84",
+        "the fuel surcharge is worked out on what was billed",
+        "        exact = Decimal(delivery.minor) * percent / 100\n",
+        "        exact = Decimal(line.amount.minor) * percent / 100\n",
+    ),
+    (
+        "84",
+        "every card rounds half up",
+        "        agreed = Money(minor=round_minor(exact, card.rounding), currency=currency)\n",
+        '        agreed = Money(minor=round_minor(exact, "half up"), currency=currency)\n',
+    ),
+    (
+        "84",
+        "detention is agreed for every minute billed, not the minutes proved",
+        "        charged = min(beyond, line.quantity * 60)\n",
+        "        charged = line.quantity * 60\n",
+    ),
+    (
+        "84",
+        "free minutes are taken once, not per visit",
+        "        beyond = sum(max(0, wait - free) for wait in waits)\n",
+        "        beyond = max(0, sum(waits) - free)\n",
+    ),
+    (
+        "84",
+        "detention is agreed beyond the hours billed",
+        "        charged = min(beyond, line.quantity * 60)\n",
+        "        charged = beyond\n",
+    ),
+    (
+        "84",
+        "a wait with no departure is disputed while the month is still open",
+        "            if end > watermark:\n",
+        "            if False:\n",
+    ),
+    (
+        "84",
+        "an unagreed fee approved because it matches last month's bill",
+        "        status: Status\n        difference = None\n",
+        "        status: Status\n        difference = None\n"
+        "        if any(paid.carrier == line.carrier and paid.charge == line.charge for paid in history):\n"
+        "            agreed = line.amount\n",
+    ),
+    (
+        "84",
+        "an unmatched line is left out of the findings",
+        "    for line in joined.unmatched:\n",
+        "    for line in []:\n",
+    ),
 ]
 
 

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Invoices that arrive as text",
+  "description": "Read Acme Euro Transport's text invoice with one model step, as structured output played by recorded replies: check that every line the model returns is on the invoice and that the lines add up to its total, hold every line to the same contract as a line from a file, and send a reply that stopped early, does not fit or invents a line to a person.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement ask_for_invoice, grounding_problems and extract in main.py, then run the tests."
+}

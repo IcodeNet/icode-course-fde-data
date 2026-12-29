@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The brief, the contracts and the success criteria",
+  "description": "Write what acme-logistics will sign off as numbers before the auditor is built: every overcharge found, to the penny, few false disputes, and three gates of zero (fees nobody agreed approved, pence left unexplained, personal data sent to a model); check that every criterion has an owner and a target it can be signed against, compare measurements with them, and write the line that decides.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement criteria_problems, verdicts and sign_off in main.py, then run the tests."
+}
