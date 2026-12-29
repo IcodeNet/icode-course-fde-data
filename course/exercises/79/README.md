@@ -23,7 +23,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 ### 7.3 · Personal data in a freight pipeline
 
 - **The problem.** Delivery notes name drivers and recipients and give their phone numbers, and the AI step would read all of it.
-- **Our approach.** A pseudonym for each driver from HMAC-SHA256 under a secret key, kept apart from the data; names and UK mobile numbers replaced in the free text, with the pseudonym as a consistent placeholder; only the fields the AI step needs, so a phone number is never sent at all.
+- **Our approach.** A pseudonym for each driver from HMAC-SHA256 under a secret key, kept apart from the data; names and UK mobile numbers replaced in the free text, with the pseudonym as a consistent placeholder; only the fields the AI step needs, so the driver's phone field is never sent. Landlines and other number formats in the free text are not replaced.
 - **In production?** Yes. The key lives in a secrets store ([Ship it in the customer's environment](https://github.com/IcodeNet/icode-course-fde-ship), course 7, sets one up where the customer runs things), the AI step's output is checked for names as well, and the data protection lead agrees which fields each step may see.
 
 ### 7.4 · Keeping and deleting
