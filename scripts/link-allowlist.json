@@ -1,1 +1,10 @@
-{ "hosts": [], "why": {} }
+{
+  "hosts": [
+    "ico.org.uk",
+    "ofcom.org.uk"
+  ],
+  "why": {
+    "ico.org.uk": "The Information Commissioner's Office site refuses automated requests from the CI runner with HTTP 403, so the checker cannot read it. No person opened these pages: on 29 Dec 2026 an AI agent checked each ico.org.uk link in Module 7 (steps 7.3, 7.4, 7.5 and docs/course-plan.md) with a web search, which returned each URL as a current ICO page on its subject (what personal data is, the guide to the data protection principles and its PDF, pseudonymisation, anonymisation, storage limitation, the right to erasure), and read most of them through a hosted page reader. The current storage-limitation and right-to-erasure addresses could not be read that way; their quotes come from the same guidance at the ICO's older addresses, read the same day. The quotes a person should confirm on the page at the next review are listed in docs/course-plan.md, under 'Facts checked for Module 7'. The ICO is the UK's data protection regulator and the official source for UK GDPR guidance; icode-course-fde-ship allowlists it for the same reason. Review by 29 Jun 2027: open every ico.org.uk link by hand, confirm the quotes, and remove this entry if the site answers the checker again.",
+    "ofcom.org.uk": "Ofcom's site refuses automated requests from the CI runner with HTTP 403. Its one link, the numbers for drama page in step 7.3 (https://www.ofcom.org.uk/phones-and-broadband/phone-numbers/numbers-for-drama), was checked on 29 Dec 2026 by an AI agent with a web search and a hosted page reader, not opened by a person: the page gives the mobile range 07700 900000 to 900999 that the lesson quotes. Ofcom is the UK's communications regulator and the only official source for that range. Review by 29 Jun 2027: open the link by hand, and remove this entry if the site answers the checker again."
+  }
+}

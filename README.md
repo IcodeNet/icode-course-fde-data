@@ -54,7 +54,11 @@ Every lesson connects a concept, the theory with links to official sources, chec
 | 6.3 | Freshness and volume per source | The newest load of each source against its contract: on time, big enough, and an alert for a source that sends nothing | Late, thin and missing alerts for each source's owner | Written |
 | 6.4 | A quality gate before any AI step | A load that fails a stop check is never read; the AI step reads the newest load that passed, by its name and version | The gate's record of every load, and the AI step's input | Written |
 | 6.5 | Recap | What Module 6 solved | | Written |
-| 7 | Reconciliation and personal data | Control totals, the report for finance, personal data kept out of the model, and keeping and deleting | A reconciliation report that ties out, and pseudonymised, redacted data | Coming soon |
+| 7.1 | Control totals | Each invoice's lines, header and remittance compared per carrier, invoice and currency; a missing total is not zero; netting lets an overcharge hide an undercharge, so the month ties out only when every invoice does | Control totals with every difference explained to the penny, in words | Written |
+| 7.2 | The reconciliation report for finance | Every line in exactly one group (agreed, overcharged, undercharged, unmatched, waiting for evidence, refused), explained from its lineage; the groups add up to the control total | One report per carrier, month and currency that ties out | Written |
+| 7.3 | Personal data in a freight pipeline | Which fields are personal data, minimisation, pseudonyms from a keyed hash (HMAC) and not a plain hash, and redaction before any AI step, as the UK regulator (the ICO) explains the UK GDPR | Pseudonymised, redacted delivery notes with only the fields the AI step needs | Written |
+| 7.4 | Keeping and deleting | A written retention schedule in calendar months; delete or anonymise; erasure on request that never changes a total finance has seen | The rows due on any day, and an erasure with a list of every change | Written |
+| 7.5 | Recap | What Module 7 solved | | Written |
 | 8 | Capstone (advanced) | The [freight invoice and rate-card auditor](https://github.com/IcodeNet/icode-logistics-invoice-auditor) | Three carriers, the event stream, one model step, every difference to the penny, gated by course 5 | Coming soon |
 
 The # column is the step number that the workshop shows: the module, a dot, and the step's place in the module. A module that is coming soon has one row until it is written.

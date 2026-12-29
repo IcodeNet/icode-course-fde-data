@@ -1,0 +1,7 @@
+{
+  "_about": "Invented: the control totals of Acme Haulage's October 2026 invoice lines, from step 7.1, one per carrier, month and currency: the sum of the lines in the file, in pence or cents. No real company or amount.",
+  "controls": [
+    {"carrier": "Acme Haulage", "month": "2026-10", "currency": "EUR", "lines_minor": 69760},
+    {"carrier": "Acme Haulage", "month": "2026-10", "currency": "GBP", "lines_minor": 331713}
+  ]
+}

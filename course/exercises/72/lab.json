@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "The reconciliation report for finance",
+  "description": "Build the report finance acts on for Acme Haulage's October lines: every line in exactly one group (agreed, overcharged, undercharged, unmatched, waiting for evidence, or refused), each explained from its lineage to the penny, and every report tied to step 7.1's control total for its carrier, month and currency.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement group_of, explain and build_report in main.py, then run the tests."
+}

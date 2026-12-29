@@ -1,0 +1,51 @@
+{
+  "_about": "Invented: acme-logistics' retention schedule, written down and agreed with its data protection lead. For each table: what it holds, the date its keeping starts from, how many months it is kept, what happens then (delete the row, or anonymise it by emptying its personal fields), which fields are personal data, and why. The six years for invoice lines follow GOV.UK's rule for VAT records; every other period is an invented example of a business's own choice. No real company or policy.",
+  "schedule": [
+    {
+      "table": "invoice_lines",
+      "holds": "Carriers' invoice lines: amounts, currencies and consignments, and no person",
+      "date_field": "invoiced_on",
+      "keep_months": 72,
+      "then": "delete",
+      "personal_fields": [],
+      "why": "VAT records are kept for at least 6 years (GOV.UK)"
+    },
+    {
+      "table": "events",
+      "holds": "Delivery events, with the driver's pseudonym",
+      "date_field": "event_on",
+      "keep_months": 24,
+      "then": "anonymise",
+      "personal_fields": [
+        "driver"
+      ],
+      "why": "The evidence for detention charges, which the carrier contract lets either side dispute for 24 months"
+    },
+    {
+      "table": "delivery_notes",
+      "holds": "Drivers' notes, with drivers' and recipients' names and phone numbers",
+      "date_field": "written_on",
+      "keep_months": 13,
+      "then": "delete",
+      "personal_fields": [
+        "driver",
+        "driver_phone",
+        "recipient",
+        "note"
+      ],
+      "why": "Needed to answer a carrier's query about a delivery, which comes within a year"
+    },
+    {
+      "table": "model_inputs",
+      "holds": "What the AI step was sent: pseudonyms and redacted notes",
+      "date_field": "sent_on",
+      "keep_months": 3,
+      "then": "delete",
+      "personal_fields": [
+        "driver",
+        "note"
+      ],
+      "why": "Kept to check the AI step's drafts for one quarter, then no longer needed"
+    }
+  ]
+}

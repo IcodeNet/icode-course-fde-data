@@ -51,6 +51,10 @@ LEARNER_FUNCTIONS = {
     "62": {"run_check", "run_checks"},
     "64": {"newest", "alerts"},
     "66": {"admit", "ai_input"},
+    "70": {"control_totals", "explain", "ties_out"},
+    "72": {"group_of", "explain", "build_report"},
+    "74": {"pseudonym", "redact", "for_model"},
+    "76": {"keep_until", "expired", "erase"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1
 # name the ones still to come.

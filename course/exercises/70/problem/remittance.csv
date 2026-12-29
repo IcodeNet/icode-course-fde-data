@@ -1,0 +1,8 @@
+carrier,invoice_no,currency,kind,amount,reason
+Acme Haulage,INV-7001,GBP,paid,837.63,
+Acme Haulage,INV-7002,GBP,paid,"1,489.50",
+Acme Haulage,INV-7002,GBP,deducted,100.00,disputed: line 1 billed above the rate card (step 6.1)
+Acme Haulage,INV-7003,EUR,deducted,697.60,"held: billed in EUR, which the contract does not allow (step 0.2)"
+Acme Haulage,INV-7003,GBP,deducted,515.00,held: ACM-104299 matches no shipment (step 3.3)
+Acme Haulage,INV-7004,GBP,paid,35.00,
+Acme Haulage,INV-7004,GBP,deducted,330.00,"held: ACM-1O4236 is a near match of ACM-104236, waiting for a person (step 3.4)"
