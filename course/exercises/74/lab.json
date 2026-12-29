@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Personal data in a freight pipeline",
+  "description": "Keep drivers' and recipients' names and phone numbers in October's delivery notes away from the AI step: a pseudonym for each driver made with a keyed hash (HMAC), every known name and every UK mobile number removed from the free text, and only the fields the AI step needs, following the UK GDPR's data protection principles as the ICO explains them.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement pseudonym, redact and for_model in main.py, then run the tests."
+}

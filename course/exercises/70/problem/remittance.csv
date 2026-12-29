@@ -1,0 +1,7 @@
+carrier,invoice_no,currency,kind,amount,reason
+Acme Haulage,INV-7001,GBP,paid,837.63,
+Acme Haulage,INV-7002,GBP,paid,"1,489.50",
+Acme Haulage,INV-7002,GBP,deducted,100.00,disputed: line 1 billed above the rate card (step 6.1)
+Acme Haulage,INV-7003,EUR,paid,697.60,
+Acme Haulage,INV-7003,GBP,deducted,515.00,held: ACM-104299 matches no shipment (step 3.3)
+Acme Haulage,INV-7004,GBP,paid,365.00,

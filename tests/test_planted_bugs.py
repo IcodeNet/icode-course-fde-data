@@ -1558,6 +1558,206 @@ PLANTED = [
         '        raise LookupError("no load has passed the gate")\n',
         '        return ""\n',
     ),
+    (
+        "70",
+        "the month ties out on the sum of its differences",
+        "    return bool(controls) and all(control.ties for control in controls)\n",
+        "    return sum((c.header_minus_lines or 0) + (c.unexplained_minor or 0) for c in controls) == 0\n",
+    ),
+    (
+        "70",
+        "every line is counted as pounds",
+        "        key = (line.carrier, line.invoice_no, line.currency)\n",
+        '        key = (line.carrier, line.invoice_no, "GBP")\n',
+    ),
+    (
+        "70",
+        "a missing header is compared as zero",
+        "        header_minus_lines = None if lines_minor is None or header_minor is None else header_minor"
+        " - lines_minor\n",
+        "        header_minus_lines = (header_minor or 0) - (lines_minor or 0)\n",
+    ),
+    (
+        "70",
+        "only the invoices in the lines are checked",
+        "        keys.add(key)\n        header_totals[key]",
+        "        header_totals[key]",
+    ),
+    (
+        "70",
+        "a deduction is counted as paid",
+        '        if row.kind == "paid":\n',
+        "        if True:\n",
+    ),
+    (
+        "70",
+        "a header above its lines is called less",
+        "{'more' if gap > 0 else 'less'}",
+        "{'less' if gap > 0 else 'more'}",
+    ),
+    (
+        "70",
+        "a control ties when the header equals the lines, whatever was paid",
+        "ties=header_minus_lines == 0 and unexplained == 0,",
+        "ties=header_minus_lines == 0,",
+    ),
+    (
+        "72",
+        "a line that was not priced is also counted as unmatched",
+        "            groups[group_of(line)].append(entry)\n",
+        "            groups[group_of(line)].append(entry)\n"
+        '            if line.finding != "priced":\n'
+        '                groups["unmatched"].append(entry)\n',
+    ),
+    (
+        "72",
+        "overcharges and undercharges are swapped",
+        "    if line.billed_minor > line.agreed_minor:\n",
+        "    if line.billed_minor < line.agreed_minor:\n",
+    ),
+    (
+        "72",
+        "a report ties whatever its control total",
+        "                ties=control is not None and billed == control,\n",
+        "                ties=True,\n",
+    ),
+    (
+        "72",
+        "a report with no control total ties",
+        "                ties=control is not None and billed == control,\n",
+        "                ties=control is None or billed == control,\n",
+    ),
+    (
+        "72",
+        "an empty group is left out of the report",
+        "            for name, members in groups.items()\n        ]\n",
+        "            for name, members in groups.items()\n            if members\n        ]\n",
+    ),
+    (
+        "72",
+        "a line waiting for evidence is reported as unmatched",
+        '    if line.finding == "waiting for evidence":\n        return "waiting for evidence"\n',
+        '    if line.finding == "waiting for evidence":\n        return "unmatched"\n',
+    ),
+    (
+        "72",
+        "lines of another currency go in the same report",
+        "            if (line.carrier, line.month, line.currency) != key:\n",
+        "            if (line.carrier, line.month) != key[:2]:\n",
+    ),
+    (
+        "72",
+        "the row in the explanation is counted from 0",
+        'f"row {line.line_row} of',
+        'f"row {line.line_row - 1} of',
+    ),
+    (
+        "72",
+        "an undercharge is written with a minus sign",
+        "{money(abs(gap), line.currency)} {side}",
+        "{money(gap, line.currency)} {side}",
+    ),
+    (
+        "74",
+        "an unkeyed hash, which anyone can reverse by hashing known names",
+        'hmac.new(key, normalised.encode("utf-8"), hashlib.sha256).hexdigest()',
+        'hashlib.sha256(normalised.encode("utf-8")).hexdigest()',
+    ),
+    (
+        "74",
+        "a name is left in a note when only one word of it is written",
+        "        for word in words:\n"
+        '            redacted = re.sub(rf"\\b{re.escape(word)}\\b", placeholder, redacted, flags=re.IGNORECASE)\n',
+        "",
+    ),
+    (
+        "74",
+        "names are matched with their case",
+        "placeholder, redacted, flags=re.IGNORECASE)\n    return redacted\n",
+        "placeholder, redacted)\n    return redacted\n",
+    ),
+    (
+        "74",
+        "a name is hashed as written",
+        '    normalised = " ".join(name.split()).casefold()\n',
+        '    normalised = name if name.strip() else ""\n',
+    ),
+    (
+        "74",
+        "the recipient is left in the note",
+        "            note=redact(note.note, [note.driver, note.recipient], key),\n",
+        "            note=redact(note.note, [note.driver], key),\n",
+    ),
+    (
+        "74",
+        "a name is matched inside another word",
+        'redacted = re.sub(rf"\\b{re.escape(word)}\\b",',
+        "redacted = re.sub(re.escape(word),",
+    ),
+    (
+        "74",
+        "phone numbers are left in the note",
+        "    redacted = PHONE.sub(PHONE_PLACEHOLDER, text)\n",
+        "    redacted = text\n",
+    ),
+    (
+        "76",
+        "a month is counted as 30 days",
+        "    month_index = start.month - 1 + months\n",
+        "    from datetime import timedelta\n"
+        "\n"
+        "    return start + timedelta(days=30 * months)\n"
+        "    month_index = start.month - 1 + months\n",
+    ),
+    (
+        "76",
+        "a row is kept on the day its keeping ends",
+        "rule.keep_months) <= today:",
+        "rule.keep_months) < today:",
+    ),
+    (
+        "76",
+        "deletion that changes a reported total: events deleted instead of anonymised",
+        '            if rule.then == "anonymise":\n',
+        "            if False:\n",
+    ),
+    (
+        "76",
+        "a table with no rule is kept for ever",
+        '            raise ValueError(f"no retention rule for {table}")\n',
+        "            continue\n",
+    ),
+    (
+        "76",
+        "a person is found by name only, so a pseudonym in a redacted note is missed",
+        " or alias in value:",
+        ":",
+    ),
+    (
+        "76",
+        "a name is compared as written",
+        'if " ".join(value.split()).casefold() == name or',
+        "if value == person or",
+    ),
+    (
+        "76",
+        "the tables given are changed",
+        "                kept[table].append({**row, **{field: None for field in rule.personal_fields}})\n",
+        "                row.update({field: None for field in rule.personal_fields})\n"
+        "                kept[table].append(row)\n",
+    ),
+    (
+        "76",
+        "every field is searched, not only the personal ones",
+        "not refers(row, rule.personal_fields)",
+        "not refers(row, list(row))",
+    ),
+    (
+        "76",
+        "the last day of a shorter month is not used",
+        "min(start.day, calendar.monthrange(year, month)[1])",
+        "start.day",
+    ),
 ]
 
 

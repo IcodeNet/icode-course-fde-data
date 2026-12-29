@@ -1,0 +1,6 @@
+carrier,invoice_no,currency,total
+Acme Haulage,INV-7001,GBP,837.63
+Acme Haulage,INV-7002,GBP,"1,599.50"
+Acme Haulage,INV-7003,EUR,697.60
+Acme Haulage,INV-7003,GBP,515.00
+Acme Haulage,INV-7004,GBP,365.00

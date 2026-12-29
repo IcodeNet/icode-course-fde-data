@@ -77,4 +77,4 @@ explanation: >-
 - [dbt's test severity](https://docs.getdbt.com/reference/resource-configs/severity), warn or error, as [step 4.4](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/46/README.md) uses it
 - [Polars' `join`](https://docs.polars.io/api/python/stable/reference/dataframe/api/polars.DataFrame.join.html), with its `suffix` for columns that share a name
 
-**Next:** [Module 7, reconciliation and personal data](https://github.com/IcodeNet/icode-course-fde-data/blob/main/docs/course-plan.md#module-7--reconciliation-and-personal-data): control totals, the report for finance, and personal data kept out of the AI step.
+**Next:** Module 7, reconciliation and personal data, starts with [step 7.1, control totals](https://github.com/IcodeNet/icode-course-fde-data/blob/main/course/exercises/70/README.md): the report for finance, and personal data kept out of the AI step, follow.
