@@ -1,0 +1,51 @@
+{
+  "_about": "Invented: the quality checks agreed for Acme Haulage's invoice lines, each with its severity and the person who answers for it. A stop check that fails stops the load; a warn check that fails is reported and the load goes on. No real company or person.",
+  "table": "Acme Haulage invoice lines",
+  "checks": [
+    {
+      "name": "every line has a consignment reference",
+      "kind": "completeness",
+      "columns": [
+        "consignment_ref"
+      ],
+      "max_missing_share": "0.01",
+      "severity": "stop",
+      "owner": "Accounts lead, Acme Haulage"
+    },
+    {
+      "name": "the currency is one the contract agrees",
+      "kind": "validity",
+      "columns": [
+        "currency"
+      ],
+      "allowed": [
+        "GBP",
+        "EUR"
+      ],
+      "severity": "stop",
+      "owner": "Accounts lead, Acme Haulage"
+    },
+    {
+      "name": "one row per carrier, invoice and line",
+      "kind": "uniqueness",
+      "columns": [
+        "carrier",
+        "invoice_no",
+        "line_no"
+      ],
+      "severity": "stop",
+      "owner": "Head of Finance, acme-logistics"
+    },
+    {
+      "name": "no line is over 10,000.00 either way",
+      "kind": "range",
+      "columns": [
+        "amount"
+      ],
+      "min_minor": -1000000,
+      "max_minor": 1000000,
+      "severity": "warn",
+      "owner": "Head of Finance, acme-logistics"
+    }
+  ]
+}

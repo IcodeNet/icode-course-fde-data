@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "A quality gate before any AI step",
+  "description": "Run step 6.2's checks on each of Acme Haulage's loads as it lands, record whether it passed the gate and why, and give the AI step the newest load that passed, named by its version: never simply the newest load, which here is an empty one that stopped.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement admit and ai_input in main.py, then run the tests."
+}

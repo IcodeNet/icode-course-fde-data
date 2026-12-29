@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Freshness and volume per source",
+  "description": "Compare the newest load of each source with what its contract promises: how recently it must have landed and how many rows it must hold. Raise an alert for a source that is late, one that is thin, and one that has sent nothing at all, each for the person who answers for it.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement newest and alerts in main.py, then run the tests."
+}

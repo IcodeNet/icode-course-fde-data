@@ -61,8 +61,13 @@ Every folder ID this course uses, with its learner number. Add a line when a ste
 | `56` | 5.4 | Late events: corrections, not silence |
 | `58` | 5.5 | Detention from events, joined to invoices |
 | `59` | 5.6 | Recap: what we learned (Module 5) |
+| `60` | 6.1 | Lineage on every number |
+| `62` | 6.2 | Quality checks as code |
+| `64` | 6.3 | Freshness and volume per source |
+| `66` | 6.4 | A quality gate before any AI step |
+| `69` | 6.5 | Recap: what we learned (Module 6) |
 
-The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55` and `57` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 6 to 8, which are coming soon; they are reserved here as each module is written.
+The free IDs `03`–`08`, `11`, `13`, `15`, `17`, `18`, `21`, `23`, `25`, `27`, `31`, `33`, `35`, `37`, `38`, `41`, `43`, `45`, `47`, `51`, `53`, `55`, `57`, `61`, `63`, `65`, `67` and `68` leave room for steps added later. [The course plan](course-plan.md) gives the IDs of Modules 7 and 8, which are coming soon; they are reserved here as each module is written.
 
 ## Plan the course
 

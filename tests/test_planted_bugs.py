@@ -1416,6 +1416,148 @@ PLANTED = [
         '        billed = Decimal(line["amount"]) * 60 / terms.per_hour\n',
         '        billed = Decimal(line["amount"]) / terms.per_hour * 60\n',
     ),
+    (
+        "60",
+        "the shipment's lineage is dropped in the join",
+        "        *[pl.col(name) for name in LINEAGE_COLUMNS],\n",
+        "        *[pl.col(name) for name in LINEAGE_COLUMNS[:3]],\n",
+    ),
+    (
+        "60",
+        "the rule version comes from the first rule loaded, not the rule of this run",
+        '        pl.lit(rule.version).alias("rule_version"),\n',
+        '        pl.lit(load_rule().version).alias("rule_version"),\n',
+    ),
+    (
+        "60",
+        "rows are numbered from 0",
+        "        pl.int_range(1, frame.height + 1, dtype=pl.Int64)",
+        "        pl.int_range(0, frame.height, dtype=pl.Int64)",
+    ),
+    (
+        "60",
+        "a line that was not priced is traced to another line of the same invoice",
+        '    found = priced_lines.filter((pl.col("invoice_no") == invoice_no) & (pl.col("line_no") == line_no))\n'
+        "    if found.height == 0:\n",
+        '    found = priced_lines.filter(pl.col("invoice_no") == invoice_no)\n    if found.height == 0:\n',
+    ),
+    (
+        "60",
+        "a line priced twice is traced as if it were once",
+        "    if found.height > 1:\n",
+        "    if False:\n",
+    ),
+    (
+        "62",
+        "completeness looks at the first column only",
+        'any(not row.get(column, "").strip() for column in check.columns)',
+        'not row.get(check.columns[0], "").strip()',
+    ),
+    (
+        "62",
+        "validity strips the spaces around a value, so GBP with a space passes",
+        'row.get(check.columns[0], "") not in check.allowed]',
+        'row.get(check.columns[0], "").strip() not in check.allowed]',
+    ),
+    (
+        "62",
+        "a check passes on an empty load",
+        '        return result(False, [], "no rows: a check on an empty load proves nothing")\n',
+        '        return result(True, [], "passed")\n',
+    ),
+    (
+        "62",
+        "a failed stop check is reported as a warning",
+        '    if any(result.severity == "stop" for result in failed):\n',
+        "    if False:\n",
+    ),
+    (
+        "62",
+        "a share of exactly one in a hundred passes",
+        "        passed = Decimal(len(found)) / len(rows) < check.max_missing_share\n",
+        "        passed = Decimal(len(found)) / len(rows) <= check.max_missing_share\n",
+    ),
+    (
+        "62",
+        "a value of only spaces counts as present",
+        'any(not row.get(column, "").strip() for column in check.columns)',
+        'any(not row.get(column, "") for column in check.columns)',
+    ),
+    (
+        "62",
+        "values are compared without their case",
+        'row.get(check.columns[0], "") not in check.allowed]',
+        'row.get(check.columns[0], "").upper() not in [a.upper() for a in check.allowed]]',
+    ),
+    (
+        "62",
+        "only the second row of a repeated key is listed",
+        "        found = [n for n, key in keys.items() if seen[key] > 1]\n",
+        "        found = [n for n, key in keys.items() if list(keys.values())[: n - 1].count(key)]\n",
+    ),
+    (
+        "62",
+        "a value that is not an amount is let through",
+        "if minor is None or not low <= minor <= high]",
+        "if minor is not None and not low <= minor <= high]",
+    ),
+    (
+        "64",
+        "a source that sends nothing raises no alert",
+        "            found.append(\n"
+        '                Alert(source=source.id, owner=source.owner, kind="missing", '
+        'message=f"{source.id} has sent no load")\n'
+        "            )\n",
+        "",
+    ),
+    (
+        "64",
+        "the newest load is the last one logged",
+        "    return max(own, key=lambda arrival: arrival.landed_at, default=None)\n",
+        "    return own[-1] if own else None\n",
+    ),
+    (
+        "64",
+        "the rows of every load are added together",
+        "        if latest.rows < source.min_rows:\n",
+        "        if sum(a.rows for a in arrivals if a.source == source.id) < source.min_rows:\n",
+    ),
+    (
+        "64",
+        "a load exactly at the limit is called late",
+        "        if hours > source.fresh_within_hours:\n",
+        "        if hours >= source.fresh_within_hours:\n",
+    ),
+    (
+        "64",
+        "another source's loads are counted",
+        "    own = [arrival for arrival in arrivals if arrival.source == source]\n",
+        "    own = list(arrivals)\n",
+    ),
+    (
+        "66",
+        "the AI step reads the newest load instead of the newest passed load",
+        "    passed = [admission for admission in admissions if admission.passed]\n",
+        "    passed = list(admissions)\n",
+    ),
+    (
+        "66",
+        "a load that only warns is stopped",
+        '        passed=report.outcome != "stop",\n',
+        '        passed=report.outcome == "pass",\n',
+    ),
+    (
+        "66",
+        "the newest is found by the order of the records",
+        "    return max(passed, key=lambda admission: admission.landed_at).load\n",
+        "    return passed[-1].load\n",
+    ),
+    (
+        "66",
+        "no passed load is handed over as an empty input",
+        '        raise LookupError("no load has passed the gate")\n',
+        '        return ""\n',
+    ),
 ]
 
 

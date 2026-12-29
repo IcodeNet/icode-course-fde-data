@@ -218,3 +218,36 @@ def test_step_5_5s_detention_lines_and_terms_are_step_0_2s_and_step_2_5s():
         card[field] for field in ("carrier", "version", "currency")
     ]
     assert terms["per_hour"] == card["fees"]["detention per hour"]
+
+
+def test_module_6_reads_step_0_2s_first_october_file_step_0_2s_shipments_and_step_2_5s_card():
+    import json
+
+    invoices = [{field: row[field] for field in LINE} for row in rows("02", "invoices.csv")]
+    first = [
+        {field: row[field] for field in LINE}
+        for row in rows("02", "invoices.csv")
+        if row["source_file"] == "acme-haulage-2026-10.csv"
+    ]
+    assert rows("60", "acme-haulage-2026-10.csv") == first
+    assert first and all(row in invoices for row in first)
+    assert rows("60", "shipments.csv") == rows("02", "shipments.csv")
+    card = (EXERCISES / "28" / "solution" / "rate_card.json").read_text(encoding="utf-8")
+    assert json.loads((EXERCISES / "60" / "solution" / "rate_card.json").read_text(encoding="utf-8")) == json.loads(
+        card
+    )
+    loads = json.loads((EXERCISES / "62" / "solution" / "loads.json").read_text(encoding="utf-8"))["loads"]
+    assert loads[0]["rows"] == rows("60", "acme-haulage-2026-10.csv")
+
+
+def test_step_6_4s_loads_and_checks_are_step_6_2s_with_decembers_second_version():
+    import json
+
+    def read(folder: str, name: str) -> dict[str, object]:
+        return json.loads((EXERCISES / folder / "solution" / name).read_text(encoding="utf-8"))
+
+    assert read("66", "checks.json") == read("62", "checks.json")
+    recorded = {load["load"]: load["rows"] for load in read("62", "loads.json")["loads"]}  # type: ignore[index]
+    landed = {load["load"]: load["rows"] for load in read("66", "loads.json")["loads"]}  # type: ignore[index]
+    assert {name: rows for name, rows in landed.items() if name in recorded} == recorded
+    assert set(landed) - set(recorded) == {"acme-haulage-2026-12 v2"}

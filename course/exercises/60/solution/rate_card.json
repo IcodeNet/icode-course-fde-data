@@ -1,0 +1,28 @@
+{
+  "_about": "Invented: Acme Haulage's rate card for acme-logistics, as both sides agreed it, for the October 2026 deliveries in every step of the course. A tier covers chargeable weights over its lower bound and up to and including its upper bound; the last tier has no upper bound. The fuel surcharge changes on a Monday, and applies to deliveries from that Monday until the next change. No real company or price.",
+  "carrier": "Acme Haulage",
+  "version": "2026-10",
+  "currency": "GBP",
+  "tiers": [
+    {"over_kg": 0, "up_to_kg": 250, "price": "140.00"},
+    {"over_kg": 250, "up_to_kg": 500, "price": "240.00"},
+    {"over_kg": 500, "up_to_kg": 650, "price": "295.00"},
+    {"over_kg": 650, "up_to_kg": 800, "price": "388.00"},
+    {"over_kg": 800, "up_to_kg": 850, "price": "412.50"},
+    {"over_kg": 850, "up_to_kg": 1000, "price": "455.00"},
+    {"over_kg": 1000, "up_to_kg": 2000, "price": "820.00"},
+    {"over_kg": 2000, "up_to_kg": 2500, "price": "1104.50"},
+    {"over_kg": 2500, "up_to_kg": null, "price": "1450.00"}
+  ],
+  "fuel": [
+    {"from_day": "2026-10-05", "percent": "9.0"},
+    {"from_day": "2026-10-12", "percent": "9.5"},
+    {"from_day": "2026-10-26", "percent": "10.0"},
+    {"from_day": "2026-11-02", "percent": "9.5"}
+  ],
+  "fees": {
+    "tail lift": "45.00",
+    "two-person delivery": "35.00",
+    "detention per hour": "60.00"
+  }
+}

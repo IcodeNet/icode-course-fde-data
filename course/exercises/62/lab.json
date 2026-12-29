@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Quality checks as code",
+  "description": "Run four kinds of quality check (completeness, validity, uniqueness and range) on whole loads of Acme Haulage's invoice lines, each with a severity (warn or stop) and the person who answers for it, and decide each load's outcome. The tests run them on recorded loads: a good one, one that warns, one that stops and one that arrived empty.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement run_check and run_checks in main.py, then run the tests."
+}

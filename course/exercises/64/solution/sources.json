@@ -1,0 +1,9 @@
+{
+  "_about": "Invented: what each source's contract promises about when its loads arrive and how big they are, with the person who answers for it. fresh_within_hours: the newest load must have landed no longer ago than this; min_rows: the newest load must hold at least this many rows. No real company or person.",
+  "sources": [
+    {"id": "shipments", "owner": "Head of Operations, acme-logistics", "fresh_within_hours": 26, "min_rows": 5},
+    {"id": "delivery-events", "owner": "Fleet systems lead, acme-logistics", "fresh_within_hours": 6, "min_rows": 1},
+    {"id": "haulage-invoices", "owner": "Accounts lead, Acme Haulage", "fresh_within_hours": 768, "min_rows": 5},
+    {"id": "northern-invoices", "owner": "Accounts lead, Acme Northern Freight", "fresh_within_hours": 768, "min_rows": 3}
+  ]
+}
