@@ -80,7 +80,7 @@ explanation: >-
 
 ## Further reading
 
-- [DuckDB: reading CSV files](https://duckdb.org/docs/2.0/data/csv/overview.html), including `all_varchar` and how empty values are read
+- [DuckDB: reading CSV files](https://duckdb.org/docs/2.0/data/csv/overview), including `all_varchar` and how empty values are read
 - [Apache Parquet](https://parquet.apache.org/), the columnar file format
 - [dbt: how we structure our dbt projects, staging](https://docs.getdbt.com/best-practices/how-we-structure/2-staging), and the [`ref` function](https://docs.getdbt.com/reference/dbt-jinja-functions/ref)
 - [dbt: data tests](https://docs.getdbt.com/reference/resource-properties/data-tests), [severity](https://docs.getdbt.com/reference/resource-configs/severity) and [model contracts](https://docs.getdbt.com/docs/mesh/govern/model-contracts)
