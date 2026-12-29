@@ -20,7 +20,7 @@ from matching import Joined, Match, Shipment, join_lines, latest_shipments, load
 from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
-Status = Literal["agreed", "overcharged", "undercharged", "waiting for evidence", "unmatched"]
+Status = Literal["agreed", "overcharged", "undercharged", "waiting for evidence", "unmatched", "refused"]
 
 
 class Tier(BaseModel):
@@ -211,6 +211,9 @@ def audit(
       gets one more line of evidence: "<carrier> billed <charge> on <invoice_no> before, and it was paid: paying it
       before does not make it agreed", one per invoice in the order of `history`. What was paid before never changes
       what is agreed.
+    - A matched line billed in another currency than its card's is "refused" before it is priced, as step 7.2
+      refuses one: no agreed price, the card's version, and one line of evidence, "billed in <currency>, which
+      <carrier>'s contract does not allow". Nothing is converted to make it fit.
     - An unmatched line is "unmatched", with no card, no agreed price and one line of evidence: "no shipment matches
       <consignment_ref>".
     """

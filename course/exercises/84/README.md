@@ -27,7 +27,9 @@ This step prices every line by its carrier's card, says why in words finance can
 
 **A fee nobody agreed.** A charge that is not on the card was never agreed, so its agreed price is nothing, and the whole amount is an overcharge. `history.json` shows that acme-logistics paid "pallet exchange" to both carriers in October, before the auditor existed. That is evidence a person should see, so `audit` adds it to the finding, and it changes nothing else: paying a charge before does not make it agreed. An auditor that approved a charge because it matched last month's bill would approve every mistake for ever after the first one was paid. The brief makes this a gate of zero: `out_of_contract_approved`.
 
-**A finding finance can check.** Each line gets one finding: its status (agreed, overcharged, undercharged, waiting for evidence, or unmatched), what was billed, what was agreed, the difference, the card that priced it, and the evidence, one step at a time, such as "9.5% of £1,104.50 is 10492.75 pence, rounded half up: £104.93". Step 8.6 builds the report for finance from these, and step 8.7 drafts the disputes.
+**Refused, not converted.** A line billed in another currency than its carrier's card, such as euros on a card in pounds, is refused before it is priced, as step 7.2 refuses one: "billed in EUR, which Acme Haulage's contract does not allow". Converting it to fit would agree a price nobody agreed.
+
+**A finding finance can check.** Each line gets one finding: its status (agreed, overcharged, undercharged, waiting for evidence, unmatched, or refused), what was billed, what was agreed, the difference, the card that priced it, and the evidence, one step at a time, such as "9.5% of £1,104.50 is 10492.75 pence, rounded half up: £104.93". Step 8.6 builds the report for finance from these, and step 8.7 drafts the disputes.
 
 ## Check questions
 
