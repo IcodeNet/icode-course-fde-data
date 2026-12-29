@@ -2338,7 +2338,7 @@ PLANTED = [
     (
         "82",
         "a header value is read from anywhere in the text, below the table too",
-        '        if row.lstrip().startswith("ACM-"):\n            return None\n',
+        '        if row.split()[:1] == ["Consignment"]:\n            return None\n',
         "",
     ),
     (
@@ -2404,7 +2404,7 @@ PLANTED = [
     (
         "86",
         "the total is found as a loose substring",
-        "    if not re.search(rf\"(?<![\\w.,]){re.escape(sent['total'])}(?!\\w)\", text):\n",
+        '    if not any(found == [sent["total"]] for found in amounts):\n',
         '    if sent["total"].lstrip("£€") not in text:\n',
     ),
     (
