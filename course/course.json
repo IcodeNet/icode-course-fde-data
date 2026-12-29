@@ -315,6 +315,47 @@
       ]
     },
     {
+      "id": "module-07-reconciliation-personal-data",
+      "title": "Module 7 · Reconciliation and personal data",
+      "exercises": [
+        {
+          "id": "control-totals",
+          "title": "Control totals",
+          "steps": [
+            "70"
+          ]
+        },
+        {
+          "id": "reconciliation-report",
+          "title": "The reconciliation report for finance",
+          "steps": [
+            "72"
+          ]
+        },
+        {
+          "id": "personal-data",
+          "title": "Personal data in a freight pipeline",
+          "steps": [
+            "74"
+          ]
+        },
+        {
+          "id": "keeping-deleting",
+          "title": "Keeping and deleting",
+          "steps": [
+            "76"
+          ]
+        },
+        {
+          "id": "module-07-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "79"
+          ]
+        }
+      ]
+    },
+    {
       "id": "module-08-capstone",
       "title": "Module 8 · Capstone (advanced): the freight invoice and rate-card auditor",
       "exercises": [

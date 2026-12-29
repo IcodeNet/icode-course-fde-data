@@ -79,7 +79,7 @@ id: share-95
 prompt: A criterion says overcharges_found is at least 95. What is wrong with it?
 options:
   - A share is a fraction from 0 to 1, so 95 can never be reached; 0.95 was meant
-  - Nothing: 95 per cent is a fair bar
+  - Nothing, because 95 per cent is a fair bar
 answer: A share is a fraction from 0 to 1, so 95 can never be reached; 0.95 was meant
 explanation: >-
   The auditor measures shares as fractions. Read as written, the bar is 95 times every overcharge, which no system

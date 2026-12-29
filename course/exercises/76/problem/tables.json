@@ -1,0 +1,224 @@
+{
+  "_about": "Invented: four of acme-logistics' tables for October 2026, small enough to read. The invoice lines are step 6.1's; the events are five of Module 5's, with the driver's pseudonym; the delivery notes are step 7.3's; the model inputs are what step 7.3 gave the AI step. Pseudonyms are made with the course's test key, which is not a secret. No real person, phone number, company or amount.",
+  "tables": {
+    "invoice_lines": [
+      {
+        "id": "INV-7001/1",
+        "invoice_no": "INV-7001",
+        "line_no": "1",
+        "consignment_ref": "ACM-104231",
+        "charge": "delivery",
+        "amount": "412.50",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-10"
+      },
+      {
+        "id": "INV-7001/2",
+        "invoice_no": "INV-7001",
+        "line_no": "2",
+        "consignment_ref": "ACM-104231",
+        "charge": "fuel surcharge",
+        "amount": "37.13",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-10"
+      },
+      {
+        "id": "INV-7001/3",
+        "invoice_no": "INV-7001",
+        "line_no": "3",
+        "consignment_ref": "acm 104232",
+        "charge": "delivery",
+        "amount": "388.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-10"
+      },
+      {
+        "id": "INV-7002/1",
+        "invoice_no": "INV-7002",
+        "line_no": "1",
+        "consignment_ref": "ACM-104233",
+        "charge": "delivery",
+        "amount": "1,204.50",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-17"
+      },
+      {
+        "id": "INV-7002/2",
+        "invoice_no": "INV-7002",
+        "line_no": "2",
+        "consignment_ref": "ACM-104233",
+        "charge": "detention",
+        "amount": "90.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-17"
+      },
+      {
+        "id": "INV-7002/3",
+        "invoice_no": "INV-7002",
+        "line_no": "3",
+        "consignment_ref": "104234",
+        "charge": "delivery",
+        "amount": "295.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-17"
+      },
+      {
+        "id": "INV-7003/1",
+        "invoice_no": "INV-7003",
+        "line_no": "1",
+        "consignment_ref": "ACM-104235",
+        "charge": "delivery",
+        "amount": "640.00",
+        "currency": "EUR",
+        "invoiced_on": "2026-10-31"
+      },
+      {
+        "id": "INV-7003/2",
+        "invoice_no": "INV-7003",
+        "line_no": "2",
+        "consignment_ref": "ACM-104235",
+        "charge": "fuel surcharge",
+        "amount": "57.60",
+        "currency": "EUR",
+        "invoiced_on": "2026-10-31"
+      },
+      {
+        "id": "INV-7003/3",
+        "invoice_no": "INV-7003",
+        "line_no": "3",
+        "consignment_ref": "ACM-104299",
+        "charge": "delivery",
+        "amount": "515.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-31"
+      },
+      {
+        "id": "INV-7004/1",
+        "invoice_no": "INV-7004",
+        "line_no": "1",
+        "consignment_ref": "ACM-1O4236",
+        "charge": "delivery",
+        "amount": "330.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-31"
+      },
+      {
+        "id": "INV-7004/2",
+        "invoice_no": "INV-7004",
+        "line_no": "2",
+        "consignment_ref": "ACM-104236",
+        "charge": "tail lift",
+        "amount": "45.00",
+        "currency": "GBP",
+        "invoiced_on": "2026-10-31"
+      }
+    ],
+    "events": [
+      {
+        "id": "EV-001",
+        "consignment_ref": "ACM-104231",
+        "kind": "arrived",
+        "event_on": "2026-10-06",
+        "driver": "person-633bafd6a7ec"
+      },
+      {
+        "id": "EV-002",
+        "consignment_ref": "ACM-104231",
+        "kind": "signed",
+        "event_on": "2026-10-06",
+        "driver": "person-633bafd6a7ec"
+      },
+      {
+        "id": "EV-003",
+        "consignment_ref": "ACM-104233",
+        "kind": "arrived",
+        "event_on": "2026-10-14",
+        "driver": "person-e856a048945f"
+      },
+      {
+        "id": "EV-004",
+        "consignment_ref": "ACM-104233",
+        "kind": "departed",
+        "event_on": "2026-10-14",
+        "driver": "person-e856a048945f"
+      },
+      {
+        "id": "EV-008",
+        "consignment_ref": "ACM-104236",
+        "kind": "signed",
+        "event_on": "2026-10-30",
+        "driver": "person-633bafd6a7ec"
+      }
+    ],
+    "delivery_notes": [
+      {
+        "id": "N-001",
+        "consignment_ref": "ACM-104231",
+        "driver": "Tom Reed",
+        "driver_phone": "07700 900123",
+        "recipient": "Priya Shah",
+        "note": "Delivered to Priya Shah at goods-in. Tom Reed waited 25 minutes for the forklift.",
+        "written_on": "2026-10-06"
+      },
+      {
+        "id": "N-002",
+        "consignment_ref": "ACM-104233",
+        "driver": "Aisha Patel",
+        "driver_phone": "07700 900456",
+        "recipient": "Gareth Lloyd",
+        "note": "Gareth said the bay was full, so driver Aisha  Patel waited two hours. Call 07700900456 with questions.",
+        "written_on": "2026-10-14"
+      },
+      {
+        "id": "N-003",
+        "consignment_ref": "ACM-104233",
+        "driver": "Aisha Patel",
+        "driver_phone": "07700 900456",
+        "recipient": "Gareth Lloyd",
+        "note": "Second drop on the same visit. LLOYD signed for both pallets.",
+        "written_on": "2026-10-14"
+      },
+      {
+        "id": "N-004",
+        "consignment_ref": "ACM-104236",
+        "driver": "Tom Reed",
+        "driver_phone": "+44 7700 900123",
+        "recipient": "Priya Shah",
+        "note": "Tail lift needed. Ring Priya on +44 7700 900789 before arriving.",
+        "written_on": "2026-10-30"
+      },
+      {
+        "id": "N-005",
+        "consignment_ref": "ACM-104234",
+        "driver": "Tom Reed",
+        "driver_phone": "07700 900123",
+        "recipient": "",
+        "note": "Nobody on site; left at the gate as agreed.",
+        "written_on": "2026-10-20"
+      }
+    ],
+    "model_inputs": [
+      {
+        "id": "M-001",
+        "consignment_ref": "ACM-104231",
+        "driver": "person-633bafd6a7ec",
+        "note": "Delivered to [person-8645082fa92d] at goods-in. [person-633bafd6a7ec] waited 25 minutes for the forklift.",
+        "sent_on": "2026-10-07"
+      },
+      {
+        "id": "M-002",
+        "consignment_ref": "ACM-104233",
+        "driver": "person-e856a048945f",
+        "note": "[person-2d2ea3de070d] said the bay was full, so driver [person-e856a048945f] waited two hours. Call [phone] with questions.",
+        "sent_on": "2026-10-15"
+      },
+      {
+        "id": "M-004",
+        "consignment_ref": "ACM-104236",
+        "driver": "person-633bafd6a7ec",
+        "note": "Tail lift needed. Ring [person-8645082fa92d] on [phone] before arriving.",
+        "sent_on": "2026-10-31"
+      }
+    ]
+  }
+}

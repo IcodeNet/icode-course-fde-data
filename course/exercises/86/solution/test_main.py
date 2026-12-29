@@ -10,16 +10,14 @@ from pricing import november
 
 from main import (
     EXAMPLE_KEY,
-    NO_PHONE,
+    PHONE_PLACEHOLDER,
     Approval,
-    Person,
     draft_dispute,
     draft_problems,
     load_people,
     model_input,
     pseudonym,
     recorded_client,
-    redact,
     send,
 )
 
@@ -38,40 +36,22 @@ def drafted(name):
     return draft_dispute(client, haulage(), PEOPLE), requests
 
 
-def test_a_name_becomes_a_keyed_pseudonym_and_a_phone_number_is_removed():
-    note = "Driver Priya Lakhani waited at the gate; call her on 07700 900218"
-    assert redact(note, PEOPLE, EXAMPLE_KEY) == (
-        f"Driver {pseudonym('Priya Lakhani', EXAMPLE_KEY)} waited at the gate; call her on {NO_PHONE}"
+def test_the_note_is_sent_with_the_driver_as_a_pseudonym_and_no_phone_number():
+    line_5 = haulage()["lines"][2]
+    assert (line_5["invoice_no"], line_5["line_no"]) == ("INV-8102", 5)
+    assert line_5["note"] == (
+        f"Driver [{pseudonym('Priya Lakhani', EXAMPLE_KEY)}] waited at the gate; call her on {PHONE_PLACEHOLDER}"
     )
 
 
-@pytest.mark.parametrize(
-    "note",
-    ["sam okafor kept waiting", "SAM OKAFOR kept waiting", "Sam Okafor (driver) kept waiting"],
-)
-def test_a_name_is_found_whatever_its_case(note):
-    assert "okafor" not in redact(note, PEOPLE, EXAMPLE_KEY).lower()
-
-
-def test_a_name_inside_another_word_is_left_alone():
-    assert redact("Dee Marshall signed", PEOPLE, EXAMPLE_KEY) == "Dee Marshall signed"
-
-
-def test_a_longer_name_is_replaced_before_a_shorter_one_inside_it():
-    people = [Person(name="Sam", role="driver"), Person(name="Sam Okafor", role="driver")]
-    redacted = redact("Sam Okafor waited", people, EXAMPLE_KEY)
-    assert redacted == f"{pseudonym('Sam Okafor', EXAMPLE_KEY)} waited"
-
-
-@pytest.mark.parametrize("number", ["07700 900456", "07700900456", "+44 7700 900456", "+447700900456"])
-def test_every_way_of_writing_a_mobile_number_is_removed(number):
-    assert redact(f"mobile {number}", PEOPLE, EXAMPLE_KEY) == f"mobile {NO_PHONE}"
-
-
 def test_the_pseudonym_is_keyed_so_it_cannot_be_rebuilt_without_the_key():
-    assert pseudonym("Priya Lakhani", EXAMPLE_KEY) == pseudonym("priya lakhani", EXAMPLE_KEY)
     assert pseudonym("Priya Lakhani", EXAMPLE_KEY) != pseudonym("Priya Lakhani", b"another key")
-    assert pseudonym("Priya Lakhani", EXAMPLE_KEY).startswith("person-")
+
+
+def test_a_register_with_another_key_gives_other_pseudonyms_in_the_model_input():
+    other = model_input(FINDINGS, "Acme Haulage", PEOPLE, b"another key")
+    assert other["lines"][2]["note"] != haulage()["lines"][2]["note"]
+    assert "Lakhani" not in other["lines"][2]["note"]
 
 
 def test_the_model_is_sent_only_the_overcharged_lines_and_no_person():
@@ -130,8 +110,9 @@ def test_a_draft_that_leaves_out_a_line_is_stopped():
     ]
 
 
-def test_a_phone_number_and_a_name_in_any_case_are_problems():
-    text = "INV-8102 line 1 £345.50\nCall priya lakhani on 07700 900218. Total £410.26"
+@pytest.mark.parametrize("who", ["priya lakhani", "LAKHANI", "Priya"])
+def test_a_phone_number_and_any_mention_of_a_person_are_problems(who):
+    text = f"INV-8102 line 1 £345.50\nCall {who} on 07700 900218. Total £410.26"
     problems = draft_problems(text, {"lines": [haulage()["lines"][0]], "total": "£410.26"}, PEOPLE)
     assert problems == ["the draft names a person in the register", "the draft holds a phone number"]
 

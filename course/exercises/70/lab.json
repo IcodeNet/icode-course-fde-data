@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Control totals",
+  "description": "Compare Acme Haulage's October invoice lines with each invoice's header total and with what finance paid or deducted, invoice by invoice and currency by currency, explain every difference to the penny in words, and say whether the month ties out without letting an overcharge hide an undercharge.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement control_totals, explain and ties_out in main.py, then run the tests."
+}

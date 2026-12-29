@@ -10,7 +10,6 @@ is invented. Run it with `python main.py`.
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -19,7 +18,7 @@ from pathlib import Path
 import httpx2
 from brief import Criteria, load_criteria, sign_off
 from common import Currency, Event, Line, Money
-from dispute import EXAMPLE_KEY, PHONE, Person, draft_dispute, load_people, model_input
+from dispute import EXAMPLE_KEY, PHONE, Person, draft_dispute, load_people, mentions, model_input
 from dispute import recorded_client as dispute_client
 from extract import ask_for_invoice
 from extract import recorded_client as extract_client
@@ -158,8 +157,8 @@ def measure(
     - out_of_contract_approved: the out-of-contract cases found "agreed", as a count.
     - unexplained_pence: from `report`, the sections' unexplained pence added up as distances from zero, so that one
       section over and another under do not cancel; None without a report.
-    - personal_data_to_model: from `sent`, the texts of every request to a model, the number of register names (any
-      case, whole words) and phone numbers (PHONE) found, added up over the texts; None without them.
+    - personal_data_to_model: from `sent`, the texts of every request to a model, the mentions of anyone in the
+      register (`mentions`) and the phone numbers (PHONE) found, added up over the texts; None without them.
     """
     raise NotImplementedError("Not implemented: measure")
 

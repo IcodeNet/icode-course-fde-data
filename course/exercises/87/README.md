@@ -19,7 +19,7 @@ This step is the evidence pack: a golden set of lines, the six numbers of the br
 - `false_disputes`: of the lines expected agreed, the share found overcharged.
 - `out_of_contract_approved`: the fees nobody agreed that the auditor approved, as a count.
 - `unexplained_pence`: the report's unexplained pence, added as distances from zero, so £45.00 over in one section and £45.00 under in another add up to £90.00, not nothing. Netting them would hide two mistakes behind each other, the mistake step 7.1 warns about.
-- `personal_data_to_model`: every name in the register and every phone number found in what was sent to a model. None is the only right answer.
+- `personal_data_to_model`: every mention of a person in the register, and every phone number, found in what was sent to a model. None is the only right answer.
 
 A number with nothing to measure it from is None, and step 8.1's `verdicts` counts None as not measured, never met.
 
@@ -57,9 +57,9 @@ explanation: >-
 id: right-lines
 prompt: Why does the golden set hold lines with nothing wrong with them?
 options:
-  - To measure false disputes: an auditor that disputes right lines loses the carriers' trust
+  - To measure false disputes, because an auditor that disputes right lines loses the carriers' trust
   - To make the shares easier to reach
-answer: To measure false disputes: an auditor that disputes right lines loses the carriers' trust
+answer: To measure false disputes, because an auditor that disputes right lines loses the carriers' trust
 explanation: >-
   An auditor that disputes every line finds every overcharge. Only right lines show what it costs.
 ```

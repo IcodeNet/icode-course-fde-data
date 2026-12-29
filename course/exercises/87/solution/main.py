@@ -10,7 +10,6 @@ is invented. Run it with `python main.py`.
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -19,7 +18,7 @@ from pathlib import Path
 import httpx2
 from brief import Criteria, load_criteria, sign_off
 from common import Currency, Event, Line, Money
-from dispute import EXAMPLE_KEY, PHONE, Person, draft_dispute, load_people, model_input
+from dispute import EXAMPLE_KEY, PHONE, Person, draft_dispute, load_people, mentions, model_input
 from dispute import recorded_client as dispute_client
 from extract import ask_for_invoice
 from extract import recorded_client as extract_client
@@ -172,8 +171,8 @@ def measure(
     - out_of_contract_approved: the out-of-contract cases found "agreed", as a count.
     - unexplained_pence: from `report`, the sections' unexplained pence added up as distances from zero, so that one
       section over and another under do not cancel; None without a report.
-    - personal_data_to_model: from `sent`, the texts of every request to a model, the number of register names (any
-      case, whole words) and phone numbers (PHONE) found, added up over the texts; None without them.
+    - personal_data_to_model: from `sent`, the texts of every request to a model, the mentions of anyone in the
+      register (`mentions`) and the phone numbers (PHONE) found, added up over the texts; None without them.
     """
     expected_over = [r for r in records if r.expected_status == "overcharged"]
     found = [r for r in expected_over if r.found_status == "overcharged"]
@@ -186,9 +185,7 @@ def measure(
     if sent is not None:
         personal = 0
         for text in sent:
-            for person in people:
-                personal += len(re.findall(rf"\b{re.escape(person.name)}\b", text, re.IGNORECASE))
-            personal += len(PHONE.findall(text))
+            personal += mentions(text, [person.name for person in people]) + len(PHONE.findall(text))
     return {
         "overcharges_found": share(len(found), len(expected_over)),
         "found_to_the_penny": share(len(exact), len(found)),

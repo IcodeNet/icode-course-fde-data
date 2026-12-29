@@ -51,13 +51,17 @@ LEARNER_FUNCTIONS = {
     "62": {"run_check", "run_checks"},
     "64": {"newest", "alerts"},
     "66": {"admit", "ai_input"},
+    "70": {"control_totals", "explain", "ties_out"},
+    "72": {"group_of", "explain", "build_report"},
+    "74": {"pseudonym", "redact", "for_model"},
+    "76": {"keep_until", "expired", "erase"},
     "80": {"criteria_problems", "verdicts", "sign_off"},
     "81": {"land", "contract_for", "row_problem", "consume"},
     "82": {"ask_for_invoice", "grounding_problems", "extract"},
     "83": {"latest_shipments", "join_lines"},
     "84": {"agreed_price", "audit"},
     "85": {"admit", "control_totals", "report"},
-    "86": {"redact", "model_input", "draft_problems", "send"},
+    "86": {"model_input", "draft_problems", "send"},
     "87": {"run_golden", "measure", "handover_note"},
 }
 # Words a module's title never carries: course.json lists only written modules, and the plan, the README and step 0.1

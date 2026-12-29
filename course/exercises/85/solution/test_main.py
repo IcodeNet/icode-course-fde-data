@@ -85,8 +85,8 @@ def test_every_line_is_in_exactly_one_group():
             "agreed",
             "overcharged",
             "undercharged",
-            "waiting for evidence",
             "unmatched",
+            "waiting for evidence",
         ]
         assert sum(g.billed.minor for g in section.groups) == section.control.minor
     haulage = {g.status: (g.lines, str(g.billed), str(g.difference)) for g in result.sections[1].groups}

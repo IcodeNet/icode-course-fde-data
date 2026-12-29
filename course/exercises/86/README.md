@@ -10,9 +10,9 @@ This step drafts the dispute with a model, keeps every person out of what the mo
 
 **Send the model only what it needs (step 7.3).** The UK GDPR's data minimisation principle says that personal data must be "adequate, relevant and limited to what is necessary" for its purpose, as the [Information Commissioner's Office explains](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-protection-principles/a-guide-to-the-data-protection-principles/data-minimisation/). A dispute needs the line, the amounts and the evidence; it does not need who drove the lorry. So `model_input` sends, for each overcharged line of one carrier, only its invoice and line number, consignment, charge, billed, agreed, difference, evidence and note, and nothing else: no file name, no row, no customer.
 
-**A keyed pseudonym, not a plain hash (step 7.3).** The note still matters ("the driver waited at the gate"), so it is sent with each name replaced. `people.json` is the register of people the notes can name, kept by the data protection lead. `redact` replaces each name, in any case and as whole words, with a pseudonym, and each phone number with "[phone number removed]". The pseudonym is an [HMAC](https://docs.python.org/3/library/hmac.html) of the name with a secret key: the same name always gives the same pseudonym, so a person reading many notes can see they are the same driver, but nobody without the key can work back to the name. A plain hash would not do: anyone can hash every name in a list of drivers and match the results. In this step the key is a fixed example for the tests; in production it comes from the customer's secret store, as course 7 sets up. Longer names are replaced first, so "Sam Okafor" is replaced whole before a register entry "Sam" could take half of it.
+**A keyed pseudonym, not a plain hash (step 7.3).** The note still matters ("the driver waited at the gate"), so it is sent with each person replaced. `people.json` is the register of people the notes can name, kept by acme-logistics' data protection lead. Step 7.3's `redact`, given here, replaces each mention of a person, their full name or any one word of it, in any case, with their pseudonym in square brackets, and each phone number with "[phone]". The pseudonym is an [HMAC](https://docs.python.org/3/library/hmac.html) of the name with a secret key: the same name always gives the same pseudonym, so a person reading many notes can see they are about the same driver, but nobody without the key can work back to the name. A plain hash would not do: anyone can hash every name in a list of drivers and match the results. In this step the key is a fixed example for the tests; in production it comes from the customer's secret store, as course 7 sets up.
 
-**Check the draft as well (defence in depth).** The model never sees the driver's name, and the draft can still hold one: a model can repeat a name from somewhere else, or a person edits the draft before it is approved. `recorded.json`'s `names_driver` reply does exactly that. So `draft_problems` checks the draft itself: no name in the register, in any case, and no phone number. Its message never repeats the name, because the message is shown on screen and kept in logs, and the whole point is that the name goes nowhere. It also checks that the draft gives every disputed line with its difference on the same line of text, and asks for the total: `misses_a_line` drops INV-8103 line 2 and asks for £408.32.
+**Check the draft as well (defence in depth).** The model never sees the driver's name, and the draft can still hold one: a model can repeat a name from somewhere else, or a person edits the draft before it is approved. `dispute_replies.json`'s `names_driver` reply does exactly that. So `draft_problems` checks the draft itself: no mention of anyone in the register, found as `redact` finds them, and no phone number. Its message never repeats the name, because the message is shown on screen and kept in logs, and the whole point is that the name goes nowhere. It also checks that the draft gives every disputed line with its difference on the same line of text, and asks for the total: `misses_a_line` drops INV-8103 line 2 and asks for £408.32.
 
 **A person approves exactly this text.** The model drafts; a person decides. `send` refuses a draft with problems, even an approved one; a draft nobody approved; and an approval of another text. An approval holds the SHA-256 hash of the exact text the person read, so a draft changed after it was approved, even by one character, is not the draft they approved. Course 3, [MCP servers and agent skills for customer systems](https://github.com/IcodeNet/icode-course-fde-agents), puts a person's approval in front of every change an agent makes to a customer's system; this is the same rule for one email.
 
@@ -46,9 +46,9 @@ explanation: >-
 id: approval-hash
 prompt: A person approves a draft, then someone fixes a typo in it. What does send do?
 options:
-  - It refuses: the approval is for another text
+  - It refuses, because the approval is for another text
   - It sends it, because the change is small
-answer: It refuses: the approval is for another text
+answer: It refuses, because the approval is for another text
 explanation: >-
   The approval is the hash of the exact text the person read. Any change, however small, needs a new approval.
 ```
@@ -67,9 +67,8 @@ explanation: >-
 
 ## Hands-on
 
-`main.py` holds `Person`, `Draft`, `Approval`, `Sent`, `load_people`, `pseudonym`, `recorded_client` and `draft_dispute`, which makes the one call to the model and uses your `draft_problems`. The earlier steps' code is in its own files beside it. Write four functions, and read `test_main.py` first:
+`main.py` holds `Person`, `Draft`, `Approval`, `Sent`, `load_people`, step 7.3's `pseudonym` and `redact`, `mentions`, which finds every mention of a person as `redact` does, `recorded_client`, and `draft_dispute`, which makes the one call to the model and uses your `draft_problems`. The earlier steps' code is in its own files beside it. Write three functions, and read `test_main.py` first:
 
-- `redact(note, people, key)` replaces every name with its pseudonym and removes every phone number.
 - `model_input(findings, carrier, people, key)` builds what the model is sent for one carrier.
 - `draft_problems(text, sent, people)` lists what stops a draft from being approved.
 - `send(draft, approval, outbox)` sends a draft only with a person's approval of exactly its text.

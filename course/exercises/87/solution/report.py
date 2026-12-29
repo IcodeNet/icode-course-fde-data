@@ -18,8 +18,8 @@ from pricing import Finding, Status
 from pydantic import BaseModel, ConfigDict
 
 HERE = Path(__file__).parent
-# The report's groups, in the order finance reads them.
-STATUSES: tuple[Status, ...] = ("agreed", "overcharged", "undercharged", "waiting for evidence", "unmatched")
+# The report's groups, in the order step 7.2 gives them.
+STATUSES: tuple[Status, ...] = ("agreed", "overcharged", "undercharged", "unmatched", "waiting for evidence")
 Key = tuple[str, str, Currency]
 
 

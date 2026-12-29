@@ -88,8 +88,8 @@ def test_nothing_to_measure_is_not_measured():
 
 
 def test_every_name_and_phone_number_sent_to_a_model_is_counted():
-    sent = ['{"note": "Priya Lakhani, 07700 900218"}', "sam okafor and SAM OKAFOR", "Dee Marshall signed"]
-    assert measure([], None, sent, PEOPLE)["personal_data_to_model"] == 4
+    sent = ['{"note": "Priya Lakhani, 07700 900218"}', "sam okafor and SAM OKAFOR", "Okafor", "Marshall signed"]
+    assert measure([], None, sent, PEOPLE)["personal_data_to_model"] == 5
     assert measure([], None, [], PEOPLE)["personal_data_to_model"] == 0
 
 

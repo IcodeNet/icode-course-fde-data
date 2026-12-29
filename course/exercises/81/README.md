@@ -46,7 +46,7 @@ explanation: >-
 
 ```question
 id: pallet-exchange
-prompt: "Pallet exchange" is not in Acme Northern Freight's list of charges. What happens to the line?
+prompt: The charge "Pallet exchange" is not in Acme Northern Freight's list of charges. What happens to the line?
 options:
   - It is accepted as the charge "pallet exchange", so step 8.5 can find that nobody agreed it
   - It is quarantined, because the charge is not in the contract

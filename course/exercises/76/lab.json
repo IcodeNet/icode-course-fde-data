@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Keeping and deleting",
+  "description": "Work out from acme-logistics' written retention schedule which rows of four tables have been kept as long as allowed, in calendar months, and erase one person's data on request: rows deleted or anonymised as the schedule says, new tables and a list of every change, and every total finance has seen left exactly as it was.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement keep_until, expired and erase in main.py, then run the tests."
+}
