@@ -1910,20 +1910,8 @@ PLANTED = [
     ),
     (
         "82",
-        "an amount is looked for anywhere on its row, so 8,00 is found in 48,00",
-        "written in row.split()",
-        "written in row",
-    ),
-    (
-        "82",
-        "an amount is looked for anywhere in the text, not on its consignment's row",
-        "line.consignment_ref in row and written in row.split()",
-        "written in row.split()",
-    ),
-    (
-        "82",
         "the lines are not added up against the total",
-        "        if added != total:\n",
+        "        if added != printed:\n",
         "        if False:\n",
     ),
     (
@@ -2087,15 +2075,14 @@ PLANTED = [
     (
         "86",
         "the note is sent to the model as written",
-        '                "note": redact(f.line.note, [person.name for person in people], key),\n',
+        '                "note": redact(f.line.note, names, key),\n',
         '                "note": f.line.note,\n',
     ),
     (
         "86",
         "the lines' files are sent to the model too",
-        '                "note": redact(f.line.note, [person.name for person in people], key),\n',
-        '                "note": redact(f.line.note, [person.name for person in people], key),\n'
-        '                "file": f.line.file,\n',
+        '                "note": redact(f.line.note, names, key),\n',
+        '                "note": redact(f.line.note, names, key),\n                "file": f.line.file,\n',
     ),
     (
         "86",
@@ -2106,8 +2093,8 @@ PLANTED = [
     (
         "86",
         "a line and its difference anywhere in the draft count as given",
-        '        if not any(label in row and line["difference"] in row for row in rows):\n',
-        '        if not (label in text and line["difference"] in text):\n',
+        "        if not any(found_label.search(row) and found_difference.search(row) for row in rows):\n",
+        "        if not (found_label.search(text) and found_difference.search(text)):\n",
     ),
     (
         "86",
@@ -2176,6 +2163,79 @@ PLANTED = [
         "the note leaves out the cases the auditor got wrong",
         '            lines.append(\n                f"{record.case}: expected',
         '            lines.append(\n                "" and f"{record.case}: expected',
+    ),
+    (
+        "81",
+        "a header that names a column twice is read, keeping only one of the two",
+        '    if repeated:\n        raise ValueError(f"{contract.source}: the header repeats',
+        '    if False:\n        raise ValueError(f"{contract.source}: the header repeats',
+    ),
+    (
+        "81",
+        "a record with the wrong number of cells is checked as if it had the header's",
+        '    if "cells" in row:\n',
+        "    if False:\n",
+    ),
+    (
+        "82",
+        "a line is grounded by its reference and amount only, so a swapped service or quantity loads",
+        "        if not any(exact.fullmatch(row) for row in rows):\n",
+        "        written = as_in_text(line.amount)\n"
+        "        if not any(line.consignment_ref in row and written in row.split() for row in rows):\n",
+    ),
+    (
+        "82",
+        "the lines are added up against the reply's own total",
+        "    printed = printed_total(text)\n",
+        '    printed = Decimal(invoice.total.replace(",", "")) if AMOUNT.fullmatch(invoice.total) else None\n',
+    ),
+    (
+        "82",
+        "the invoice date is not grounded",
+        "    if invoice.invoice_date not in text:\n",
+        "    if False:\n",
+    ),
+    (
+        "82",
+        "the currency is not grounded",
+        '    if f"({invoice.currency})" not in text:\n',
+        "    if False:\n",
+    ),
+    (
+        "84",
+        "an event's reference is compared as written, so detention is never backed",
+        "if normalise_ref(event.consignment_ref) == ref and event.postcode == postcode",
+        "if event.consignment_ref == ref and event.postcode == postcode",
+    ),
+    (
+        "85",
+        "two loads with the same file name are both counted",
+        '        if repeated:\n            raise ValueError(f"{repeated[0]} {what}")\n',
+        "",
+    ),
+    (
+        "86",
+        "the evidence is sent to the model as written",
+        '                "evidence": [redact(step, names, key) for step in f.evidence],\n',
+        '                "evidence": f.evidence,\n',
+    ),
+    (
+        "86",
+        "the charge is sent to the model as written",
+        '                "charge": redact(f.line.charge, names, key),\n',
+        '                "charge": f.line.charge,\n',
+    ),
+    (
+        "86",
+        "line 1 is found inside line 10",
+        "        if not any(found_label.search(row) and found_difference.search(row) for row in rows):\n",
+        "        if not any(label in row and found_difference.search(row) for row in rows):\n",
+    ),
+    (
+        "87",
+        "the request's body is scanned as escaped JSON, so a number written with a tab is missed",
+        "        body = json.loads(request.content)\n",
+        '        texts.append(request.content.decode("utf-8"))\n        body = {}\n',
     ),
 ]
 
