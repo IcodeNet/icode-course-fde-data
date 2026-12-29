@@ -103,4 +103,4 @@ It prints what the AI step would see of each note. With no `ACME_PSEUDONYM_KEY` 
 
 ## Recap and next
 
-The AI step now sees each driver as a pseudonym nobody can reverse without the key, notes with no known name and no phone number, and no field it does not need. **Next:** step 7.4 decides how long each table keeps what, and deletes a person's data without changing a total finance has seen.
+The AI step now sees each driver as a pseudonym nobody can reverse without the key, notes with no known name and no UK mobile number (a landline or a number in another format can remain), and no field it does not need. **Next:** step 7.4 decides how long each table keeps what, and deletes a person's data without changing a total finance has seen.
