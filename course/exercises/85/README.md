@@ -1,0 +1,80 @@
+# Lineage, the quality gate and the report
+
+## Concept
+
+Step 8.5 gives every one of November's 26 lines a finding. Finance does not read 26 findings; it reads one report per month, and acts on it: it pays what was agreed, disputes what was overcharged, and chases what is missing. Two things must be true before it can. A load that fails its quality checks must never reach the report, as step 6.4 keeps a bad load from the AI step. And the report must tie out: every pound the carriers billed is in exactly one group of the report, so the groups add up to the control total, to the penny, as Module 7 reconciles a month.
+
+This step is the second gate of zero in the brief, `unexplained_pence`: pence that the carriers billed and that no line of the report explains.
+
+## Theory
+
+**A gate on every load (steps 6.2 and 6.4).** `checks.json` holds three checks agreed for every carrier's load, each with a severity and an owner: the load has at least one accepted line (stop); at most a quarter of its rows are quarantined (stop); no row is quarantined (warn). `admit` runs them in order and records each failure as "<severity>: <check>: <message>". A load passes unless a stop check failed, so November's two loads with one quarantined row each pass with a warning. A load with no rows at all fails every share check, because an empty load proves nothing (step 6.2). Exactly a quarter quarantined is within "at most a quarter".
+
+**A load that fails is held, and says so.** `report` reports only the findings of loads that passed the gate. Each load that did not pass is in the report's `held` list with its reasons, so finance sees that Acme Northern Freight's second file is missing and why, instead of a month that looks smaller than it is. A load that has no record from the gate at all is refused: nothing is reported from a load that was never checked.
+
+**The control total comes from the loads, not the findings (step 7.1).** A control total is a number worked out a second way, from a different stage of the pipeline, so that the two can be compared. `control_totals` adds up what the accepted lines of every load that passed the gate bill, per carrier, month and currency, straight from the loads. The report's groups are added up from the findings. If a finding is missing, or one is counted twice, the two disagree, and the difference is the section's `unexplained` amount. Worked out from the findings alone, the control total would always agree with the groups, and could never find anything.
+
+**Every line in exactly one group (step 7.2).** Each section has the five groups in the same order: agreed, overcharged, undercharged, waiting for evidence, unmatched. A finding goes into the group of its status and no other; a group's agreed and difference totals add up only the lines that have them, because a line waiting for evidence or unmatched has no agreed price yet. Money is added per currency: Acme Euro Transport has its own section in euros, and no total anywhere adds euros to pounds.
+
+**Lineage on every line (step 6.1).** Each line of the report says where it came from: "acme-haulage-2026-11.csv row 9, acme-haulage-invoices v1, card AH-2026-11". Finance can open the file at that row, read the contract version that read it and the card that priced it, and check the finding's evidence step by step. A line that matches no shipment says "no card".
+
+## Check questions
+
+```question
+id: control-from-loads
+prompt: Why does control_totals add up the loads and not the findings?
+options:
+  - So that a finding that is missing or counted twice shows as unexplained pence
+  - Because the findings have no amounts
+answer: So that a finding that is missing or counted twice shows as unexplained pence
+explanation: >-
+  A control total is worth having only if it is worked out another way. From the findings it would always equal the
+  groups, whatever went wrong.
+```
+
+```question
+id: held
+prompt: Acme Northern Freight's second file has four of its six rows quarantined. What does finance see?
+options:
+  - None of its lines, and the file in the held list with the reason it stopped at the gate
+  - Its two accepted lines, in the overcharged and agreed groups
+answer: None of its lines, and the file in the held list with the reason it stopped at the gate
+explanation: >-
+  A load that fails a stop check is never reported, in part or in whole. The held list makes the gap visible.
+```
+
+```question
+id: one-group
+prompt: A line is overcharged. Which groups is it in?
+options:
+  - Only overcharged
+  - Overcharged, and agreed for the part that was agreed
+answer: Only overcharged
+explanation: >-
+  Each line is in exactly one group, so the groups add up to the control total. Its agreed price is in the overcharged
+  group's agreed total.
+```
+
+## Hands-on
+
+`main.py` holds `Check`, `Admission`, `Group`, `Section`, `ReportLine`, `FinanceReport`, `load_checks`, `month`, `passed_files` and `november_loads`. The earlier steps' code is in its own files beside it. Write three functions, and read `test_main.py` first:
+
+- `admit(load, checks)` runs the checks on one load and records whether it passed, and why.
+- `control_totals(loads, admissions)` adds up what the loads that passed the gate bill.
+- `report(findings, loads, admissions)` builds the month's report for finance.
+
+Press **Run tests**. Red at the start is normal.
+
+**Then run it.** In a second terminal, in the `course` folder:
+
+```sh
+source .venv/bin/activate
+cd .workshop/tracks/python/playgrounds/85   # this step's folder: 85 is step 8.6
+python main.py
+```
+
+It prints each load's gate record, then one section per carrier: its control total, its unexplained amount (none, in November) and its groups.
+
+## Recap and next
+
+No line from a load that failed its gate, every line in exactly one group with its lineage, and every section tied to a control total read from the loads. **Next:** step 8.7 drafts the dispute for each carrier, with personal data kept out of the model.

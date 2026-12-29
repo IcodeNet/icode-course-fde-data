@@ -28,7 +28,7 @@ This is the auditor's one model step: a model reads the text into structured out
 
 **Personal data.** Acme Euro Transport's invoices name no driver, and the request holds only the invoice's text. Step 8.7 shows what to do when the text a model needs could name a person.
 
-**A real model, if you want one.** The recorded replies cost nothing and give the same answer every time. Trying a real model is optional: free with Ollama on your own computer (`npm run local-model`), as course 2 explains. No test needs it.
+**A real model, if you want one.** The recorded replies cost nothing and give the same answer every time. Trying a real model is optional: course 2 shows how to send the same call to a free model on your own computer with Ollama, which `npm run local-model` prepares. This step's code and tests always use the recorded replies.
 
 ## Check questions
 

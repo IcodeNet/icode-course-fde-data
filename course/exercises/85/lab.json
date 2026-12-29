@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "title": "Lineage, the quality gate and the report",
+  "description": "Run the agreed checks on every load before any line of it is reported, hold back a load that fails a stop check with its reasons, and build finance's report per carrier, month and currency: every line in exactly one group with its lineage, and each section's groups tied to a control total read from the loads themselves, so a line left out or counted twice shows as unexplained pence.",
+  "runtime": "python",
+  "entry": "main.py",
+  "task": "Implement admit, control_totals and report in main.py, then run the tests."
+}
