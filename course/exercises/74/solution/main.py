@@ -42,7 +42,8 @@ class Note(BaseModel):
 
 
 class ModelNote(BaseModel):
-    """What the AI step may see of one note: no name, no phone number, and no field it does not need."""
+    """What the AI step may see of one note: no known name, no phone field, no UK mobile number in the note, and no
+    field it does not need."""
 
     note_id: str
     consignment_ref: str
