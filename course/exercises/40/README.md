@@ -6,7 +6,7 @@
 
 Module 3 removes copies and joins October's lines to their shipments in Python, with Polars. Many customers' data teams do not work in Python: they ask their questions in SQL, the language of databases, and they will ask whether the pipeline's numbers agree with theirs. This module does Module 3's work again in the tools such teams use. It starts with the smallest step: the same questions in SQL, over the same files, with no server to install.
 
-[DuckDB](https://duckdb.org/docs/2.0/data/csv/overview.html) is a SQL database that runs inside the Python program, like a library, and reads CSV and Parquet files where they are. This step asks two of step 3.3's questions in SQL and checks, in the tests, that the answers are the ones Polars gives:
+[DuckDB](https://duckdb.org/docs/2.0/data/csv/overview) is a SQL database that runs inside the Python program, like a library, and reads CSV and Parquet files where they are. This step asks two of step 3.3's questions in SQL and checks, in the tests, that the answers are the ones Polars gives:
 
 | File | What it holds |
 |---|---|
